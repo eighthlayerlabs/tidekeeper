@@ -21,14 +21,19 @@ func skip(w *work, ref, msg string) {
 	w.set(core.DecisionSkippedSafeguard, core.Reason{Kind: "safeguard", Ref: ref, Message: msg})
 }
 
-// applyMinAge never removes anything created within the grace period.
+// applyMinAge never removes anything created within the grace period, nor
+// anything whose creation time is unknown (fail-closed: it may be recent).
 func applyMinAge(in Input, g Safeguards, ws []*work) {
 	if g.MinAge <= 0 {
 		return
 	}
 	limit := in.Now.Add(-g.MinAge)
 	for _, w := range ws {
-		if w.removes() && w.m.Created.After(limit) {
+		switch {
+		case !w.removes():
+		case w.m.Created.IsZero():
+			skip(w, "minAge", "creation time unknown; cannot prove it is older than "+humanDuration(g.MinAge))
+		case w.m.Created.After(limit):
 			skip(w, "minAge", "younger than "+humanDuration(g.MinAge))
 		}
 	}

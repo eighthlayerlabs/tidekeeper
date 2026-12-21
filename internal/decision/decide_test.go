@@ -180,6 +180,16 @@ func TestSafeguards(t *testing.T) {
 	}
 }
 
+func TestMinAgeSkipsUnknownCreationTime(t *testing.T) {
+	undated := core.Manifest{Digest: "u", Tags: []core.Tag{{Name: "x"}}}
+	g := Safeguards{MinAge: 24 * time.Hour, MaxDeletePercent: 100}
+	p := DecideRepository(base(t, []core.Manifest{undated, img("o", 40, "o")}, Settings{Rules: rules(t, deleteAll), Safeguards: g}))
+	d := decisions(p)
+	if d["u"] != core.DecisionSkippedSafeguard || d["o"] != core.DecisionDelete {
+		t.Fatalf("got %v", d)
+	}
+}
+
 func TestProtectLastN(t *testing.T) {
 	ms := []core.Manifest{img("a", 1, "a"), img("b", 10, "b"), img("c", 20, "c"), img("d", 30, "d")}
 	in := base(t, ms, Settings{Rules: rules(t, deleteAll), ProtectInUse: true, Safeguards: Safeguards{ProtectLastN: 2, MaxDeletePercent: 100}})

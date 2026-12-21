@@ -299,6 +299,26 @@ func TestFilters(t *testing.T) {
 	}
 }
 
+// TestUnknownDatesNeverMatchDateCriteria: a zero date (generic OCI image
+// without a "created" field) must not look infinitely old.
+func TestUnknownDatesNeverMatchDateCriteria(t *testing.T) {
+	ms := []core.Manifest{{Digest: "u", Tags: []core.Tag{{Name: "x"}}}, img("o", 50, "y")}
+	for _, sel := range []SelectorSpec{
+		{OlderThan: "30d"},
+		{OlderThan: "30d", AgeBy: "updated"},
+		{CreatedBefore: now.Format("2006-01-02")},
+		{CreatedAfter: "1900-01-01"},
+	} {
+		got := decide(t, ms, false, RuleSpec{Delete: &sel})
+		if got["u"].Decision == core.DecisionDelete {
+			t.Fatalf("%+v: unknown date matched", sel)
+		}
+	}
+	if got := decide(t, ms, false, RuleSpec{Delete: &SelectorSpec{All: true}}); got["u"].Decision != core.DecisionDelete {
+		t.Fatal("criteria without dates still apply to undated manifests")
+	}
+}
+
 func TestNewestOrderByUpdated(t *testing.T) {
 	a, b := img("a", 10, "a"), img("b", 5, "b")
 	a.Updated = now

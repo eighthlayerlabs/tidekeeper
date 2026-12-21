@@ -114,15 +114,25 @@ func passesFilters(s Selector, m core.Manifest, now time.Time) bool {
 	return passesDates(s, m, now) && passesSizes(s, m) && passesPull(s, m, now) && passesMeta(s, m)
 }
 
+// passesDates evaluates age and date bounds. An unknown (zero) date never
+// matches a date criterion: generic OCI registries only expose optional,
+// builder-set dates, and treating "unknown" as "very old" would delete.
 func passesDates(s Selector, m core.Manifest, now time.Time) bool {
-	if s.OlderThan != nil && !dateOf(m, s.AgeBy).Before(now.Add(-*s.OlderThan)) {
-		return false
+	if s.OlderThan != nil {
+		d := dateOf(m, s.AgeBy)
+		if d.IsZero() || !d.Before(now.Add(-*s.OlderThan)) {
+			return false
+		}
 	}
 	return within(m.Created, s.CreatedAfter, s.CreatedBefore) && within(m.Updated, s.UpdatedAfter, s.UpdatedBefore)
 }
 
-// within reports after < t < before for the bounds that are set.
+// within reports after < t < before for the bounds that are set; an unknown
+// (zero) t never satisfies a bound.
 func within(t time.Time, after, before *time.Time) bool {
+	if (after != nil || before != nil) && t.IsZero() {
+		return false
+	}
 	if after != nil && !t.After(*after) {
 		return false
 	}
