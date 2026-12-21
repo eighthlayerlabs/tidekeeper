@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="t">
+  <title id="t">tidekeeper</title>
+  <rect width="256" height="256" rx="48" fill="#0b1f3a"/>
+  <!-- container image kept above the tide line -->
+  <g transform="translate(128 92)">
+    <polygon points="0,-44 38,-22 0,0 -38,-22" fill="#7dd3fc"/>
+    <polygon points="-38,-22 0,0 0,44 -38,22" fill="#0284c7"/>
+    <polygon points="0,0 38,-22 38,22 0,44" fill="#075985"/>
+  </g>
+  <!-- tide mark -->
+  <line x1="36" y1="164" x2="220" y2="164" stroke="#fde68a" stroke-width="6" stroke-linecap="round" stroke-dasharray="14 10"/>
+  <!-- sea: what falls below the line is washed away -->
+  <path d="M0 190 Q32 172 64 190 T128 190 T192 190 T256 190 V208 A48 48 0 0 1 208 256 H48 A48 48 0 0 1 0 208 Z" fill="#38bdf8"/>
+  <path d="M0 214 Q32 198 64 214 T128 214 T192 214 T256 214" fill="none" stroke="#e0f2fe" stroke-width="4" opacity="0.7"/>
+</svg>
