@@ -1,0 +1,126 @@
+// Package config loads tidekeeper configuration files (YAML or JSON, same
+// model), applies binary defaults and resolves the effective settings of every
+// repository through the hierarchy defaults -> registry -> repository -> env,
+// recording where each value came from (spec 5.6).
+package config
+
+import "github.com/eighthlayerlabs/tidekeeper/internal/policy"
+
+// SupportedVersion is the configuration schema version this binary reads.
+const SupportedVersion = 1
+
+// File is a whole configuration file for one provider instance.
+type File struct {
+	Version                 int              `json:"version"`
+	Provider                string           `json:"provider"`
+	Defaults                Settings         `json:"defaults,omitzero"`
+	Limits                  Limits           `json:"limits,omitzero"`
+	Clusters                []Cluster        `json:"clusters,omitempty"`
+	ClustersFrom            string           `json:"clustersFrom,omitempty"`
+	ExternalUsageSources    []ExternalSource `json:"externalUsageSources,omitempty"`
+	MaxConcurrentRegistries *int             `json:"maxConcurrentRegistries,omitempty"`
+	Registries              []Registry       `json:"registries"`
+}
+
+// Limits are global, file-level safeguards.
+type Limits struct {
+	MaxDeletePerRun *int `json:"maxDeletePerRun,omitempty"`
+}
+
+// Registry is one registry managed by this file.
+type Registry struct {
+	Name                string               `json:"name"`
+	Endpoint            string               `json:"endpoint"`
+	AuthRef             AuthRef              `json:"authRef"`
+	UsageSources        []UsageSourceRef     `json:"usageSources,omitempty"`
+	ProtectedReferences []string             `json:"protectedReferences,omitempty"`
+	Repositories        []RepositoryOverride `json:"repositories,omitempty"`
+	Settings
+}
+
+// RepositoryOverride overrides settings for repositories matching Match (an
+// exact name or a path.Match glob).
+type RepositoryOverride struct {
+	Match string `json:"match"`
+	Settings
+}
+
+// Settings are the keys that can be set at every level. Nil means "inherit".
+// Lists (rules, protectedTags, artifactTypes) replace the inherited list as a whole.
+type Settings struct {
+	DryRun                  *bool              `json:"dryRun,omitempty"`
+	ProtectInUse            *bool              `json:"protectInUse,omitempty"`
+	AllowDeletingInUse      *Acknowledgement   `json:"allowDeletingInUse,omitempty"`
+	AcknowledgeNoSafeguards *Acknowledgement   `json:"acknowledgeNoSafeguards,omitempty"`
+	Rules                   *[]policy.RuleSpec `json:"rules,omitempty"`
+	ProtectedTags           *[]string          `json:"protectedTags,omitempty"`
+	UntagSurplusTags        *bool              `json:"untagSurplusTags,omitempty"`
+	AllowDeleteAll          *bool              `json:"allowDeleteAll,omitempty"`
+	AllowDeleteAllByTags    *bool              `json:"allowDeleteAllByTags,omitempty"`
+	ArtifactTypes           *[]string          `json:"artifactTypes,omitempty"`
+	Safeguards              *SafeguardsSpec    `json:"safeguards,omitempty"`
+}
+
+// SafeguardsSpec is the configuration form of the safeguards (ADR 0023).
+type SafeguardsSpec struct {
+	MinKeep          *int     `json:"minKeep,omitempty"`
+	MinAge           *string  `json:"minAge,omitempty"`
+	MaxDeletePercent *float64 `json:"maxDeletePercent,omitempty"`
+	MaxDeletePerRun  *int     `json:"maxDeletePerRun,omitempty"`
+	ProtectLastN     *int     `json:"protectLastNDigestsPerRepository,omitempty"`
+}
+
+// Acknowledgement records an explicit, reasoned opt-in.
+type Acknowledgement struct {
+	Reason string `json:"reason"`
+}
+
+// AuthRef names how to authenticate. Secret values are never inline: they are
+// referenced through SecretRefs (environment variable or file).
+type AuthRef struct {
+	AuthType             string               `json:"authType"`
+	Params               map[string]string    `json:"params,omitempty"`
+	SecretRefs           map[string]SecretRef `json:"secretRefs,omitempty"`
+	AllowDiscouragedAuth *Acknowledgement     `json:"allowDiscouragedAuth,omitempty"`
+}
+
+// SecretRef points to a secret without containing it.
+type SecretRef struct {
+	Env  string `json:"env,omitempty"`
+	File string `json:"file,omitempty"`
+}
+
+// Cluster is an allowlisted Kubernetes cluster (ADR 0003, 0005).
+type Cluster struct {
+	Name      string  `json:"name"`
+	Endpoint  string  `json:"endpoint,omitempty"`
+	InCluster bool    `json:"inCluster,omitempty"`
+	Auth      AuthRef `json:"auth,omitzero"`
+	CAFile    string  `json:"caFile,omitempty"`
+}
+
+// UsageSourceRef selects where a registry's usage comes from. Exactly one field is set.
+type UsageSourceRef struct {
+	Kubernetes *KubernetesSource `json:"kubernetes,omitempty"`
+	Snapshot   *SnapshotSource   `json:"snapshot,omitempty"`
+	External   string            `json:"external,omitempty"`
+}
+
+// KubernetesSource reads usage from allowlisted clusters.
+type KubernetesSource struct {
+	Clusters []string `json:"clusters"`
+}
+
+// SnapshotSource imports a usage snapshot produced elsewhere.
+type SnapshotSource struct {
+	File   string `json:"file,omitempty"`
+	HTTPS  string `json:"https,omitempty"`
+	OCI    string `json:"oci,omitempty"`
+	MaxAge string `json:"maxAge,omitempty"`
+}
+
+// ExternalSource is a named, reusable snapshot source (spec 5.3).
+type ExternalSource struct {
+	Name string `json:"name"`
+	SnapshotSource
+}

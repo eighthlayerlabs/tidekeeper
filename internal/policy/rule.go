@@ -2,6 +2,7 @@ package policy
 
 import (
 	"regexp"
+	"slices"
 	"time"
 )
 
@@ -91,3 +92,25 @@ func (s Selector) matchTag(name string) bool {
 
 func hasPrefix(s, p string) bool { return len(s) >= len(p) && s[:len(p)] == p }
 func hasSuffix(s, p string) bool { return len(s) >= len(p) && s[len(s)-len(p):] == p }
+
+// DeletesEverything reports a selector that matches every manifest with no
+// bound at all (`all: true` alone). Such delete rules need allowDeleteAll.
+func (s Selector) DeletesEverything() bool {
+	return s.All && !s.hasBound() && !s.hasTagCriteria() && !s.Untagged
+}
+
+// DeletesByTagsOnly reports a selector bounded only by tag names. Such delete
+// rules need allowDeleteAllByTags.
+func (s Selector) DeletesByTagsOnly() bool {
+	return s.hasTagCriteria() && !s.hasBound()
+}
+
+// hasBound reports any criterion other than tags and `all` that limits a selection.
+func (s Selector) hasBound() bool {
+	return slices.Contains([]bool{
+		s.OlderThan != nil, s.CreatedBefore != nil, s.CreatedAfter != nil, s.UpdatedBefore != nil,
+		s.UpdatedAfter != nil, s.LargerThan != nil, s.SmallerThan != nil, s.NotPulledFor != nil,
+		s.Platform != "", len(s.Annotations) > 0, s.Newest != nil, s.Oldest != nil, s.Semver != nil,
+		s.Stream != nil, s.SizeQuota != nil, s.Duplicates != nil,
+	}, true)
+}

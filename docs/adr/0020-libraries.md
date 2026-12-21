@@ -8,7 +8,7 @@
 |---|---|---|
 | CLI | `flag` with one `FlagSet` per subcommand and a small internal dispatcher | Chosen: stdlib. Frameworks (cobra) add modules for little gain |
 | Logging | `log/slog` (JSONHandler default, TextHandler opt-in) | Chosen: stdlib |
-| YAML | `go.yaml.in/yaml/v3` (maintained successor of the archived `gopkg.in/yaml.v3`) | No YAML in stdlib. Duplicate-key rejection must be proven by a test in F2; if absent, detect duplicates by walking `yaml.Node` |
+| YAML | `go.yaml.in/yaml/v3` (maintained successor of the archived `gopkg.in/yaml.v3`) | No YAML in stdlib. Verified in F2: decoding into `yaml.Node` does not reject duplicate keys, so the loader walks the node tree and reports duplicates with line numbers (tested) |
 | JSON duplicate keys | Own check walking `encoding/json` `Decoder.Token()` | Chosen: stdlib; `encoding/json` silently keeps the last key |
 | JSON Schema | `github.com/santhosh-tekuri/jsonschema/v6` (draft 2020-12) | Writing a validator is error-prone; measured core+YAML+schema prototype links 3 modules |
 | Cron parser | Own 5-field parser (+ `@hourly`, `@daily`, …, `CRON_TZ=`), fuzzed | Chosen: own, small and testable; `time/tzdata` embedded for scratch images |
