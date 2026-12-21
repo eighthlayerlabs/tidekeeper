@@ -11,18 +11,37 @@ permissions: read-all
 jobs:
   analysis:
     runs-on: ubuntu-latest
+    # Job-level permissions replace the workflow's read-all, so contents and
+    # actions read access must be listed again (needed on private repositories).
     permissions:
+      contents: read
+      actions: read
       security-events: write
       id-token: write
     steps:
+      # Scorecard publishing and code-scanning upload only work on public
+      # repositories; skip quietly while the repository is private. The schedule
+      # event payload has no repository object, so ask the API.
+      - name: Check repository visibility
+        id: visibility
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          private="$(gh api "repos/${REPO}" --jq .private)"
+          echo "private=${private}" >> "$GITHUB_OUTPUT"
+          [ "$private" = "false" ] || echo "::notice::repository is private; Scorecard skipped"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.visibility.outputs.private == 'false'
         with:
           persist-credentials: false
       - uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
+        if: steps.visibility.outputs.private == 'false'
         with:
           results_file: results.sarif
           results_format: sarif
           publish_results: true
       - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        if: steps.visibility.outputs.private == 'false'
         with:
           sarif_file: results.sarif
