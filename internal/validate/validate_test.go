@@ -205,3 +205,21 @@ func TestStaticRuleWarnings(t *testing.T) {
 		}
 	}
 }
+
+func TestRegistryFilterLimitsCredentialChecks(t *testing.T) {
+	dir := t.TempDir()
+	f := filepath.Join(dir, "two.yaml")
+	cfg := "version: 1\nprovider: oci\nregistries:\n" +
+		"  - {name: a, endpoint: a.example.com, authRef: {authType: static-token, secretRefs: {token: {env: TK_TEST_TOKEN}}}, acknowledgeUnmonitoredClusters: {reason: test}}\n" +
+		"  - {name: b, endpoint: b.example.com, authRef: {authType: static-token, secretRefs: {token: {env: TK_TEST_UNSET}}}, acknowledgeUnmonitoredClusters: {reason: test}}\n"
+	_ = os.WriteFile(f, []byte(cfg), 0o600)
+	if res := run(t, f, Options{}); res.Report.ExitCode != 40 {
+		t.Fatalf("whole file: b's missing secret must fail: %d", res.Report.ExitCode)
+	}
+	if res := run(t, f, Options{Registry: "a"}); res.Report.ExitCode != 0 {
+		t.Fatalf("--registry a must ignore b's environment: %+v", failures(res.Report))
+	}
+	if res := run(t, f, Options{Registry: "ghost"}); res.Report.ExitCode != 30 {
+		t.Fatalf("unknown --registry must fail phase 3: %d", res.Report.ExitCode)
+	}
+}

@@ -22,6 +22,9 @@ func checkApplyKeys(st *state, c *collector) {
 	allowed := 0
 	for i := range st.file.Registries {
 		r := &st.file.Registries[i]
+		if st.opts.Registry != "" && r.Name != st.opts.Registry {
+			continue
+		}
 		eff, err := config.Resolve(st.file, r, "", config.Settings{})
 		if err != nil || *eff.Settings.DryRun {
 			continue

@@ -36,7 +36,7 @@ func runExplain(b Binary, args []string, rt Runtime) int {
 		writeLine(rt.Stderr, "explain: "+errNoConfig.Error())
 		return ExitUsage
 	}
-	res := validateConfig(b, f.common, rt)
+	res := validateConfig(b, f.common, rt, f.registry)
 	if res.Report.Failed() {
 		_ = writeReport(f.common, rt, res.Report)
 		return res.Report.ExitCode

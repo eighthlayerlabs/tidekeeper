@@ -18,6 +18,7 @@ func phaseSemantics(st *state, c *collector) {
 		return
 	}
 	checkRegistryIdentity(st.file, p, c)
+	checkSelectedRegistry(st, c)
 	clusters := checkClusters(st, c)
 	externals := checkExternalSources(st.file, c)
 	for i := range st.file.Registries {
@@ -157,4 +158,17 @@ func dedupeChecks(in []Check) []Check {
 		}
 	}
 	return out
+}
+
+// checkSelectedRegistry: --registry must name a registry of the file.
+func checkSelectedRegistry(st *state, c *collector) {
+	if st.opts.Registry == "" {
+		return
+	}
+	for _, r := range st.file.Registries {
+		if r.Name == st.opts.Registry {
+			return
+		}
+	}
+	c.fail("registry", "", fmt.Sprintf("--registry %q is not defined in the configuration", st.opts.Registry))
 }

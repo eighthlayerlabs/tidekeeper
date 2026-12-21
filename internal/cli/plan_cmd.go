@@ -93,7 +93,7 @@ func runPlan(b Binary, args []string, rt Runtime) int {
 }
 
 func planAfterValidation(b Binary, c common, in planInputs, registry string, rt Runtime, log *slog.Logger) int {
-	res := validateConfig(b, c, rt)
+	res := validateConfig(b, c, rt, registry)
 	if res.Report.Failed() {
 		log.Error("configuration is invalid; nothing planned", "exitCode", res.Report.ExitCode)
 		_ = writeReport(c, rt, res.Report)

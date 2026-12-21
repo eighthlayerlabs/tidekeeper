@@ -46,6 +46,9 @@ var (
 func phaseCredentials(st *state, c *collector) {
 	p, _ := spec.Lookup(st.file.Provider)
 	for i, r := range st.file.Registries {
+		if st.opts.Registry != "" && r.Name != st.opts.Registry {
+			continue
+		}
 		at := fmt.Sprintf("registries[%d].authRef", i)
 		if checkAuthType(r.AuthRef, p, at, c) {
 			checkAuthRefs(st, r.AuthRef, authRequirements[r.AuthRef.AuthType], at, c)

@@ -14,6 +14,8 @@ func runValidate(b Binary, args []string, rt Runtime) int {
 	var c common
 	fs := newFlagSet("validate", rt)
 	c.register(fs, rt, output.FormatJSON)
+	var registry string
+	fs.StringVar(&registry, "registry", "", "check the runtime environment (credentials) of this registry only")
 	if err := fs.Parse(args); err != nil {
 		return ExitUsage
 	}
@@ -21,7 +23,7 @@ func runValidate(b Binary, args []string, rt Runtime) int {
 		writeLine(rt.Stderr, "validate: --config is required")
 		return ExitUsage
 	}
-	res := validateConfig(b, c, rt)
+	res := validateConfig(b, c, rt, registry)
 	if err := writeReport(c, rt, res.Report); err != nil {
 		writeLine(rt.Stderr, "validate: "+err.Error())
 		return ExitInternal

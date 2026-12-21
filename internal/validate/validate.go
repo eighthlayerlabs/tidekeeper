@@ -14,6 +14,7 @@ type Options struct {
 	Path        string
 	Providers   []string // providers this binary handles
 	Apply       bool     // second apply key requested
+	Registry    string   // when set, phases 4-5 only check this registry (its runtime environment)
 	OutputFiles []string // files the run will write (phase 5)
 	LookupEnv   func(string) (string, bool)
 	Stat        func(string) (os.FileInfo, error)

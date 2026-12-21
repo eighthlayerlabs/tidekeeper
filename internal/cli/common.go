@@ -67,13 +67,13 @@ func newLogger(c common, rt Runtime) (*slog.Logger, error) {
 }
 
 // validateConfig runs phases 1-5 for this binary.
-func validateConfig(b Binary, c common, rt Runtime) validate.Result {
+func validateConfig(b Binary, c common, rt Runtime, registry string) validate.Result {
 	var outputs []string
 	if c.outputFile != "" {
 		outputs = append(outputs, c.outputFile)
 	}
 	return validate.Run(validate.Options{
-		Path: c.config, Providers: b.Providers, Apply: c.apply,
+		Path: c.config, Providers: b.Providers, Apply: c.apply, Registry: registry,
 		OutputFiles: outputs, LookupEnv: rt.LookupEnv, Stat: os.Stat,
 	})
 }

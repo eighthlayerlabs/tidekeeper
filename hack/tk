@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Run the all-in-one tidekeeper binary from the host, inside the development
+# container, preserving its exit code. Example:
+#   hack/tk validate --config examples/oci/valid/basic.yaml --output-format table
+# Environment variables listed in TK_PASS_ENV (space-separated) are forwarded.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+envs=()
+for v in ${TK_PASS_ENV:-REGISTRY_PASSWORD REGISTRY_TOKEN MIRROR_TOKEN TIDEKEEPER_APPLY}; do
+  [[ -n "${!v:-}" ]] && envs+=(-e "$v")
+done
+exec docker run --rm -i -v "$PWD":/src -w /src \
+  -v tidekeeper-gomod:/go/pkg/mod -v tidekeeper-gocache:/root/.cache/go-build \
+  -e TK_DEV=1 ${envs[@]+"${envs[@]}"} tidekeeper-dev:local \
+  bash -c 'go build -trimpath -o /tmp/tidekeeper ./cmd/tidekeeper && exec /tmp/tidekeeper "$@"' tidekeeper "$@"
