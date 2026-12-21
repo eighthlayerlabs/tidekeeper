@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-22
-- Deciders: implementer (F4; spec 4.1 "adaptador OCI genérico obligatorio", 5.4)
+- Deciders: implementer, reviewed and accepted by the owner on 2026-12-22 (F4; spec 4.1 "adaptador OCI genérico obligatorio", 5.4)
 - Related: ADR 0004, 0009, 0018, 0020, 0028, 0029; [`providers/oci.md`](../providers/oci.md)
 
 ## Context

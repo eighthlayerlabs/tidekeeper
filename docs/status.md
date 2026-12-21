@@ -28,17 +28,11 @@ Repository: <https://github.com/eighthlayerlabs/tidekeeper>, **private**, branch
 
 ## First thing to check
 
-The first push (2026-12-21) exposed three CI failures, fixed locally on 2026-12-22 (commits
-`fix(units)` and `ci:`), not pushed yet at the time of writing:
-
-- `FuzzParseSize` seed `NaNMB`: NaN converts to MinInt64 on amd64 runners (0 on arm64 laptops).
-- CodeQL needed `actions: read`; Scorecard needed `contents: read` and only runs on public
-  repositories (skipped while private).
-- Not seen yet: whether CodeQL's SARIF upload works on the private repository (code scanning
-  may need GitHub Advanced Security).
-
-Check `gh run list --limit 10` after the push. The `scheduled` workflow now also runs
-`make registry-up test-integration run-local`.
+`gh run list --limit 10`. State after the F4 push (2026-12-22): `ci`, `scorecard` (skipped
+while private) and the integration step of `scheduled` green. CodeQL cannot upload to code
+scanning without GitHub Advanced Security on a private repository; owner chose to analyse
+without uploading while private: the SARIF is kept as an artifact and any finding fails the
+job. Revert to plain uploading when the repository becomes public.
 
 ## How to work
 
@@ -65,7 +59,7 @@ Check `gh run list --limit 10` after the push. The `scheduled` workflow now also
   Only `snapshot: {file}` sources work until F7; others fail closed. `--registry` limits
   phases 4-5 to that registry. The all-in-one binary stays in the root module until F5.
 - Liability disclaimer approved (R3, ADR 0031). Agent skills (R1) to be settled as D22 in F10.
-- F4 (implementer ADRs, reported for review): `discovery.repositories`, `transport.caFile`,
+- F4 (implementer ADRs, accepted by the owner on 2026-12-22): `discovery.repositories`, `transport.caFile`,
   `transport.plainHTTP` (anonymous or loopback only), `authType: anonymous` (discouraged) for
   `oci` (ADR 0033); unknown dates never match date rules and are skipped by `minAge`
   (ADR 0034, engine-wide).

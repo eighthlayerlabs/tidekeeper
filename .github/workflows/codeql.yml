@@ -18,6 +18,19 @@ jobs:
       actions: read # workflow run metadata; required on private repositories
       security-events: write
     steps:
+      # Code scanning uploads need GitHub Advanced Security on private
+      # repositories. While private, analyse without uploading, keep the SARIF
+      # as an artifact and fail on any finding. The schedule event payload has
+      # no repository object, so ask the API.
+      - name: Check repository visibility
+        id: visibility
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          private="$(gh api "repos/${REPO}" --jq .private)"
+          echo "private=${private}" >> "$GITHUB_OUTPUT"
+          [ "$private" = "false" ] || echo "::notice::repository is private; CodeQL results kept as an artifact, not uploaded"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -26,3 +39,25 @@ jobs:
           languages: go
           build-mode: autobuild
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          upload: ${{ steps.visibility.outputs.private == 'false' && 'always' || 'never' }}
+          output: sarif-results
+      - name: Keep the SARIF report
+        if: steps.visibility.outputs.private != 'false'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: codeql-sarif
+          path: sarif-results/
+          retention-days: 30
+      - name: Fail on findings (private repository)
+        if: steps.visibility.outputs.private != 'false'
+        run: |
+          count="$(jq -s '[.[].runs[].results[]] | length' sarif-results/*.sarif)"
+          echo "CodeQL findings: ${count}" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$count" -gt 0 ]; then
+            jq -r '.runs[].results[]
+              | .locations[0].physicalLocation as $l
+              | "\(.ruleId): \(.message.text) (\($l.artifactLocation.uri):\($l.region.startLine))"' \
+              sarif-results/*.sarif | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi

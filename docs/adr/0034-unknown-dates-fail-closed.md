@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-22
-- Deciders: implementer (spec 3.3 fail-closed); reported to the owner at the F4 close
+- Deciders: implementer (spec 3.3 fail-closed); reviewed and accepted by the owner on 2026-12-22
 - Related: ADR 0008, 0017, 0023, 0033
 
 ## Context
