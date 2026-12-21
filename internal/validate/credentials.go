@@ -53,6 +53,7 @@ func phaseCredentials(st *state, c *collector) {
 		if checkAuthType(r.AuthRef, p, at, c) {
 			checkAuthRefs(st, r.AuthRef, authRequirements[r.AuthRef.AuthType], at, c)
 		}
+		checkTransportFiles(st, &st.file.Registries[i], fmt.Sprintf("registries[%d]", i), c)
 	}
 	for i, cl := range st.file.Clusters {
 		if cl.Auth.AuthType == "" {

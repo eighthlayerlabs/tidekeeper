@@ -773,6 +773,39 @@
             "$ref": "#/$defs/repositoryOverride"
           },
           "description": "Per-repository overrides."
+        },
+        "discovery": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Which repositories are listed. Without it the provider catalog is used.",
+          "properties": {
+            "repositories": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Exact repository names to list instead of the catalog (required for registries without a catalog)."
+            }
+          }
+        },
+        "transport": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Connection settings for self-hosted registries (providers oci and harbor).",
+          "properties": {
+            "caFile": {
+              "type": "string",
+              "minLength": 1,
+              "description": "PEM CA bundle trusted in addition to the system roots."
+            },
+            "plainHTTP": {
+              "description": "Use plain HTTP instead of HTTPS. Only for anonymous access or loopback endpoints.",
+              "$ref": "#/$defs/acknowledgement"
+            }
+          }
         }
       },
       "unevaluatedProperties": false

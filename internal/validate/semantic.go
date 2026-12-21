@@ -25,6 +25,8 @@ func phaseSemantics(st *state, c *collector) {
 		r := &st.file.Registries[i]
 		base := fmt.Sprintf("registries[%d]", i)
 		checkReferences(r, p, base, c)
+		checkDiscovery(r, p, base, c)
+		checkTransport(r, p, base, c)
 		checkOverrides(r, p, base, c)
 		checkScopes(st.file, r, i, p, c)
 		checkUsageSources(st.file, r, base, clusters, externals, c)

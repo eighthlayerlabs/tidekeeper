@@ -1,0 +1,12 @@
+# Local registry:3 over plain HTTP with anonymous access (integration tests).
+version: 1
+provider: oci
+registries:
+  - name: local
+    endpoint: localhost:5000
+    authRef: {authType: anonymous, allowDiscouragedAuth: {reason: local test registry}}
+    transport: {plainHTTP: {reason: local test registry without TLS}}
+    discovery: {repositories: [team-a/web, team-a/api]}
+    usageSources: [{snapshot: {file: usage.json}}]
+    rules:
+      - delete: {olderThanDays: 30}

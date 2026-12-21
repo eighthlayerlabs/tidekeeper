@@ -1,0 +1,11 @@
+# expect-exit: 30
+# expect-path: registries[0].discovery.repositories[1]
+# expect-message: exact names only
+version: 1
+provider: oci
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: REGISTRY_PASSWORD}}}
+    discovery: {repositories: [team-a/web, "team-a/*"]}
+    usageSources: [{snapshot: {file: usage.json}}]

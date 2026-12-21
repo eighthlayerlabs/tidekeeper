@@ -1,0 +1,11 @@
+# expect-exit: 30
+# expect-path: registries[0].transport.plainHTTP
+# expect-message: mutually exclusive
+version: 1
+provider: oci
+registries:
+  - name: main
+    endpoint: localhost:5000
+    authRef: {authType: anonymous, allowDiscouragedAuth: {reason: local tests}}
+    transport: {plainHTTP: {reason: local tests}, caFile: ca.pem}
+    usageSources: [{snapshot: {file: usage.json}}]

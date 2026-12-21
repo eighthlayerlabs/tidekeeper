@@ -1,0 +1,11 @@
+# Credentials over plain HTTP are accepted only on loopback endpoints.
+version: 1
+provider: oci
+registries:
+  - name: local
+    endpoint: 127.0.0.1:5000
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: TK_TEST_PASSWORD}}}
+    transport: {plainHTTP: {reason: port-forwarded test registry}}
+    usageSources: [{snapshot: {file: usage.json}}]
+    rules:
+      - delete: {olderThanDays: 30}

@@ -26,6 +26,7 @@ const (
 type Capabilities struct {
 	LastPulled bool // last pull time per manifest (notPulledSinceDays)
 	Untag      bool // remove a tag without deleting the manifest
+	SelfHosted bool // operator-run registry: transport settings (CA, plain HTTP) allowed
 }
 
 // Provider is the static description of one provider.
@@ -89,14 +90,17 @@ var providers = map[string]*Provider{
 		endpoint:  regexp.MustCompile(`^registry\.digitalocean\.com$`), endpointHelp: "registry.digitalocean.com", minRepoParts: 2,
 	},
 	"harbor": {
-		Name: "harbor", Aliases: []string{"ovh"}, Capabilities: Capabilities{LastPulled: true, Untag: true},
+		Name: "harbor", Aliases: []string{"ovh"}, Capabilities: Capabilities{LastPulled: true, Untag: true, SelfHosted: true},
 		AuthTypes: map[string]AuthStatus{"robot-account": AuthPreferred, "oidc-cli-secret": AuthSupported, "basic": AuthDiscouraged},
 		endpoint:  regexp.MustCompile(`^` + hostRe + `$`), endpointHelp: "host[:port]", minRepoParts: 2,
 	},
 	"oci": {
-		Name: "oci", Capabilities: Capabilities{Untag: true},
-		AuthTypes: map[string]AuthStatus{"basic": AuthSupported, "static-token": AuthSupported, "docker-config": AuthSupported, "client-cert": AuthSupported},
-		endpoint:  regexp.MustCompile(`^` + hostRe + `$`), endpointHelp: "host[:port]", minRepoParts: 1,
+		Name: "oci", Capabilities: Capabilities{Untag: true, SelfHosted: true},
+		AuthTypes: map[string]AuthStatus{
+			"basic": AuthSupported, "static-token": AuthSupported, "docker-config": AuthSupported, "client-cert": AuthSupported,
+			"anonymous": AuthDiscouraged, // local tests and public read-only mirrors
+		},
+		endpoint: regexp.MustCompile(`^` + hostRe + `$`), endpointHelp: "host[:port]", minRepoParts: 1,
 	},
 }
 

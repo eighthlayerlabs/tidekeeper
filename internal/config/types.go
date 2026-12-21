@@ -41,7 +41,26 @@ type Registry struct {
 	AcknowledgeUnmonitoredClusters *Acknowledgement     `json:"acknowledgeUnmonitoredClusters,omitempty"`
 	ProtectedReferences            []string             `json:"protectedReferences,omitempty"`
 	Repositories                   []RepositoryOverride `json:"repositories,omitempty"`
+	Discovery                      *Discovery           `json:"discovery,omitempty"`
+	Transport                      *Transport           `json:"transport,omitempty"`
 	Settings
+}
+
+// Discovery selects which repositories are listed. Without it the provider's
+// catalog is used; registries without a catalog need an explicit list.
+type Discovery struct {
+	Repositories []string `json:"repositories,omitempty"`
+}
+
+// Transport tunes how self-hosted registries are reached (providers whose
+// capabilities allow it).
+type Transport struct {
+	// CAFile is a PEM bundle trusted in addition to the system roots.
+	CAFile string `json:"caFile,omitempty"`
+	// PlainHTTP disables TLS. Allowed only with an acknowledgement, and only
+	// for anonymous access or loopback endpoints (credentials never travel in
+	// clear text over a network).
+	PlainHTTP *Acknowledgement `json:"plainHTTP,omitempty"`
 }
 
 // RepositoryOverride overrides settings for repositories matching Match (an

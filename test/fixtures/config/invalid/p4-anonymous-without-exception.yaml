@@ -1,0 +1,11 @@
+# expect-exit: 40
+# expect-path: registries[0].authRef.authType
+# expect-message: discouraged
+version: 1
+provider: oci
+registries:
+  - name: main
+    endpoint: localhost:5000
+    authRef: {authType: anonymous}
+    transport: {plainHTTP: {reason: local tests}}
+    usageSources: [{snapshot: {file: usage.json}}]
