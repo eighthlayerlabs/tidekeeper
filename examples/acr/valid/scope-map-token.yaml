@@ -1,0 +1,20 @@
+# ACR with a repository-scoped token (scope map).
+# All names, endpoints and identifiers are fictitious.
+version: 1
+provider: acr
+clusters:
+  - name: prod-eu
+    inCluster: true
+registries:
+  - name: main
+    endpoint: myregistry.azurecr.io
+    authRef: {authType: static-token, params: {username: tidekeeper-token}, secretRefs: {token: {env: REGISTRY_TOKEN}}}
+    usageSources:
+      - kubernetes: {clusters: [prod-eu]}
+    rules:
+      - id: old
+        delete: {olderThanDays: 30}
+      - id: recent
+        keep: {keepLast: 10}
+      - id: dangling
+        delete: {untagged: true}

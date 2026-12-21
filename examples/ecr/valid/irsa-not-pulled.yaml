@@ -1,0 +1,18 @@
+# ECR with IRSA or EKS Pod Identity; ECR exposes the last pull time.
+# All names, endpoints and identifiers are fictitious.
+version: 1
+provider: ecr
+clusters:
+  - name: prod-eu
+    inCluster: true
+registries:
+  - name: main
+    endpoint: 123456789012.dkr.ecr.eu-west-1.amazonaws.com
+    authRef: {authType: workload-identity}
+    usageSources:
+      - kubernetes: {clusters: [prod-eu]}
+    rules:
+      - id: stale
+        delete: {notPulledSinceDays: 90}
+      - id: recent
+        keep: {keepLast: 5}

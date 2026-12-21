@@ -1,0 +1,20 @@
+# Any OCI Distribution registry with basic credentials.
+# All names, endpoints and identifiers are fictitious.
+version: 1
+provider: oci
+clusters:
+  - name: prod-eu
+    inCluster: true
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: REGISTRY_PASSWORD}}}
+    usageSources:
+      - kubernetes: {clusters: [prod-eu]}
+    rules:
+      - id: old
+        delete: {olderThanDays: 30}
+      - id: recent
+        keep: {keepLast: 10}
+      - id: dangling
+        delete: {untagged: true}

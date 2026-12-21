@@ -1,0 +1,17 @@
+# Use case: keep the 10 newest images of every repository and delete the rest
+# All names and endpoints are fictitious.
+version: 1
+provider: oci
+clusters:
+  - name: prod-eu
+    inCluster: true
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: REGISTRY_PASSWORD}}}
+    usageSources:
+      - kubernetes: {clusters: [prod-eu]}
+    allowDeleteAll: true
+    rules:
+      - {id: newest, keep: {keepLast: 10}}
+      - {id: rest, delete: {all: true}}

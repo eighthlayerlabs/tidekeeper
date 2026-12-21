@@ -23,7 +23,7 @@ func TestRun(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var out, errb bytes.Buffer
-			code := Run("tidekeeper-test", tt.args, &out, &errb)
+			code := Run(Binary{Name: "tidekeeper-test", Providers: []string{"oci"}}, tt.args, &out, &errb)
 			if code != tt.wantCode {
 				t.Fatalf("code = %d, want %d", code, tt.wantCode)
 			}
@@ -39,7 +39,7 @@ func TestRun(t *testing.T) {
 
 func TestVersionIsJSON(t *testing.T) {
 	var out bytes.Buffer
-	if code := Run("x", []string{"version"}, &out, &bytes.Buffer{}); code != ExitOK {
+	if code := Run(Binary{Name: "x"}, []string{"version"}, &out, &bytes.Buffer{}); code != ExitOK {
 		t.Fatalf("code %d", code)
 	}
 	var v map[string]any

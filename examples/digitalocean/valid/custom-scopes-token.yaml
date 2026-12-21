@@ -1,0 +1,20 @@
+# DigitalOcean with a PAT limited to registry:read and registry:delete.
+# All names, endpoints and identifiers are fictitious.
+version: 1
+provider: digitalocean
+clusters:
+  - name: prod-eu
+    inCluster: true
+registries:
+  - name: main
+    endpoint: registry.digitalocean.com
+    authRef: {authType: static-token, secretRefs: {token: {env: REGISTRY_TOKEN}}}
+    usageSources:
+      - kubernetes: {clusters: [prod-eu]}
+    rules:
+      - id: old
+        delete: {olderThanDays: 30}
+      - id: recent
+        keep: {keepLast: 10}
+      - id: dangling
+        delete: {untagged: true}

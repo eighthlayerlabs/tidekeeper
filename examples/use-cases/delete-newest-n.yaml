@@ -1,0 +1,15 @@
+# Use case: delete the 3 newest images (e.g. a broken release train)
+# All names and endpoints are fictitious.
+version: 1
+provider: oci
+clusters:
+  - name: prod-eu
+    inCluster: true
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: REGISTRY_PASSWORD}}}
+    usageSources:
+      - kubernetes: {clusters: [prod-eu]}
+    rules:
+      - {id: broken, delete: {deleteNewest: 3, createdAfter: '2026-12-01'}}

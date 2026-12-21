@@ -1,0 +1,23 @@
+# expect-exit: 40
+# expect-path: registries[0].authRef.authType
+# expect-message: discouraged
+# Long-lived IAM keys are blocked unless explicitly allowed.
+# All names, endpoints and identifiers are fictitious.
+version: 1
+provider: ecr
+clusters:
+  - name: prod-eu
+    inCluster: true
+registries:
+  - name: main
+    endpoint: 123456789012.dkr.ecr.eu-west-1.amazonaws.com
+    authRef: {authType: static-token, secretRefs: {token: {env: REGISTRY_TOKEN}}}
+    usageSources:
+      - kubernetes: {clusters: [prod-eu]}
+    rules:
+      - id: old
+        delete: {olderThanDays: 30}
+      - id: recent
+        keep: {keepLast: 10}
+      - id: dangling
+        delete: {untagged: true}

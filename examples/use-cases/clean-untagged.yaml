@@ -1,0 +1,15 @@
+# Use case: remove untagged manifests (never children of kept indexes, never in use)
+# All names and endpoints are fictitious.
+version: 1
+provider: oci
+clusters:
+  - name: prod-eu
+    inCluster: true
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: REGISTRY_PASSWORD}}}
+    usageSources:
+      - kubernetes: {clusters: [prod-eu]}
+    rules:
+      - {id: dangling, delete: {untagged: true}}

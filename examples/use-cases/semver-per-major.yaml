@@ -1,0 +1,16 @@
+# Use case: keep the 5 latest semver versions of each major
+# All names and endpoints are fictitious.
+version: 1
+provider: oci
+clusters:
+  - name: prod-eu
+    inCluster: true
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: REGISTRY_PASSWORD}}}
+    usageSources:
+      - kubernetes: {clusters: [prod-eu]}
+    rules:
+      - {id: old, delete: {olderThanDays: 14}}
+      - {id: semver, keep: {semverKeep: {perMajor: 5}}}

@@ -1,0 +1,18 @@
+# Use case: protect images used by VMs through an external usage snapshot
+# All names and endpoints are fictitious.
+version: 1
+provider: oci
+externalUsageSources:
+  - {name: vm-inventory, https: "https://inventory.example.com/usage.json", maxAge: 24h}
+clusters:
+  - name: prod-eu
+    inCluster: true
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: REGISTRY_PASSWORD}}}
+    usageSources:
+      - kubernetes: {clusters: [prod-eu]}
+      - external: vm-inventory
+    rules:
+      - {id: old, delete: {olderThanDays: 30}}

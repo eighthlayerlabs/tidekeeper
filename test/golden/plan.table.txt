@@ -1,4 +1,4 @@
-plan sha256:f8a7e044f8d57db55a09836ea6b3a567c343e18b9f432248073ac95c843fbc81  provider=oci  referenceTime=2026-12-17T12:00:00Z
+plan sha256:33d44a5e35274dbeb3cd1012e2717f0bae003b838c2fd4fc61e504eee9e6ee1d  provider=oci  referenceTime=2026-12-17T12:00:00Z
 
 registry main (registry.example.com)  status=ok  apply=false  blocked-in-use=1 delete=3 keep=2 protected=5 skipped-safeguard=1 untag=1
   REPOSITORY    DIGEST       TAGS                               DECISION           REASON

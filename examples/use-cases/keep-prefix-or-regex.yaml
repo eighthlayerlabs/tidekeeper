@@ -1,0 +1,17 @@
+# Use case: keep tags starting with release- or matching a version regex; delete the rest after 30 days
+# All names and endpoints are fictitious.
+version: 1
+provider: oci
+clusters:
+  - name: prod-eu
+    inCluster: true
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: REGISTRY_PASSWORD}}}
+    usageSources:
+      - kubernetes: {clusters: [prod-eu]}
+    rules:
+      - {id: old, delete: {olderThanDays: 30}}
+      - {id: releases, keep: {tagPrefix: release-}}
+      - {id: versions, keep: {tagRegex: '^v\d+\.\d+\.\d+$'}}

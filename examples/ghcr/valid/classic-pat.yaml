@@ -1,0 +1,20 @@
+# GHCR with a classic PAT (read:packages, delete:packages).
+# All names, endpoints and identifiers are fictitious.
+version: 1
+provider: ghcr
+clusters:
+  - name: prod-eu
+    inCluster: true
+registries:
+  - name: main
+    endpoint: ghcr.io
+    authRef: {authType: static-token, secretRefs: {token: {env: REGISTRY_TOKEN}}}
+    usageSources:
+      - kubernetes: {clusters: [prod-eu]}
+    rules:
+      - id: old
+        delete: {olderThanDays: 30}
+      - id: recent
+        keep: {keepLast: 10}
+      - id: dangling
+        delete: {untagged: true}

@@ -10,8 +10,11 @@ registries:
     endpoint: registry.example.com
     authRef:
       authType: basic
+      params: {username: ci}
       secretRefs:
         password: {env: REGISTRY_PASSWORD}
+    usageSources:
+      - snapshot: {file: usage.json, maxAge: 30d}
     dryRun: false
     protectedReferences: ["base/runtime:stable"]
     rules:
@@ -28,6 +31,7 @@ registries:
         protectedTags: ["prod-*"]
   - name: mirror
     endpoint: mirror.example.com
-    authRef: {authType: basic}
+    authRef: {authType: static-token, secretRefs: {token: {env: MIRROR_TOKEN}}}
+    acknowledgeUnmonitoredClusters: {reason: pull-through mirror with no direct consumers}
     rules:
       - delete: {olderThanDays: 1}

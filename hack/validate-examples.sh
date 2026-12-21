@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# make validate-config: validate every example with the built binaries.
+# Valid examples must exit 0; invalid ones must exit with the code in their
+# "# expect-exit:" header. Secrets are dummy values exported here.
+source "$(dirname "$0")/lib.sh"
+require_dev
+
+export REGISTRY_PASSWORD=dummy-password REGISTRY_TOKEN=dummy-token
+platform="$(go env GOOS)_$(go env GOARCH)"
+go build -trimpath -o "bin/$platform/tidekeeper" ./cmd/tidekeeper
+"$(dirname "$0")/build.sh" oci >/dev/null
+all="bin/$platform/tidekeeper"
+oci="bin/$platform/tidekeeper-oci"
+
+fail=0
+# check BINARY FILE EXPECTED_EXIT
+check() {
+  local out code
+  out="$("$1" validate --config "$2" 2>&1)" && code=0 || code=$?
+  if [[ "$code" == "$3" ]]; then
+    printf 'ok    %-4s %s (%s)\n' "$code" "$2" "$(basename "$1")"
+  else
+    printf 'FAIL  %-4s %s (%s, want %s)\n%s\n' "$code" "$2" "$(basename "$1")" "$3" "$out"
+    fail=1
+  fi
+}
+
+for f in examples/*/valid/*.yaml examples/use-cases/*.yaml; do check "$all" "$f" 0; done
+for f in examples/oci/valid/*.yaml examples/use-cases/*.yaml; do check "$oci" "$f" 0; done
+for f in examples/*/invalid/*.yaml; do
+  check "$all" "$f" "$(sed -n 's/^# expect-exit: //p' "$f")"
+done
+# A provider binary must refuse another provider's configuration (phase 3).
+check "$oci" examples/acr/valid/workload-identity.yaml 30
+exit $fail

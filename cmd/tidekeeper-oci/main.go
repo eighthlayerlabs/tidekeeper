@@ -8,5 +8,5 @@ import (
 )
 
 func main() {
-	os.Exit(cli.Run("tidekeeper-oci", os.Args[1:], os.Stdout, os.Stderr))
+	os.Exit(cli.Run(cli.Binary{Name: "tidekeeper-oci", Providers: []string{"oci"}}, os.Args[1:], os.Stdout, os.Stderr))
 }

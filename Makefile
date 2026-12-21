@@ -86,8 +86,8 @@ test-all: ## Every test suite implemented so far
 .PHONY: demo validate-config preflight run-local run-in-kind
 demo: ## Offline plan of the samples (FORMAT=table|markdown|json DEMO_CONFIG=file DEMO_REGISTRY=name|all DEMO_ARGS=flags)
 	@$(DEV) env DEMO_CONFIG=$(DEMO_CONFIG) DEMO_REGISTRY=$(DEMO_REGISTRY) hack/demo.sh $(or $(FORMAT),table) $(DEMO_ARGS)
-validate-config: ## Validate every example config (F3)
-	$(DEV) hack/pending.sh F3 validate-config
+validate-config: ## Validate every example with the built binaries
+	$(DEV) hack/validate-examples.sh
 preflight: ## Preflight against the local registry and kind (F6)
 	$(DEV) hack/pending.sh F6 preflight
 run-local: ## Plan against the local registry (F4)

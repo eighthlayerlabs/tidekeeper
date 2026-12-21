@@ -1,0 +1,20 @@
+# OVHcloud Managed Private Registry (Harbor) with a robot account.
+# All names, endpoints and identifiers are fictitious.
+version: 1
+provider: ovh
+clusters:
+  - name: prod-eu
+    inCluster: true
+registries:
+  - name: main
+    endpoint: xyz123.c1.gra9.container-registry.ovh.net
+    authRef: {authType: robot-account, params: {username: "robot$team-a+tidekeeper"}, secretRefs: {password: {env: REGISTRY_PASSWORD}}}
+    usageSources:
+      - kubernetes: {clusters: [prod-eu]}
+    rules:
+      - id: old
+        delete: {olderThanDays: 30}
+      - id: recent
+        keep: {keepLast: 10}
+      - id: dangling
+        delete: {untagged: true}

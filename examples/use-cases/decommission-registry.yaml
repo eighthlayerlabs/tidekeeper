@@ -1,0 +1,18 @@
+# Use case: delete everything in a registry that is being retired (no barrier left)
+# All names and endpoints are fictitious.
+version: 1
+provider: oci
+clusters:
+  - name: prod-eu
+    inCluster: true
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: REGISTRY_PASSWORD}}}
+    protectInUse: false
+    allowDeletingInUse: {reason: registry retired after migration to the new one}
+    acknowledgeNoSafeguards: {reason: final cleanup approved in change request CR-0000}
+    allowDeleteAll: true
+    safeguards: {minKeep: 0, minAge: 0d, maxDeletePercent: 100, protectLastNDigestsPerRepository: 0}
+    rules:
+      - {id: everything, delete: {all: true}}

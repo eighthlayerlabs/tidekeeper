@@ -42,13 +42,18 @@ func Render(w io.Writer, p plan.Plan, o Options) error {
 // renderJSON writes canonical JSON: encoding/json emits struct fields in
 // declaration order and map keys sorted, so output is byte-stable.
 func renderJSON(w io.Writer, p plan.Plan, pretty bool) error {
+	return writeJSON(w, p, pretty)
+}
+
+// writeJSON encodes any value as one JSON document (indented when pretty).
+func writeJSON(w io.Writer, v any, pretty bool) error {
 	var buf bytes.Buffer
 	enc := json.NewEncoder(&buf)
 	enc.SetEscapeHTML(false)
 	if pretty {
 		enc.SetIndent("", "  ")
 	}
-	if err := enc.Encode(p); err != nil {
+	if err := enc.Encode(v); err != nil {
 		return fmt.Errorf("render json: %w", err)
 	}
 	_, err := w.Write(buf.Bytes())

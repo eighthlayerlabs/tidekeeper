@@ -1,0 +1,15 @@
+# Use case: remove surplus tags from images that have several, keeping the newest tag
+# All names and endpoints are fictitious.
+version: 1
+provider: oci
+clusters:
+  - name: prod-eu
+    inCluster: true
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: REGISTRY_PASSWORD}}}
+    usageSources:
+      - kubernetes: {clusters: [prod-eu]}
+    rules:
+      - {id: dedupe, delete: {duplicates: {keep: newest, by: created}}}

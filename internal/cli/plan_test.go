@@ -17,20 +17,32 @@ const (
 	golden   = "../../test/golden/"
 )
 
-// runPlanCmd runs `plan` against the plan fixtures with a fixed clock.
-func runPlanCmd(t *testing.T, env map[string]string, extra ...string) (string, string, int) {
+var oci = Binary{Name: "tidekeeper-oci", Providers: []string{"oci"}}
+
+// fixtureEnv provides the secrets the plan fixture references (dummy values).
+func fixtureEnv(extra map[string]string) func(string) (string, bool) {
+	env := map[string]string{"REGISTRY_PASSWORD": "dummy-password", "MIRROR_TOKEN": "dummy-token"}
+	for k, v := range extra {
+		env[k] = v
+	}
+	return func(k string) (string, bool) { v, ok := env[k]; return v, ok }
+}
+
+// runCmd runs a subcommand with a fixed clock and the fixture environment.
+func runCmd(t *testing.T, env map[string]string, args ...string) (string, string, int) {
 	t.Helper()
 	var out, errb bytes.Buffer
-	args := append([]string{
-		"plan", "--config", fixtures + "config.yaml", "--inventory-file", fixtures + "inventory.json",
-		"--usage-file", fixtures + "usage.json",
-	}, extra...)
-	rt := Runtime{
-		Stdout: &out, Stderr: &errb, Clock: clock.Fixed(time.Date(2026, 12, 17, 12, 0, 0, 0, time.UTC)),
-		LookupEnv: func(k string) (string, bool) { v, ok := env[k]; return v, ok },
-	}
-	code := RunWith("tidekeeper-oci", args, rt)
+	rt := Runtime{Stdout: &out, Stderr: &errb, Clock: clock.Fixed(time.Date(2026, 12, 17, 12, 0, 0, 0, time.UTC)), LookupEnv: fixtureEnv(env)}
+	code := RunWith(oci, args, rt)
 	return out.String(), errb.String(), code
+}
+
+// runPlanCmd runs `plan` against the plan fixtures; usage comes from the
+// snapshot source declared in the fixture configuration.
+func runPlanCmd(t *testing.T, env map[string]string, extra ...string) (string, string, int) {
+	t.Helper()
+	args := append([]string{"plan", "--config", fixtures + "config.yaml", "--inventory-file", fixtures + "inventory.json"}, extra...)
+	return runCmd(t, env, args...)
 }
 
 // assertGolden compares got with a golden file; UPDATE_GOLDEN=1 rewrites it.
@@ -143,7 +155,7 @@ func TestPlanInputErrors(t *testing.T) {
 		code int
 	}{
 		{"missing flags", []string{"plan"}, ExitUsage},
-		{"bad config", []string{"plan", "--config", fixtures + "inventory.json", "--inventory-file", fixtures + "inventory.json"}, ExitInput},
+		{"bad config", []string{"plan", "--config", fixtures + "inventory.json", "--inventory-file", fixtures + "inventory.json"}, 10},
 		{"bad inventory", []string{"plan", "--config", fixtures + "config.yaml", "--inventory-file", fixtures + "config.yaml"}, ExitInput},
 		{"bad usage", []string{"plan", "--config", fixtures + "config.yaml", "--inventory-file", fixtures + "inventory.json", "--usage-file", fixtures + "config.yaml"}, ExitInput},
 		{"bad reference time", []string{"plan", "--config", fixtures + "config.yaml", "--inventory-file", fixtures + "inventory.json", "--reference-time", "yesterday"}, ExitUsage},
@@ -151,10 +163,8 @@ func TestPlanInputErrors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			var out, errb bytes.Buffer
-			rt := Runtime{Stdout: &out, Stderr: &errb, Clock: clock.Fixed(time.Now()), LookupEnv: func(string) (string, bool) { return "", false }}
-			if code := RunWith("x", tt.args, rt); code != tt.code {
-				t.Fatalf("exit %d, want %d; stderr: %s", code, tt.code, errb.String())
+			if _, errb, code := runCmd(t, nil, tt.args...); code != tt.code {
+				t.Fatalf("exit %d, want %d; stderr: %s", code, tt.code, errb)
 			}
 		})
 	}
@@ -165,5 +175,19 @@ func TestPlanReferenceTimeFlagReproducesPlan(t *testing.T) {
 	b, _, _ := runPlanCmd(t, nil)
 	if a != b {
 		t.Fatal("--reference-time must reproduce the plan computed at that time")
+	}
+}
+
+func TestPlanRefusesInvalidConfig(t *testing.T) {
+	out, _, code := runCmd(t, map[string]string{"REGISTRY_PASSWORD": ""}, "plan", "--config", fixtures+"config.yaml", "--inventory-file", fixtures+"inventory.json")
+	if code != 40 || !strings.Contains(out, `"exitCode":40`) || !strings.Contains(out, "REGISTRY_PASSWORD is not set") {
+		t.Fatalf("missing secret must stop the plan in phase 4 (exit 40), got %d:\n%s", code, out)
+	}
+}
+
+func TestPlanStaleSnapshotFailsClosed(t *testing.T) {
+	out, _, _ := runPlanCmd(t, nil, "--reference-time", "2027-03-01T00:00:00Z", "--registry", "main")
+	if !strings.Contains(out, "usage-source-unavailable") || strings.Contains(out, `"decision":"delete"`) {
+		t.Fatalf("a stale snapshot must turn every removal into unknown-usage:\n%s", out)
 	}
 }

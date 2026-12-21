@@ -1,0 +1,18 @@
+# expect-exit: 30
+# expect-path: registries[0].rules
+# expect-message: does not expose the last pull time
+# Artifact Registry does not expose the last pull time.
+# All names, endpoints and identifiers are fictitious.
+version: 1
+provider: gar
+clusters:
+  - name: prod-eu
+    inCluster: true
+registries:
+  - name: main
+    endpoint: europe-west1-docker.pkg.dev
+    authRef: {authType: workload-identity}
+    usageSources:
+      - kubernetes: {clusters: [prod-eu]}
+    rules:
+      - delete: {notPulledSinceDays: 90}

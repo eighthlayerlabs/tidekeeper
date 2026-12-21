@@ -1,0 +1,92 @@
+package cli
+
+import (
+	"flag"
+	"fmt"
+	"log/slog"
+	"os"
+	"strconv"
+
+	"github.com/eighthlayerlabs/tidekeeper/internal/buildinfo"
+	"github.com/eighthlayerlabs/tidekeeper/internal/logging"
+	"github.com/eighthlayerlabs/tidekeeper/internal/output"
+	"github.com/eighthlayerlabs/tidekeeper/internal/validate"
+)
+
+// stringList is a repeatable string flag.
+type stringList []string
+
+func (s *stringList) String() string     { return fmt.Sprint(*s) }
+func (s *stringList) Set(v string) error { *s = append(*s, v); return nil }
+
+// common are the flags shared by every command that reads a configuration.
+type common struct {
+	config, outputFormat, outputFile, logFormat, logLevel string
+	apply, pretty, verbose                                bool
+}
+
+// register adds the common flags to fs, with defaults from the environment.
+func (c *common) register(fs *flag.FlagSet, rt Runtime, defaultFormat string) {
+	fs.StringVar(&c.config, "config", "", "configuration file (YAML or JSON)")
+	fs.BoolVar(&c.apply, "apply", envBool(rt, "TIDEKEEPER_APPLY"), "second apply key (env TIDEKEEPER_APPLY)")
+	fs.StringVar(&c.outputFormat, "output-format", defaultFormat, "json, table or markdown (plan)")
+	fs.StringVar(&c.outputFile, "output-file", "", "write the result to this file instead of stdout")
+	fs.BoolVar(&c.pretty, "pretty", false, "indent JSON output")
+	fs.BoolVar(&c.verbose, "verbose", false, "table output: list every item")
+	fs.StringVar(&c.logFormat, "log-format", envOr(rt, "TIDEKEEPER_LOG_FORMAT", logging.FormatJSON), "json or text")
+	fs.StringVar(&c.logLevel, "log-level", envOr(rt, "TIDEKEEPER_LOG_LEVEL", "info"), "debug, info, warn, error")
+}
+
+func (c common) renderOptions() output.Options {
+	return output.Options{Format: c.outputFormat, Pretty: c.pretty, Verbose: c.verbose}
+}
+
+func newFlagSet(name string, rt Runtime) *flag.FlagSet {
+	fs := flag.NewFlagSet(name, flag.ContinueOnError)
+	fs.SetOutput(rt.Stderr)
+	return fs
+}
+
+func envOr(rt Runtime, k, def string) string {
+	if v, ok := rt.LookupEnv(k); ok && v != "" {
+		return v
+	}
+	return def
+}
+
+func envBool(rt Runtime, k string) bool {
+	v, _ := strconv.ParseBool(envOr(rt, k, "false"))
+	return v
+}
+
+func newLogger(c common, rt Runtime) (*slog.Logger, error) {
+	return logging.New(rt.Stderr, logging.Options{
+		Format: c.logFormat, Level: c.logLevel, Service: envOr(rt, "DD_SERVICE", ""),
+		Version: envOr(rt, "DD_VERSION", buildinfo.Get().Version), Env: envOr(rt, "DD_ENV", ""),
+	})
+}
+
+// validateConfig runs phases 1-5 for this binary.
+func validateConfig(b Binary, c common, rt Runtime) validate.Result {
+	var outputs []string
+	if c.outputFile != "" {
+		outputs = append(outputs, c.outputFile)
+	}
+	return validate.Run(validate.Options{
+		Path: c.config, Providers: b.Providers, Apply: c.apply,
+		OutputFiles: outputs, LookupEnv: rt.LookupEnv, Stat: os.Stat,
+	})
+}
+
+// withOutput calls write with stdout or the --output-file.
+func withOutput(c common, write func(w *os.File) error, fallback func() error) error {
+	if c.outputFile == "" {
+		return fallback()
+	}
+	fh, err := os.Create(c.outputFile) // #nosec G304 -- operator-chosen output path
+	if err != nil {
+		return err
+	}
+	defer func() { _ = fh.Close() }()
+	return write(fh)
+}

@@ -1,0 +1,20 @@
+# gcr.io repositories are hosted on Artifact Registry: same binary.
+# All names, endpoints and identifiers are fictitious.
+version: 1
+provider: gar
+clusters:
+  - name: prod-eu
+    inCluster: true
+registries:
+  - name: main
+    endpoint: eu.gcr.io
+    authRef: {authType: workload-identity}
+    usageSources:
+      - kubernetes: {clusters: [prod-eu]}
+    rules:
+      - id: old
+        delete: {olderThanDays: 30}
+      - id: recent
+        keep: {keepLast: 10}
+      - id: dangling
+        delete: {untagged: true}

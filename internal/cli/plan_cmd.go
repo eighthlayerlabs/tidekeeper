@@ -1,12 +1,12 @@
 package cli
 
 import (
-	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"log/slog"
 	"os"
-	"strconv"
+	"path/filepath"
 	"time"
 
 	"github.com/eighthlayerlabs/tidekeeper/internal/buildinfo"
@@ -16,73 +16,90 @@ import (
 	"github.com/eighthlayerlabs/tidekeeper/internal/output"
 	"github.com/eighthlayerlabs/tidekeeper/internal/plan"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers/file"
+	"github.com/eighthlayerlabs/tidekeeper/internal/sources"
 	"github.com/eighthlayerlabs/tidekeeper/internal/usage"
+	"github.com/eighthlayerlabs/tidekeeper/internal/validate"
 )
 
-// stringList is a repeatable string flag.
-type stringList []string
+type validateResult = validate.Result
 
-func (s *stringList) String() string     { return fmt.Sprint(*s) }
-func (s *stringList) Set(v string) error { *s = append(*s, v); return nil }
-
-// planFlags are the flags of `plan`.
-type planFlags struct {
-	config, inventory, referenceTime, registry    string
-	outputFormat, outputFile, logFormat, logLevel string
-	usageFiles                                    stringList
-	apply, pretty, verbose                        bool
+// planInputs are the flags that feed a plan.
+type planInputs struct {
+	inventory, referenceTime string
+	usageFiles               stringList
 }
 
-func parsePlanFlags(args []string, rt Runtime) (planFlags, error) {
-	var f planFlags
-	fs := flag.NewFlagSet("plan", flag.ContinueOnError)
-	fs.SetOutput(rt.Stderr)
-	fs.StringVar(&f.config, "config", "", "configuration file (YAML or JSON)")
-	fs.StringVar(&f.inventory, "inventory-file", "", "offline inventory file (JSON) instead of listing the registry")
-	fs.Var(&f.usageFiles, "usage-file", "usage snapshot file (repeatable)")
-	fs.StringVar(&f.referenceTime, "reference-time", "", "RFC 3339 reference time to reproduce a plan (default: now)")
-	fs.StringVar(&f.registry, "registry", "", "plan only this registry")
-	fs.BoolVar(&f.apply, "apply", envBool(rt, "TIDEKEEPER_APPLY"), "second apply key (reported only; plan never deletes)")
-	fs.StringVar(&f.outputFormat, "output-format", "json", "json, table or markdown")
-	fs.StringVar(&f.outputFile, "output-file", "", "write the plan to this file instead of stdout")
-	fs.BoolVar(&f.pretty, "pretty", false, "indent JSON output")
-	fs.BoolVar(&f.verbose, "verbose", false, "table/markdown: list every image, not only changes")
-	fs.StringVar(&f.logFormat, "log-format", envOr(rt, "TIDEKEEPER_LOG_FORMAT", logging.FormatJSON), "json or text")
-	fs.StringVar(&f.logLevel, "log-level", envOr(rt, "TIDEKEEPER_LOG_LEVEL", "info"), "debug, info, warn, error")
+func (p *planInputs) register(fs *flag.FlagSet) {
+	fs.StringVar(&p.inventory, "inventory-file", "", "offline inventory file (JSON) instead of listing the registry")
+	fs.Var(&p.usageFiles, "usage-file", "extra usage snapshot applied to every registry (repeatable)")
+	fs.StringVar(&p.referenceTime, "reference-time", "", "RFC 3339 reference time to reproduce a plan (default: now)")
+}
+
+// load reads the inventory, extra usage snapshots and reference time.
+func (p planInputs) load(b Binary, c common, rt Runtime, f *config.File, baseDir, registry string) (plan.Options, int) {
+	inv, err := file.Load(p.inventory)
+	if err != nil {
+		writeLine(rt.Stderr, "invalid inventory: "+err.Error())
+		return plan.Options{}, ExitInput
+	}
+	extra, err := loadSnapshots(p.usageFiles)
+	if err != nil {
+		writeLine(rt.Stderr, "invalid usage snapshot: "+err.Error())
+		return plan.Options{}, ExitInput
+	}
+	now, err := referenceTime(p.referenceTime, rt.Clock)
+	if err != nil {
+		writeLine(rt.Stderr, "invalid --reference-time: "+err.Error())
+		return plan.Options{}, ExitUsage
+	}
+	env, err := config.EnvOverrides(rt.LookupEnv)
+	if err != nil {
+		writeLine(rt.Stderr, "invalid environment override: "+err.Error())
+		return plan.Options{}, ExitInput
+	}
+	loader := sources.Loader{File: f, BaseDir: baseDir, Now: now, Extra: extra}
+	return plan.Options{
+		Binary: b.Name, Version: buildinfo.Get().Version, File: f, Inventories: inv, Now: now,
+		ApplyFlag: c.apply, Env: env, Registry: registry, UsageFor: func(r *config.Registry) (*usage.Index, []string) {
+			res := loader.ForRegistry(r)
+			return res.Index, res.Notes
+		},
+	}, ExitOK
+}
+
+// runPlan: validation phases 1-5, then the plan (phase 6 preflight arrives with
+// the live provider adapters).
+func runPlan(b Binary, args []string, rt Runtime) int {
+	var c common
+	var in planInputs
+	var registry string
+	fs := newFlagSet("plan", rt)
+	c.register(fs, rt, output.FormatJSON)
+	in.register(fs)
+	fs.StringVar(&registry, "registry", "", "plan only this registry")
 	if err := fs.Parse(args); err != nil {
-		return f, err
+		return ExitUsage
 	}
-	if f.config == "" || f.inventory == "" {
-		return f, errors.New("--config and --inventory-file are required (live registry listing arrives with the provider adapters)")
+	if c.config == "" || in.inventory == "" {
+		writeLine(rt.Stderr, "plan: --config and --inventory-file are required (live registry listing arrives with the provider adapters)")
+		return ExitUsage
 	}
-	return f, nil
-}
-
-func envOr(rt Runtime, k, def string) string {
-	if v, ok := rt.LookupEnv(k); ok && v != "" {
-		return v
-	}
-	return def
-}
-
-func envBool(rt Runtime, k string) bool {
-	v, _ := strconv.ParseBool(envOr(rt, k, "false"))
-	return v
-}
-
-// runPlan loads inputs, builds the plan and renders it.
-func runPlan(binary string, args []string, rt Runtime) int {
-	f, err := parsePlanFlags(args, rt)
+	log, err := newLogger(c, rt)
 	if err != nil {
 		writeLine(rt.Stderr, "plan: "+err.Error())
 		return ExitUsage
 	}
-	log, err := newLogger(f, rt)
-	if err != nil {
-		writeLine(rt.Stderr, "plan: "+err.Error())
-		return ExitUsage
+	return planAfterValidation(b, c, in, registry, rt, log)
+}
+
+func planAfterValidation(b Binary, c common, in planInputs, registry string, rt Runtime, log *slog.Logger) int {
+	res := validateConfig(b, c, rt)
+	if res.Report.Failed() {
+		log.Error("configuration is invalid; nothing planned", "exitCode", res.Report.ExitCode)
+		_ = writeReport(c, rt, res.Report)
+		return res.Report.ExitCode
 	}
-	opts, code := planInputs(binary, f, rt, log)
+	opts, code := in.load(b, c, rt, res.File, filepath.Dir(c.config), registry)
 	if code != ExitOK {
 		return code
 	}
@@ -91,7 +108,8 @@ func runPlan(binary string, args []string, rt Runtime) int {
 		log.Error("cannot build plan", logging.Err(err))
 		return ExitInternal
 	}
-	if err := writePlan(f, rt, p); err != nil {
+	render := func(w io.Writer) error { return output.Render(w, p, c.renderOptions()) }
+	if err := withOutput(c, func(f *os.File) error { return render(f) }, func() error { return render(rt.Stdout) }); err != nil {
 		log.Error("cannot write plan", logging.Err(err))
 		return ExitInternal
 	}
@@ -99,47 +117,7 @@ func runPlan(binary string, args []string, rt Runtime) int {
 	return planExitCode(p)
 }
 
-func newLogger(f planFlags, rt Runtime) (*slog.Logger, error) {
-	return logging.New(rt.Stderr, logging.Options{
-		Format: f.logFormat, Level: f.logLevel, Service: envOr(rt, "DD_SERVICE", ""),
-		Version: envOr(rt, "DD_VERSION", buildinfo.Get().Version), Env: envOr(rt, "DD_ENV", ""),
-	})
-}
-
-// planInputs loads configuration, inventory and usage; it maps failures to exit codes.
-func planInputs(binary string, f planFlags, rt Runtime, log *slog.Logger) (plan.Options, int) {
-	cfg, err := config.Load(f.config)
-	if err != nil {
-		log.Error("invalid configuration", logging.Err(err))
-		return plan.Options{}, ExitInput
-	}
-	env, err := config.EnvOverrides(rt.LookupEnv)
-	if err != nil {
-		log.Error("invalid environment override", logging.Err(err))
-		return plan.Options{}, ExitInput
-	}
-	inv, err := file.Load(f.inventory)
-	if err != nil {
-		log.Error("invalid inventory", logging.Err(err))
-		return plan.Options{}, ExitInput
-	}
-	idx, err := loadUsage(f.usageFiles)
-	if err != nil {
-		log.Error("invalid usage snapshot", logging.Err(err))
-		return plan.Options{}, ExitInput
-	}
-	now, err := referenceTime(f.referenceTime, rt.Clock)
-	if err != nil {
-		log.Error("invalid --reference-time", logging.Err(err))
-		return plan.Options{}, ExitUsage
-	}
-	return plan.Options{
-		Binary: binary, Version: buildinfo.Get().Version, File: cfg, Inventories: inv,
-		Usage: idx, Now: now, ApplyFlag: f.apply, Env: env, Registry: f.registry,
-	}, ExitOK
-}
-
-func loadUsage(paths []string) (*usage.Index, error) {
+func loadSnapshots(paths []string) ([]usage.Snapshot, error) {
 	var snaps []usage.Snapshot
 	for _, p := range paths {
 		fh, err := os.Open(p) // #nosec G304 -- operator-provided input file
@@ -153,7 +131,7 @@ func loadUsage(paths []string) (*usage.Index, error) {
 		}
 		snaps = append(snaps, s)
 	}
-	return usage.NewIndex(snaps...), nil
+	return snaps, nil
 }
 
 func referenceTime(s string, c clock.Clock) (time.Time, error) {
@@ -162,19 +140,6 @@ func referenceTime(s string, c clock.Clock) (time.Time, error) {
 	}
 	t, err := time.Parse(time.RFC3339, s)
 	return t.UTC().Truncate(time.Second), err
-}
-
-func writePlan(f planFlags, rt Runtime, p plan.Plan) error {
-	w := rt.Stdout
-	if f.outputFile != "" {
-		fh, err := os.Create(f.outputFile) // #nosec G304 -- operator-chosen output path
-		if err != nil {
-			return err
-		}
-		defer func() { _ = fh.Close() }()
-		w = fh
-	}
-	return output.Render(w, p, output.Options{Format: f.outputFormat, Pretty: f.pretty, Verbose: f.verbose})
 }
 
 func logPlan(log *slog.Logger, p plan.Plan) {

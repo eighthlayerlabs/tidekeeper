@@ -23,3 +23,9 @@ wizard/go.mod                  cmd/tidekeeper-init (golang.org/x/term)
 Go's `internal` visibility is path-based, so nested modules under
 `github.com/eighthlayerlabs/tidekeeper/` may import the core's `internal/` packages. Provider
 modules that need no SDK stay in the root module. Other directories follow spec section 9.
+
+## Amendment (F3, 2026-12-21)
+
+Until the first SDK-backed adapter exists (F5), the all-in-one binary lives in the root module
+as `cmd/tidekeeper`: it only needs provider metadata (`internal/providers/spec`) and the core.
+It moves to `allinone/` when it starts importing provider SDK modules.

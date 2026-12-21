@@ -1,0 +1,24 @@
+# expect-exit: 30
+# expect-path: registries[0].protectedReferences[0]
+# expect-message: path components
+# Docker Hub repositories are namespace/name.
+# All names, endpoints and identifiers are fictitious.
+version: 1
+provider: dockerhub
+clusters:
+  - name: prod-eu
+    inCluster: true
+registries:
+  - name: main
+    endpoint: docker.io
+    authRef: {authType: static-token, secretRefs: {token: {env: REGISTRY_TOKEN}}}
+    usageSources:
+      - kubernetes: {clusters: [prod-eu]}
+    rules:
+      - id: old
+        delete: {olderThanDays: 30}
+      - id: recent
+        keep: {keepLast: 10}
+      - id: dangling
+        delete: {untagged: true}
+    protectedReferences: ["app:stable"]

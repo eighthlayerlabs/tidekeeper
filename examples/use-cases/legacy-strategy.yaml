@@ -1,0 +1,16 @@
+# Use case: migrate a legacy save_*/delete_* strategy from the previous tools
+# All names and endpoints are fictitious.
+version: 1
+provider: oci
+clusters:
+  - name: prod-eu
+    inCluster: true
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: REGISTRY_PASSWORD}}}
+    usageSources:
+      - kubernetes: {clusters: [prod-eu]}
+    allowDeleteAll: true
+    rules:
+      - {strategy: save_newest_by_quantity, params: {keepLast: 10}}

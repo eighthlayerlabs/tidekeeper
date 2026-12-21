@@ -12,6 +12,8 @@ fx="${DEMO_FIXTURES:-test/fixtures/plan}"
 # (DEMO_REGISTRY=all plans every registry and then exits 80 because of mirror).
 extra=(--registry "${DEMO_REGISTRY:-main}")
 [[ "${DEMO_REGISTRY:-}" == "all" ]] && extra=()
+# The fixture references these secrets; validation (phase 4) requires them to exist.
+export REGISTRY_PASSWORD="${REGISTRY_PASSWORD:-demo-not-a-secret}" MIRROR_TOKEN="${MIRROR_TOKEN:-demo-not-a-secret}"
 exec "$bin" plan --config "${DEMO_CONFIG:-$fx/config.yaml}" --inventory-file "$fx/inventory.json" \
-  --usage-file "$fx/usage.json" --reference-time "${DEMO_TIME:-2026-12-17T12:00:00Z}" \
+  --reference-time "${DEMO_TIME:-2026-12-17T12:00:00Z}" \
   --output-format "$format" --log-format text "${extra[@]}" "$@"

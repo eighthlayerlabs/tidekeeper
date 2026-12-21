@@ -1,0 +1,20 @@
+# Self-hosted Harbor with a project robot account.
+# All names, endpoints and identifiers are fictitious.
+version: 1
+provider: harbor
+clusters:
+  - name: prod-eu
+    inCluster: true
+registries:
+  - name: main
+    endpoint: harbor.example.com
+    authRef: {authType: robot-account, params: {username: "robot$team-a+tidekeeper"}, secretRefs: {password: {env: REGISTRY_PASSWORD}}}
+    usageSources:
+      - kubernetes: {clusters: [prod-eu]}
+    rules:
+      - id: old
+        delete: {olderThanDays: 30}
+      - id: recent
+        keep: {keepLast: 10}
+      - id: dangling
+        delete: {untagged: true}

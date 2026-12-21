@@ -1,0 +1,23 @@
+# Google Artifact Registry with Workload Identity Federation for GKE.
+# All names, endpoints and identifiers are fictitious.
+version: 1
+provider: gar
+clusters:
+  - name: prod-eu
+    inCluster: true
+registries:
+  - name: main
+    endpoint: europe-west1-docker.pkg.dev
+    authRef: {authType: workload-identity}
+    usageSources:
+      - kubernetes: {clusters: [prod-eu]}
+    rules:
+      - id: old
+        delete: {olderThanDays: 30}
+      - id: recent
+        keep: {keepLast: 10}
+      - id: dangling
+        delete: {untagged: true}
+    repositories:
+      - match: "my-project/apps/*"
+        protectedTags: ["prod-*"]

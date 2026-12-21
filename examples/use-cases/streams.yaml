@@ -1,0 +1,16 @@
+# Use case: keep the 3 newest images of each branch stream (main-*, release-N-*)
+# All names and endpoints are fictitious.
+version: 1
+provider: oci
+clusters:
+  - name: prod-eu
+    inCluster: true
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: REGISTRY_PASSWORD}}}
+    usageSources:
+      - kubernetes: {clusters: [prod-eu]}
+    rules:
+      - {id: old, delete: {olderThanDays: 7}}
+      - {id: streams, keep: {perStream: {regex: '^(main|release-\d+)-', newest: 3}}}

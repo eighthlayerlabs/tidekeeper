@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
 	"github.com/eighthlayerlabs/tidekeeper/internal/buildinfo"
 	"github.com/eighthlayerlabs/tidekeeper/internal/clock"
@@ -23,6 +24,12 @@ const (
 	ExitPartial  = 80
 )
 
+// Binary identifies the executable and the providers it handles.
+type Binary struct {
+	Name      string
+	Providers []string
+}
+
 // Runtime holds the process environment so commands can be tested without
 // touching the real one.
 type Runtime struct {
@@ -32,27 +39,31 @@ type Runtime struct {
 }
 
 // Run executes the command line with the real environment and returns the exit code.
-func Run(binary string, args []string, stdout, stderr io.Writer) int {
-	return RunWith(binary, args, Runtime{Stdout: stdout, Stderr: stderr, LookupEnv: os.LookupEnv, Clock: clock.Real{}})
+func Run(b Binary, args []string, stdout, stderr io.Writer) int {
+	return RunWith(b, args, Runtime{Stdout: stdout, Stderr: stderr, LookupEnv: os.LookupEnv, Clock: clock.Real{}})
 }
 
 // RunWith executes the command line with an explicit runtime.
-func RunWith(binary string, args []string, rt Runtime) int {
+func RunWith(b Binary, args []string, rt Runtime) int {
 	if len(args) == 0 {
-		printUsage(binary, rt.Stderr)
+		printUsage(b, rt.Stderr)
 		return ExitUsage
 	}
 	switch args[0] {
 	case "version", "--version", "-version":
 		return printVersion(rt.Stdout)
 	case "help", "--help", "-h":
-		printUsage(binary, rt.Stdout)
+		printUsage(b, rt.Stdout)
 		return ExitOK
+	case "validate":
+		return runValidate(b, args[1:], rt)
+	case "explain":
+		return runExplain(b, args[1:], rt)
 	case "plan":
-		return runPlan(binary, args[1:], rt)
+		return runPlan(b, args[1:], rt)
 	default:
-		writeLine(rt.Stderr, fmt.Sprintf("%s: unknown or not yet implemented subcommand %q", binary, args[0]))
-		printUsage(binary, rt.Stderr)
+		writeLine(rt.Stderr, fmt.Sprintf("%s: unknown or not yet implemented subcommand %q", b.Name, args[0]))
+		printUsage(b, rt.Stderr)
 		return ExitUsage
 	}
 }
@@ -67,10 +78,12 @@ func printVersion(w io.Writer) int {
 }
 
 // printUsage prints the available subcommands.
-func printUsage(binary string, w io.Writer) {
-	writeLine(w, fmt.Sprintf("Usage: %s <subcommand> [flags]\n\nSubcommands:\n"+
-		"  plan      compute a plan (no deletion)\n"+
-		"  version   print build information\n", binary))
+func printUsage(b Binary, w io.Writer) {
+	writeLine(w, fmt.Sprintf("Usage: %s <subcommand> [flags]\n\nProviders: %s\n\nSubcommands:\n"+
+		"  validate  validation phases 1-5, offline\n"+
+		"  explain   effective configuration and why a manifest gets its decision\n"+
+		"  plan      compute a plan (never deletes)\n"+
+		"  version   print build information\n", b.Name, strings.Join(b.Providers, ", ")))
 	writeLine(w, "tidekeeper is provided \"AS IS\", without warranties (Apache-2.0 sections 7 and 8).")
 }
 

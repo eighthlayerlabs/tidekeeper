@@ -1,0 +1,23 @@
+# expect-exit: 30
+# expect-path: registries[0].endpoint
+# expect-message: registry.digitalocean.com
+# DigitalOcean has a single registry endpoint.
+# All names, endpoints and identifiers are fictitious.
+version: 1
+provider: digitalocean
+clusters:
+  - name: prod-eu
+    inCluster: true
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: static-token, secretRefs: {token: {env: REGISTRY_TOKEN}}}
+    usageSources:
+      - kubernetes: {clusters: [prod-eu]}
+    rules:
+      - id: old
+        delete: {olderThanDays: 30}
+      - id: recent
+        keep: {keepLast: 10}
+      - id: dangling
+        delete: {untagged: true}

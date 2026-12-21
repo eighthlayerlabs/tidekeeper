@@ -1,0 +1,23 @@
+# expect-exit: 30
+# expect-path: registries[0].endpoint
+# expect-message: without scheme
+# Endpoints are hosts, not URLs.
+# All names, endpoints and identifiers are fictitious.
+version: 1
+provider: acr
+clusters:
+  - name: prod-eu
+    inCluster: true
+registries:
+  - name: main
+    endpoint: https://myregistry.azurecr.io
+    authRef: {authType: workload-identity}
+    usageSources:
+      - kubernetes: {clusters: [prod-eu]}
+    rules:
+      - id: old
+        delete: {olderThanDays: 30}
+      - id: recent
+        keep: {keepLast: 10}
+      - id: dangling
+        delete: {untagged: true}

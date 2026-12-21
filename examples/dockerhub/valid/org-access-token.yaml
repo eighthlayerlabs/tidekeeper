@@ -1,0 +1,19 @@
+# Docker Hub with an organization access token.
+# All names, endpoints and identifiers are fictitious.
+version: 1
+provider: dockerhub
+clusters:
+  - name: prod-eu
+    inCluster: true
+registries:
+  - name: main
+    endpoint: docker.io
+    authRef: {authType: static-token, params: {organization: example}, secretRefs: {token: {env: REGISTRY_TOKEN}}}
+    usageSources:
+      - kubernetes: {clusters: [prod-eu]}
+    rules:
+      - id: stale
+        delete: {notPulledSinceDays: 180}
+      - id: recent
+        keep: {keepLast: 5}
+    protectedReferences: ["example/app:stable"]
