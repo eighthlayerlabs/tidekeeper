@@ -34,3 +34,21 @@
      kept in parity with Go through shared fixtures (ADR 0026).
 10. New subcommand `inventory`: lists repositories, tags, digests, sizes, dates and usage
     without evaluating rules.
+
+## Clarifications from F2 (implementer, 2026-12-21)
+
+- Tag criteria: a `keep` rule matches a manifest when **any** of its tags matches. A `delete`
+  rule votes a full delete only when **every** tag matches; otherwise the matching tags become
+  untag candidates, applied only with `untagSurplusTags: true`. A rule that did not select all
+  tags of a shared digest can therefore never delete it.
+- A keep rule's explicitly matched tags are never untagged.
+- `notPulledSinceDays` never matches a manifest with an unknown last-pull time.
+- `tagRegex` uses RE2 search semantics (unanchored); anchor with `^…$`. Legacy strategy
+  parameters given as a **list** (as rr/ accepted) mean "any of"; regex lists emulate Python's
+  `re.match` (anchored at the start).
+- Legacy `save_*` strategies expand to `[keep: X, delete: {all: true}]` and therefore need
+  `allowDeleteAll`; delete rules bounded only by tag names need `allowDeleteAllByTags`.
+- `save_<x>_duplicates` keeps the x tag; `delete_<x>_duplicates` removes the x tags and keeps
+  the opposite one.
+- Parity with the previous attempts is pinned by tests: all go/ cases adapted, and 45 of 72 rr/
+  cases identical with 27 categorized deviations in `test/fixtures/legacy/rr_deviations.json`.

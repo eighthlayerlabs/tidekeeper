@@ -1,0 +1,33 @@
+# Plan fixture: fictitious registries, repositories and digests.
+version: 1
+provider: oci
+defaults:
+  safeguards:
+    minKeep: 1
+    minAge: 3d
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef:
+      authType: basic
+      secretRefs:
+        password: {env: REGISTRY_PASSWORD}
+    dryRun: false
+    protectedReferences: ["base/runtime:stable"]
+    rules:
+      - id: old
+        delete: {olderThanDays: 30}
+      - id: versions
+        keep: {tagRegex: '^v\d+\.\d+\.\d+$', semverKeep: {perMajor: 2}}
+      - id: dangling
+        delete: {untagged: true}
+      - id: dedupe
+        delete: {duplicates: {keep: newest, by: created}}
+    repositories:
+      - match: "apps/*"
+        protectedTags: ["prod-*"]
+  - name: mirror
+    endpoint: mirror.example.com
+    authRef: {authType: basic}
+    rules:
+      - delete: {olderThanDays: 1}

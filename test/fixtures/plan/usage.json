@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "source": "prod-eu",
+  "collectedAt": "2026-12-17T00:00:00Z",
+  "complete": true,
+  "references": [
+    {"registry": "registry.example.com", "repository": "apps/web", "digest": "sha256:a006", "tag": "release-7",
+     "workload": {"cluster": "prod-eu", "namespace": "web", "kind": "Deployment", "name": "web", "container": "app"}}
+  ]
+}

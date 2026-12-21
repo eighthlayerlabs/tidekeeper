@@ -1,0 +1,21 @@
+plan sha256:f8a7e044f8d57db55a09836ea6b3a567c343e18b9f432248073ac95c843fbc81  provider=oci  referenceTime=2026-12-17T12:00:00Z
+
+registry main (registry.example.com)  status=ok  apply=false  blocked-in-use=1 delete=3 keep=2 protected=5 skipped-safeguard=1 untag=1
+  REPOSITORY    DIGEST       TAGS                               DECISION           REASON
+  apps/web      sha256:a008  <untagged>                         skipped-safeguard  safeguard:minAge — younger than 3d
+  apps/web      sha256:a007  main-41,main-42 (remove: main-41)  untag              rule:dedupe
+  apps/web      sha256:a005  prod-2026-10                       protected          protection:protectedTags
+  apps/web      sha256:a004  feature-x                          delete             rule:old
+  apps/web      sha256:a006  release-7                          blocked-in-use     usage:in-use (prod-eu/web/deployment web)
+  apps/web      sha256:a001  v1.0.0                             delete             rule:old
+  base/runtime  sha256:b001  stable                             protected          protection:protectedReferences
+  base/runtime  sha256:b002  <untagged>                         protected          protection:index — child of kept index sha256:b001
+  base/runtime  sha256:b003  <untagged>                         protected          protection:index — child of kept index sha256:b001
+  base/runtime  sha256:b004  <untagged>                         delete             rule:old
+  base/runtime  sha256:b005  chart-1.0.0                        protected          protection:artifactType — non-image artifact; evaluated only when its type is listed in artifactTypes
+
+registry mirror (mirror.example.com)  status=failed  apply=false  
+  inventory: no inventory available for this registry
+  REPOSITORY  DIGEST  TAGS  DECISION  REASON
+
+total: blocked-in-use=1 delete=3 keep=2 protected=5 skipped-safeguard=1 untag=1  reclaim<=8000 bytes

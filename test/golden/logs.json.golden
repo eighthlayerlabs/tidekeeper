@@ -1,0 +1,3 @@
+{"timestamp":"2026-12-17T10:20:30.123Z","level":"info","message":"registry planned","logger.name":"tidekeeper","service":"tidekeeper","version":"v0.0.0-test","env":"test","provider":"oci","registry":"main","decision":"delete","count":3}
+{"timestamp":"2026-12-17T10:20:30.123Z","level":"warn","message":"image in use","logger.name":"tidekeeper","service":"tidekeeper","version":"v0.0.0-test","env":"test","repository":"apps/web","digest":"sha256:a006","cluster":"prod-eu","workload":"web"}
+{"timestamp":"2026-12-17T10:20:30.123Z","level":"error","message":"listing failed","logger.name":"tidekeeper","service":"tidekeeper","version":"v0.0.0-test","env":"test","registry":"mirror","error":{"kind":"*errors.errorString","message":"connection refused"}}

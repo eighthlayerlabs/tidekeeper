@@ -1,36 +1,58 @@
-// Package cli dispatches tidekeeper subcommands. In F1 it only implements
-// `version`; the remaining subcommands arrive with their phases (see docs/design.md).
+// Package cli dispatches tidekeeper subcommands with the standard library's
+// flag package (ADR 0020). Subcommands arrive with their phases (docs/design.md).
 package cli
 
 import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"os"
 
 	"github.com/eighthlayerlabs/tidekeeper/internal/buildinfo"
+	"github.com/eighthlayerlabs/tidekeeper/internal/clock"
 )
 
 // Exit codes shared by every binary (ADR 0016).
 const (
-	ExitOK    = 0
-	ExitUsage = 2
+	ExitOK       = 0
+	ExitInternal = 1
+	ExitUsage    = 2
+	ExitInput    = 10
+	ExitSemantic = 30
+	ExitRegistry = 60
+	ExitPartial  = 80
 )
 
-// Run executes the command line for a provider binary and returns the process exit code.
+// Runtime holds the process environment so commands can be tested without
+// touching the real one.
+type Runtime struct {
+	Stdout, Stderr io.Writer
+	LookupEnv      func(string) (string, bool)
+	Clock          clock.Clock
+}
+
+// Run executes the command line with the real environment and returns the exit code.
 func Run(binary string, args []string, stdout, stderr io.Writer) int {
+	return RunWith(binary, args, Runtime{Stdout: stdout, Stderr: stderr, LookupEnv: os.LookupEnv, Clock: clock.Real{}})
+}
+
+// RunWith executes the command line with an explicit runtime.
+func RunWith(binary string, args []string, rt Runtime) int {
 	if len(args) == 0 {
-		usage(binary, stderr)
+		printUsage(binary, rt.Stderr)
 		return ExitUsage
 	}
 	switch args[0] {
 	case "version", "--version", "-version":
-		return printVersion(stdout)
+		return printVersion(rt.Stdout)
 	case "help", "--help", "-h":
-		usage(binary, stdout)
+		printUsage(binary, rt.Stdout)
 		return ExitOK
+	case "plan":
+		return runPlan(binary, args[1:], rt)
 	default:
-		writeLine(stderr, fmt.Sprintf("%s: unknown or not yet implemented subcommand %q", binary, args[0]))
-		usage(binary, stderr)
+		writeLine(rt.Stderr, fmt.Sprintf("%s: unknown or not yet implemented subcommand %q", binary, args[0]))
+		printUsage(binary, rt.Stderr)
 		return ExitUsage
 	}
 }
@@ -39,14 +61,16 @@ func Run(binary string, args []string, stdout, stderr io.Writer) int {
 func printVersion(w io.Writer) int {
 	enc := json.NewEncoder(w)
 	if err := enc.Encode(buildinfo.Get()); err != nil {
-		return 1
+		return ExitInternal
 	}
 	return ExitOK
 }
 
-// usage prints the available subcommands.
-func usage(binary string, w io.Writer) {
-	writeLine(w, fmt.Sprintf("Usage: %s <subcommand> [flags]\n\nSubcommands:\n  version   print build information\n", binary))
+// printUsage prints the available subcommands.
+func printUsage(binary string, w io.Writer) {
+	writeLine(w, fmt.Sprintf("Usage: %s <subcommand> [flags]\n\nSubcommands:\n"+
+		"  plan      compute a plan (no deletion)\n"+
+		"  version   print build information\n", binary))
 	writeLine(w, "tidekeeper is provided \"AS IS\", without warranties (Apache-2.0 sections 7 and 8).")
 }
 

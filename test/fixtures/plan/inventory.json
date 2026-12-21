@@ -1,0 +1,32 @@
+{
+  "inventories": [
+    {
+      "registry": "main",
+      "repositories": [
+        {
+          "name": "apps/web",
+          "manifests": [
+            {"digest": "sha256:a001", "tags": [{"name": "v1.0.0", "created": "2026-09-01T00:00:00Z", "updated": "2026-09-01T00:00:00Z"}], "created": "2026-09-01T00:00:00Z", "updated": "2026-09-01T00:00:00Z", "sizeBytes": 1000},
+            {"digest": "sha256:a002", "tags": [{"name": "v1.1.0", "created": "2026-10-01T00:00:00Z", "updated": "2026-10-01T00:00:00Z"}], "created": "2026-10-01T00:00:00Z", "updated": "2026-10-01T00:00:00Z", "sizeBytes": 1000},
+            {"digest": "sha256:a003", "tags": [{"name": "v1.2.0", "created": "2026-11-01T00:00:00Z", "updated": "2026-11-01T00:00:00Z"}], "created": "2026-11-01T00:00:00Z", "updated": "2026-11-01T00:00:00Z", "sizeBytes": 1000},
+            {"digest": "sha256:a004", "tags": [{"name": "feature-x", "created": "2026-10-15T00:00:00Z", "updated": "2026-10-15T00:00:00Z"}], "created": "2026-10-15T00:00:00Z", "updated": "2026-10-15T00:00:00Z", "sizeBytes": 2000},
+            {"digest": "sha256:a005", "tags": [{"name": "prod-2026-10", "created": "2026-10-20T00:00:00Z", "updated": "2026-10-20T00:00:00Z"}], "created": "2026-10-20T00:00:00Z", "updated": "2026-10-20T00:00:00Z", "sizeBytes": 3000},
+            {"digest": "sha256:a006", "tags": [{"name": "release-7", "created": "2026-10-05T00:00:00Z", "updated": "2026-10-05T00:00:00Z"}], "created": "2026-10-05T00:00:00Z", "updated": "2026-10-05T00:00:00Z", "sizeBytes": 4000},
+            {"digest": "sha256:a007", "tags": [{"name": "main-41", "created": "2026-12-01T00:00:00Z", "updated": "2026-12-01T00:00:00Z"}, {"name": "main-42", "created": "2026-12-02T00:00:00Z", "updated": "2026-12-02T00:00:00Z"}], "created": "2026-12-01T00:00:00Z", "updated": "2026-12-02T00:00:00Z", "sizeBytes": 500},
+            {"digest": "sha256:a008", "tags": [], "created": "2026-12-16T00:00:00Z", "updated": "2026-12-16T00:00:00Z", "sizeBytes": 700}
+          ]
+        },
+        {
+          "name": "base/runtime",
+          "manifests": [
+            {"digest": "sha256:b001", "mediaType": "application/vnd.oci.image.index.v1+json", "tags": [{"name": "stable", "created": "2026-06-01T00:00:00Z", "updated": "2026-06-01T00:00:00Z"}], "created": "2026-06-01T00:00:00Z", "updated": "2026-06-01T00:00:00Z", "sizeBytes": 0, "children": ["sha256:b002", "sha256:b003"]},
+            {"digest": "sha256:b002", "tags": [], "created": "2026-06-01T00:00:00Z", "updated": "2026-06-01T00:00:00Z", "sizeBytes": 5000, "platform": "linux/amd64"},
+            {"digest": "sha256:b003", "tags": [], "created": "2026-06-01T00:00:00Z", "updated": "2026-06-01T00:00:00Z", "sizeBytes": 5000, "platform": "linux/arm64"},
+            {"digest": "sha256:b004", "tags": [], "created": "2026-05-01T00:00:00Z", "updated": "2026-05-01T00:00:00Z", "sizeBytes": 5000},
+            {"digest": "sha256:b005", "artifactType": "application/vnd.cncf.helm.config.v1+json", "tags": [{"name": "chart-1.0.0", "created": "2026-05-01T00:00:00Z", "updated": "2026-05-01T00:00:00Z"}], "created": "2026-05-01T00:00:00Z", "updated": "2026-05-01T00:00:00Z", "sizeBytes": 100}
+          ]
+        }
+      ]
+    }
+  ]
+}
