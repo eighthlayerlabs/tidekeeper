@@ -26,6 +26,9 @@ func TestParseSize(t *testing.T) {
 		{"MB", 0, true},
 		{"abcMB", 0, true},
 		{"99999999TiB", 0, true},
+		{"NaNMB", 0, true}, // regression: accepted, and negative on amd64
+		{"InfB", 0, true},
+		{"-InfB", 0, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.in, func(t *testing.T) {

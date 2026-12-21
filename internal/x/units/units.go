@@ -4,6 +4,7 @@ package units
 import (
 	"errors"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -42,10 +43,12 @@ func ParseSize(s string) (int64, error) {
 	return 0, fmt.Errorf("%q: %w", s, ErrNoUnit)
 }
 
-// scaleSize converts the numeric part and rejects negative or overflowing values.
+// scaleSize converts the numeric part and rejects negative, overflowing and
+// non-finite values. NaN must be rejected explicitly: it fails every comparison,
+// and its conversion to int64 is platform-dependent (0 on arm64, MinInt64 on amd64).
 func scaleSize(num string, factor float64, original string) (int64, error) {
 	v, err := strconv.ParseFloat(num, 64)
-	if err != nil || num == "" {
+	if err != nil || num == "" || math.IsNaN(v) || math.IsInf(v, 0) {
 		return 0, fmt.Errorf("%q: invalid size number", original)
 	}
 	if v < 0 {
