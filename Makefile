@@ -1,18 +1,19 @@
 # tidekeeper Makefile.
 # Every target runs inside the development container (build/Dockerfile.dev).
 # From the host, targets re-execute themselves in that container; inside it
-# (TK_DEV=1) they run directly. Logic lives in hack/*.sh.
+# (TK_DEV=1) they run directly. Logic lives in hack/*.sh. No TTY is allocated
+# (only dev-shell gets one): with a TTY Docker merges stderr into stdout, which
+# would mix logs into piped JSON output.
 
 SHELL        := /bin/bash
 DEV_IMAGE    ?= tidekeeper-dev:local
 PROVIDER     ?= oci
 FUZZTIME     ?= 10s
-DOCKER_TTY   := $(shell [ -t 0 ] && echo -it)
 
 ifeq ($(TK_DEV),1)
 DEV :=
 else
-DEV := docker run --rm $(DOCKER_TTY) \
+DEV := docker run --rm \
 	-v "$(CURDIR)":/src -w /src \
 	-v tidekeeper-gomod:/go/pkg/mod -v tidekeeper-gocache:/root/.cache/go-build \
 	-v tidekeeper-trivy:/root/.cache/trivy \
@@ -83,8 +84,8 @@ test-all: ## Every test suite implemented so far
 
 ## --- Run --------------------------------------------------------------------
 .PHONY: demo validate-config preflight run-local run-in-kind
-demo: ## Offline plan of the sample fixtures (FORMAT=table|markdown|json, DEMO_CONFIG=file)
-	$(DEV) env DEMO_CONFIG=$(DEMO_CONFIG) hack/demo.sh $(or $(FORMAT),table)
+demo: ## Offline plan of the samples (FORMAT=table|markdown|json DEMO_CONFIG=file DEMO_REGISTRY=name|all DEMO_ARGS=flags)
+	@$(DEV) env DEMO_CONFIG=$(DEMO_CONFIG) DEMO_REGISTRY=$(DEMO_REGISTRY) hack/demo.sh $(or $(FORMAT),table) $(DEMO_ARGS)
 validate-config: ## Validate every example config (F3)
 	$(DEV) hack/pending.sh F3 validate-config
 preflight: ## Preflight against the local registry and kind (F6)

@@ -8,9 +8,10 @@ format="${1:-table}"; shift || true
 bin="bin/$(go env GOOS)_$(go env GOARCH)/tidekeeper-oci"
 fx="${DEMO_FIXTURES:-test/fixtures/plan}"
 # The sample config has a second registry ("mirror") with no inventory on
-# purpose; the default demo plans only "main" so it exits 0.
-extra=()
-[[ -z "${DEMO_CONFIG:-}" ]] && extra=(--registry main)
+# purpose, so the demo plans only "main" unless DEMO_REGISTRY says otherwise
+# (DEMO_REGISTRY=all plans every registry and then exits 80 because of mirror).
+extra=(--registry "${DEMO_REGISTRY:-main}")
+[[ "${DEMO_REGISTRY:-}" == "all" ]] && extra=()
 exec "$bin" plan --config "${DEMO_CONFIG:-$fx/config.yaml}" --inventory-file "$fx/inventory.json" \
   --usage-file "$fx/usage.json" --reference-time "${DEMO_TIME:-2026-12-17T12:00:00Z}" \
   --output-format "$format" --log-format text "${extra[@]}" "$@"
