@@ -19,7 +19,10 @@ type File struct {
 	ClustersFrom            string           `json:"clustersFrom,omitempty"`
 	ExternalUsageSources    []ExternalSource `json:"externalUsageSources,omitempty"`
 	MaxConcurrentRegistries *int             `json:"maxConcurrentRegistries,omitempty"`
-	Registries              []Registry       `json:"registries"`
+	// StrictSecretFilePermissions turns the phase-4 warning about group- or
+	// world-readable secret files into an error (ADR 0030).
+	StrictSecretFilePermissions bool       `json:"strictSecretFilePermissions,omitempty"`
+	Registries                  []Registry `json:"registries"`
 }
 
 // Limits are global, file-level safeguards.
@@ -29,12 +32,15 @@ type Limits struct {
 
 // Registry is one registry managed by this file.
 type Registry struct {
-	Name                string               `json:"name"`
-	Endpoint            string               `json:"endpoint"`
-	AuthRef             AuthRef              `json:"authRef"`
-	UsageSources        []UsageSourceRef     `json:"usageSources,omitempty"`
-	ProtectedReferences []string             `json:"protectedReferences,omitempty"`
-	Repositories        []RepositoryOverride `json:"repositories,omitempty"`
+	Name         string           `json:"name"`
+	Endpoint     string           `json:"endpoint"`
+	AuthRef      AuthRef          `json:"authRef"`
+	UsageSources []UsageSourceRef `json:"usageSources,omitempty"`
+	// AcknowledgeUnmonitoredClusters accepts that consumers of this registry
+	// may exist outside the declared usage sources (spec 5.1).
+	AcknowledgeUnmonitoredClusters *Acknowledgement     `json:"acknowledgeUnmonitoredClusters,omitempty"`
+	ProtectedReferences            []string             `json:"protectedReferences,omitempty"`
+	Repositories                   []RepositoryOverride `json:"repositories,omitempty"`
 	Settings
 }
 

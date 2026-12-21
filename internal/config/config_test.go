@@ -58,7 +58,9 @@ func TestParseErrors(t *testing.T) {
 		{"nested duplicate", "version: 1\nregistries:\n  - name: a\n    name: b\n", `duplicate key "name" at registries[0]`},
 		{"json duplicate", `{"version":1,"version":1}`, `duplicate key "version"`},
 		{"unknown field", "version: 1\nprovidr: oci\n", `unknown field "providr"`},
-		{"wrong type", "version: one\n", "decode"},
+		{"version not an integer", "version: one\n", "not an integer"},
+		{"wrong type", "version: 1\nregistries: x\n", "decode"},
+		{"not a mapping", "- a\n- b\n", "mapping"},
 		{"unsupported version", "version: 2\nregistries: []\n", "version 2 is not supported"},
 		{"not yaml", "version: [\n", "parse"},
 	}

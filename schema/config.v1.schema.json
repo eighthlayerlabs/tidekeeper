@@ -1,0 +1,781 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eighthlayerlabs/tidekeeper/schema/config.v1.schema.json",
+  "title": "tidekeeper configuration, version 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "provider",
+    "registries"
+  ],
+  "properties": {
+    "version": {
+      "const": 1,
+      "description": "Configuration schema version."
+    },
+    "provider": {
+      "enum": [
+        "acr",
+        "ecr",
+        "gar",
+        "ghcr",
+        "dockerhub",
+        "digitalocean",
+        "do",
+        "harbor",
+        "ovh",
+        "oci"
+      ],
+      "description": "Provider of every registry in this file; must match the binary."
+    },
+    "defaults": {
+      "description": "Defaults for every registry and repository.",
+      "$ref": "#/$defs/settings"
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "maxDeletePerRun": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Max deletions across all registries per run. Default 5000."
+        }
+      }
+    },
+    "clusters": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/cluster"
+      },
+      "description": "Allowlisted clusters."
+    },
+    "clustersFrom": {
+      "type": "string",
+      "description": "File with the clusters list (mutually exclusive with clusters).",
+      "minLength": 1
+    },
+    "externalUsageSources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/externalSource"
+      },
+      "description": "Named external usage snapshots."
+    },
+    "maxConcurrentRegistries": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Registries processed concurrently. Default 2."
+    },
+    "strictSecretFilePermissions": {
+      "type": "boolean",
+      "description": "Fail instead of warn on group/world-readable secret files."
+    },
+    "registries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/registry"
+      },
+      "description": "Registries managed by this file.",
+      "minItems": 1
+    }
+  },
+  "$defs": {
+    "selector": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Criteria of a rule; every criterion set must hold (AND).",
+      "properties": {
+        "all": {
+          "type": "boolean",
+          "description": "Select every manifest. A delete rule with only `all` needs allowDeleteAll."
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Exact tag names."
+        },
+        "tagPrefix": {
+          "type": "string",
+          "description": "Tag name prefix.",
+          "minLength": 1
+        },
+        "tagSuffix": {
+          "type": "string",
+          "description": "Tag name suffix.",
+          "minLength": 1
+        },
+        "tagRegex": {
+          "type": "string",
+          "description": "RE2 regular expression, unanchored (use ^...$ to anchor).",
+          "minLength": 1
+        },
+        "untagged": {
+          "type": "boolean",
+          "description": "Select manifests without tags."
+        },
+        "olderThanDays": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Older than N days (by ageBy). Exclusive."
+        },
+        "olderThan": {
+          "type": "string",
+          "description": "Older than a duration such as 30d or 36h.",
+          "pattern": "^(?:[0-9]+d(?:[0-9]+(?:\\.[0-9]+)?(?:ns|us|µs|ms|s|m|h))*|(?:[0-9]+(?:\\.[0-9]+)?(?:ns|us|µs|ms|s|m|h))+)$"
+        },
+        "ageBy": {
+          "enum": [
+            "created",
+            "updated"
+          ],
+          "description": "Timestamp used by olderThan/olderThanDays. Default created."
+        },
+        "createdBefore": {
+          "type": "string",
+          "description": "Created strictly before this RFC 3339 date or YYYY-MM-DD."
+        },
+        "createdAfter": {
+          "type": "string",
+          "description": "Created strictly after this RFC 3339 date or YYYY-MM-DD."
+        },
+        "updatedBefore": {
+          "type": "string",
+          "description": "Updated strictly before this date."
+        },
+        "updatedAfter": {
+          "type": "string",
+          "description": "Updated strictly after this date."
+        },
+        "largerThan": {
+          "type": "string",
+          "description": "Larger than a size with explicit unit (e.g. 500MiB).",
+          "pattern": "^[0-9]+(\\.[0-9]+)?\\s*(B|KB|MB|GB|TB|KiB|MiB|GiB|TiB)$"
+        },
+        "smallerThan": {
+          "type": "string",
+          "description": "Smaller than a size with explicit unit.",
+          "pattern": "^[0-9]+(\\.[0-9]+)?\\s*(B|KB|MB|GB|TB|KiB|MiB|GiB|TiB)$"
+        },
+        "notPulledSinceDays": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Not pulled for N days; only providers exposing the last pull time. Unknown never matches."
+        },
+        "platform": {
+          "type": "string",
+          "description": "os/arch, e.g. linux/amd64.",
+          "minLength": 1
+        },
+        "annotations": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "OCI annotations that must all match."
+        },
+        "newest": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Select the N newest (by orderBy)."
+        },
+        "oldest": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Select the N oldest."
+        },
+        "keepLast": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Alias of newest, keep rules only."
+        },
+        "keepOldest": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Alias of oldest, keep rules only."
+        },
+        "deleteNewest": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Alias of newest, delete rules only."
+        },
+        "deleteOldest": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Alias of oldest, delete rules only."
+        },
+        "orderBy": {
+          "enum": [
+            "created",
+            "updated"
+          ],
+          "description": "Timestamp used by count operators. Default created."
+        },
+        "semverKeep": {
+          "$ref": "#/$defs/semver"
+        },
+        "perStream": {
+          "$ref": "#/$defs/stream"
+        },
+        "sizeQuota": {
+          "type": "string",
+          "description": "Delete the oldest until the repository is at or below this size (delete rules only).",
+          "pattern": "^[0-9]+(\\.[0-9]+)?\\s*(B|KB|MB|GB|TB|KiB|MiB|GiB|TiB)$"
+        },
+        "duplicates": {
+          "$ref": "#/$defs/duplicates"
+        }
+      }
+    },
+    "semver": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Keep the highest N versions per major or major.minor.",
+      "properties": {
+        "perMajor": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Versions kept per major."
+        },
+        "perMinor": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Versions kept per major.minor."
+        },
+        "includePrerelease": {
+          "type": "boolean",
+          "description": "Consider pre-release versions."
+        }
+      }
+    },
+    "stream": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "regex",
+        "newest"
+      ],
+      "description": "Newest N per stream named by the regex's first capture group.",
+      "properties": {
+        "regex": {
+          "type": "string",
+          "description": "Regex with a capture group.",
+          "minLength": 1
+        },
+        "newest": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Manifests kept per stream."
+        }
+      }
+    },
+    "duplicates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "keep",
+        "by"
+      ],
+      "description": "Remove surplus tags from manifests with several tags (delete rules only).",
+      "properties": {
+        "keep": {
+          "enum": [
+            "newest",
+            "oldest"
+          ]
+        },
+        "by": {
+          "enum": [
+            "created",
+            "updated"
+          ]
+        }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Exactly one of keep, delete or strategy.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Rule identifier used in reports.",
+          "minLength": 1
+        },
+        "comment": {
+          "type": "string",
+          "description": "Free text."
+        },
+        "keep": {
+          "description": "Vote keep for the selected manifests.",
+          "$ref": "#/$defs/selector"
+        },
+        "delete": {
+          "description": "Vote delete for the selected manifests.",
+          "$ref": "#/$defs/selector"
+        },
+        "strategy": {
+          "type": "string",
+          "description": "Legacy save_*/delete_* strategy name.",
+          "pattern": "^(save|delete)_[a-z_]+$"
+        },
+        "params": {
+          "type": "object",
+          "description": "Legacy strategy parameters."
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "keep"
+          ]
+        },
+        {
+          "required": [
+            "delete"
+          ]
+        },
+        {
+          "required": [
+            "strategy"
+          ]
+        }
+      ]
+    },
+    "acknowledgement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reason"
+      ],
+      "description": "Explicit, reasoned opt-in.",
+      "properties": {
+        "reason": {
+          "type": "string",
+          "description": "Why this is acceptable.",
+          "minLength": 3
+        }
+      }
+    },
+    "safeguards": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Safeguards stop deletions; they never add any.",
+      "properties": {
+        "minKeep": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Minimum manifests kept per repository. Default 3."
+        },
+        "minAge": {
+          "type": "string",
+          "description": "Grace period; nothing younger is removed. Default 7d.",
+          "pattern": "^(?:[0-9]+d(?:[0-9]+(?:\\.[0-9]+)?(?:ns|us|µs|ms|s|m|h))*|(?:[0-9]+(?:\\.[0-9]+)?(?:ns|us|µs|ms|s|m|h))+)$"
+        },
+        "maxDeletePercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Max share of a repository deleted in one run; exceeding it blocks the repository. Default 50."
+        },
+        "maxDeletePerRun": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Max deletions per registry per run; exceeding it blocks the registry. Default 500."
+        },
+        "protectLastNDigestsPerRepository": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Keep the N manifests older than each in-use manifest. Default 0."
+        }
+      }
+    },
+    "settingsProperties": {
+      "description": "Keys valid at defaults, registry and repository level.",
+      "properties": {
+        "dryRun": {
+          "type": "boolean",
+          "description": "Policy key of the two-key apply. Default true."
+        },
+        "protectInUse": {
+          "type": "boolean",
+          "description": "Never delete images in use. Default true; false needs allowDeletingInUse."
+        },
+        "allowDeletingInUse": {
+          "description": "Required when protectInUse is false.",
+          "$ref": "#/$defs/acknowledgement"
+        },
+        "acknowledgeNoSafeguards": {
+          "description": "Required when no barrier is left (protectInUse false and every safeguard disabled).",
+          "$ref": "#/$defs/acknowledgement"
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/rule"
+          },
+          "description": "Retention rules (list replaces the inherited one)."
+        },
+        "protectedTags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Glob patterns of tags never deleted."
+        },
+        "untagSurplusTags": {
+          "type": "boolean",
+          "description": "Remove tags that only received delete votes. Default false."
+        },
+        "allowDeleteAll": {
+          "type": "boolean",
+          "description": "Opt in to delete rules without any bound."
+        },
+        "allowDeleteAllByTags": {
+          "type": "boolean",
+          "description": "Opt in to delete rules bounded only by tag names."
+        },
+        "artifactTypes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Non-image artifact or media types to evaluate (default: images only)."
+        },
+        "safeguards": {
+          "$ref": "#/$defs/safeguards"
+        }
+      }
+    },
+    "settings": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/settingsProperties"
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "secretRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Reference to a secret; never the secret itself.",
+      "properties": {
+        "env": {
+          "type": "string",
+          "description": "Environment variable holding the secret.",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "file": {
+          "type": "string",
+          "description": "File holding the secret.",
+          "minLength": 1
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "env"
+          ]
+        },
+        {
+          "required": [
+            "file"
+          ]
+        }
+      ]
+    },
+    "authRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "authType"
+      ],
+      "description": "How to authenticate.",
+      "properties": {
+        "authType": {
+          "type": "string",
+          "description": "Authentication type; allowed values depend on the provider.",
+          "minLength": 1
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Non-secret parameters."
+        },
+        "secretRefs": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/secretRef"
+          },
+          "description": "Secret references by role (password, token...)."
+        },
+        "allowDiscouragedAuth": {
+          "description": "Exception for a discouraged authType.",
+          "$ref": "#/$defs/acknowledgement"
+        }
+      }
+    },
+    "cluster": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "description": "Allowlisted Kubernetes cluster.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Unique cluster name.",
+          "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
+        },
+        "endpoint": {
+          "type": "string",
+          "description": "API server URL.",
+          "pattern": "^https://"
+        },
+        "inCluster": {
+          "type": "boolean",
+          "description": "Use the pod's own ServiceAccount."
+        },
+        "auth": {
+          "$ref": "#/$defs/authRef"
+        },
+        "caFile": {
+          "type": "string",
+          "description": "CA bundle file.",
+          "minLength": 1
+        }
+      }
+    },
+    "kubernetesSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "clusters"
+      ],
+      "properties": {
+        "clusters": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Cluster names from clusters.",
+          "minItems": 1
+        }
+      }
+    },
+    "snapshotSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "Snapshot file.",
+          "minLength": 1
+        },
+        "https": {
+          "type": "string",
+          "description": "Snapshot URL.",
+          "pattern": "^https://"
+        },
+        "oci": {
+          "type": "string",
+          "description": "Snapshot OCI artifact reference.",
+          "minLength": 1
+        },
+        "maxAge": {
+          "type": "string",
+          "description": "Maximum snapshot age.",
+          "pattern": "^(?:[0-9]+d(?:[0-9]+(?:\\.[0-9]+)?(?:ns|us|µs|ms|s|m|h))*|(?:[0-9]+(?:\\.[0-9]+)?(?:ns|us|µs|ms|s|m|h))+)$"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "file"
+          ]
+        },
+        {
+          "required": [
+            "https"
+          ]
+        },
+        {
+          "required": [
+            "oci"
+          ]
+        }
+      ]
+    },
+    "usageSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Exactly one source.",
+      "properties": {
+        "kubernetes": {
+          "$ref": "#/$defs/kubernetesSource"
+        },
+        "snapshot": {
+          "$ref": "#/$defs/snapshotSource"
+        },
+        "external": {
+          "type": "string",
+          "description": "Name of an externalUsageSources entry.",
+          "minLength": 1
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "kubernetes"
+          ]
+        },
+        {
+          "required": [
+            "snapshot"
+          ]
+        },
+        {
+          "required": [
+            "external"
+          ]
+        }
+      ]
+    },
+    "externalSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Unique name.",
+          "minLength": 1
+        },
+        "file": {
+          "type": "string",
+          "description": "Snapshot file.",
+          "minLength": 1
+        },
+        "https": {
+          "type": "string",
+          "description": "Snapshot URL.",
+          "pattern": "^https://"
+        },
+        "oci": {
+          "type": "string",
+          "description": "Snapshot OCI reference.",
+          "minLength": 1
+        },
+        "maxAge": {
+          "type": "string",
+          "description": "Maximum snapshot age.",
+          "pattern": "^(?:[0-9]+d(?:[0-9]+(?:\\.[0-9]+)?(?:ns|us|µs|ms|s|m|h))*|(?:[0-9]+(?:\\.[0-9]+)?(?:ns|us|µs|ms|s|m|h))+)$"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "file"
+          ]
+        },
+        {
+          "required": [
+            "https"
+          ]
+        },
+        {
+          "required": [
+            "oci"
+          ]
+        }
+      ]
+    },
+    "repositoryOverride": {
+      "type": "object",
+      "required": [
+        "match"
+      ],
+      "allOf": [
+        {
+          "$ref": "#/$defs/settingsProperties"
+        }
+      ],
+      "properties": {
+        "match": {
+          "type": "string",
+          "description": "Exact repository name or path.Match glob.",
+          "minLength": 1
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "registry": {
+      "type": "object",
+      "required": [
+        "name",
+        "endpoint",
+        "authRef"
+      ],
+      "allOf": [
+        {
+          "$ref": "#/$defs/settingsProperties"
+        }
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Unique registry name.",
+          "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
+        },
+        "endpoint": {
+          "type": "string",
+          "description": "Registry host (no scheme, no path).",
+          "minLength": 1
+        },
+        "authRef": {
+          "$ref": "#/$defs/authRef"
+        },
+        "usageSources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/usageSource"
+          },
+          "description": "Where usage of this registry comes from."
+        },
+        "acknowledgeUnmonitoredClusters": {
+          "description": "Accept consumers outside the declared usage sources.",
+          "$ref": "#/$defs/acknowledgement"
+        },
+        "protectedReferences": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "repo:tag, repo@digest or repository glob never deleted."
+        },
+        "repositories": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/repositoryOverride"
+          },
+          "description": "Per-repository overrides."
+        }
+      },
+      "unevaluatedProperties": false
+    }
+  }
+}

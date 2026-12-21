@@ -114,3 +114,12 @@ func (s Selector) hasBound() bool {
 		s.Stream != nil, s.SizeQuota != nil, s.Duplicates != nil,
 	}, true)
 }
+
+// IsTagsOnly reports a selector bounded only by tag names (no other filter or
+// operator): such a keep rule protects every matching tag unconditionally.
+func (s Selector) IsTagsOnly() bool {
+	return s.hasTagCriteria() && !s.hasBound() && !s.All && !s.Untagged
+}
+
+// IsKeepEverything reports a selector that matches every manifest (`all` alone).
+func (s Selector) IsKeepEverything() bool { return s.DeletesEverything() }

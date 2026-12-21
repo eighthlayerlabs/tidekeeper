@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/eighthlayerlabs/tidekeeper/internal/config"
 	"github.com/eighthlayerlabs/tidekeeper/internal/core"
 	"github.com/eighthlayerlabs/tidekeeper/internal/decision"
 )
@@ -77,14 +78,8 @@ const (
 // Repository is a repository plan plus its effective configuration.
 type Repository struct {
 	decision.RepoPlan
-	DryRun          bool                `json:"dryRun"`
-	EffectiveConfig map[string]Effected `json:"effectiveConfig"`
-}
-
-// Effected is one effective configuration value and the level it came from.
-type Effected struct {
-	Value  any    `json:"value"`
-	Origin string `json:"origin"`
+	DryRun          bool                    `json:"dryRun"`
+	EffectiveConfig map[string]config.Value `json:"effectiveConfig"`
 }
 
 // GlobalTotals summarise the whole plan.

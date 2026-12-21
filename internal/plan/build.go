@@ -1,7 +1,6 @@
 package plan
 
 import (
-	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -19,11 +18,14 @@ type Options struct {
 	File            *config.File
 	Inventories     map[string]core.Inventory // by registry name
 	InventoryErrors map[string]error          // registries whose listing failed
-	Usage           *usage.Index
-	Now             time.Time
-	ApplyFlag       bool
-	Env             config.Settings
-	Registry        string // when set, only this registry is planned
+	Usage           *usage.Index              // used when UsageFor is nil
+	// UsageFor resolves usage per registry (internal/sources); notes describe
+	// sources that could not be used and become warnings.
+	UsageFor  func(r *config.Registry) (*usage.Index, []string)
+	Now       time.Time
+	ApplyFlag bool
+	Env       config.Settings
+	Registry  string // when set, only this registry is planned
 }
 
 // Build computes the plan. A registry that cannot be planned is reported as
@@ -73,7 +75,11 @@ func buildRegistry(o Options, idx int, r *config.Registry) Registry {
 	}
 	reg.Apply = authorize(*regEff.Settings.DryRun, o.ApplyFlag)
 	reg.Warnings = registryWarnings(regEff, idx)
-	if err := planRepositories(o, idx, r, inv, &reg); err != nil {
+	idxUsage, notes := usageFor(o, r)
+	for _, n := range notes {
+		reg.Warnings = append(reg.Warnings, Warning{Code: "usage-source-unavailable", Path: fmt.Sprintf("registries[%d]", idx), Message: n})
+	}
+	if err := planRepositories(o, idx, r, inv, idxUsage, &reg); err != nil {
 		return failed(reg, err)
 	}
 	applyRegistryLimit(*regEff.Settings.Safeguards.MaxDeletePerRun, &reg)
@@ -95,7 +101,7 @@ func failed(reg Registry, err error) Registry {
 }
 
 // planRepositories decides every repository of the inventory, sorted by name.
-func planRepositories(o Options, idx int, r *config.Registry, inv core.Inventory, reg *Registry) error {
+func planRepositories(o Options, idx int, r *config.Registry, inv core.Inventory, idxUsage *usage.Index, reg *Registry) error {
 	repos := slices.Clone(inv.Repositories)
 	slices.SortFunc(repos, func(a, b core.Repository) int { return strings.Compare(a.Name, b.Name) })
 	host := usage.NormalizeRegistry(r.Endpoint)
@@ -108,11 +114,19 @@ func planRepositories(o Options, idx int, r *config.Registry, inv core.Inventory
 		if err != nil {
 			return err
 		}
-		rp := decision.DecideRepository(decision.Input{Registry: host, Repository: repo.Name, Manifests: repo.Manifests, Settings: ds, Usage: o.Usage, Now: o.Now})
-		reg.Repositories = append(reg.Repositories, Repository{RepoPlan: rp, DryRun: *eff.Settings.DryRun, EffectiveConfig: view(eff)})
+		rp := decision.DecideRepository(decision.Input{Registry: host, Repository: repo.Name, Manifests: repo.Manifests, Settings: ds, Usage: idxUsage, Now: o.Now})
+		reg.Repositories = append(reg.Repositories, Repository{RepoPlan: rp, DryRun: *eff.Settings.DryRun, EffectiveConfig: config.View(eff)})
 		reg.Warnings = append(reg.Warnings, ruleWarnings(ds, rp, idx)...)
 	}
 	return nil
+}
+
+// usageFor returns the registry's usage index and notes.
+func usageFor(o Options, r *config.Registry) (*usage.Index, []string) {
+	if o.UsageFor != nil {
+		return o.UsageFor(r)
+	}
+	return o.Usage, nil
 }
 
 // authorize evaluates the two independent apply keys (ADR 0010).
@@ -125,27 +139,4 @@ func authorize(dryRun, applyFlag bool) Authorization {
 		missing = append(missing, KeyDeployment)
 	}
 	return Authorization{Authorized: len(missing) == 0, MissingKeys: missing}
-}
-
-// view flattens the effective settings with their origins for the report.
-func view(eff config.Effective) map[string]Effected {
-	raw, err := json.Marshal(eff.Settings)
-	if err != nil {
-		return nil
-	}
-	var m map[string]any
-	if err := json.Unmarshal(raw, &m); err != nil {
-		return nil
-	}
-	out := map[string]Effected{}
-	for k, v := range m {
-		if nested, ok := v.(map[string]any); ok && k == "safeguards" {
-			for nk, nv := range nested {
-				out[k+"."+nk] = Effected{Value: nv, Origin: eff.Origins[k+"."+nk]}
-			}
-			continue
-		}
-		out[k] = Effected{Value: v, Origin: eff.Origins[k]}
-	}
-	return out
 }

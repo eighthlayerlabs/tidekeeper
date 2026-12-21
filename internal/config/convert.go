@@ -62,7 +62,7 @@ func toSafeguards(g SafeguardsSpec) (decision.Safeguards, error) {
 func referencesFor(entries []string, repo string) ([]string, bool) {
 	var refs []string
 	for _, e := range entries {
-		name, ref, isRef := splitProtectedRef(e)
+		name, ref, isRef := SplitProtectedRef(e)
 		ok, err := path.Match(name, repo)
 		if err != nil || !ok {
 			continue
@@ -75,8 +75,8 @@ func referencesFor(entries []string, repo string) ([]string, bool) {
 	return refs, false
 }
 
-// splitProtectedRef splits "repo@digest" or "repo:tag"; a bare name is a pattern.
-func splitProtectedRef(e string) (string, string, bool) {
+// SplitProtectedRef splits "repo@digest" or "repo:tag"; a bare name is a pattern.
+func SplitProtectedRef(e string) (string, string, bool) {
 	if name, digest, ok := strings.Cut(e, "@"); ok {
 		return name, digest, true
 	}

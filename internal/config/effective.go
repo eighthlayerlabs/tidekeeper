@@ -135,3 +135,6 @@ func specificity(p string) [3]int {
 	}
 	return [3]int{0, wild, -strings.Count(p, "*") - strings.Count(p, "?") - strings.Count(p, "[")}
 }
+
+// SameSpecificity reports whether two different patterns rank equally.
+func SameSpecificity(a, b string) bool { return compareSpecificity(a, b) == 0 }
