@@ -1,7 +1,7 @@
 name: scheduled
 
-# Long-running checks on main and nightly. Integration, usage and E2E suites are
-# added here as their phases land (F4, F7, F11).
+# Long-running checks on main and nightly: integration tests against
+# registry:3 (F4); usage and E2E suites are added as their phases land (F7, F11).
 on:
   push:
     branches: [main]
@@ -21,6 +21,11 @@ jobs:
         with:
           persist-credentials: false
       - run: make dev-image
+      - name: Integration tests (registry:3)
+        run: |
+          make registry-up
+          make test-integration
+          make run-local
       - name: Long fuzzing
         run: make test-fuzz FUZZTIME=5m
       - name: Vulnerabilities

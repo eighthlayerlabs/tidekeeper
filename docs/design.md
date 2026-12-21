@@ -105,6 +105,10 @@ type Provider interface {
 `Capabilities` drives validation: a rule that needs `lastPulled` on a provider that lacks it is a
 phase 3 error.
 
+Implemented in F4 (`internal/providers`, ADR 0033): `ListRepositories`, `ListManifests`, `Delete`
+and `Untag` with `deleted | untagged | noop` outcomes; validation hooks and capabilities live in
+`internal/providers/spec`. `Preflight` arrives in F6 and `GetManifest` (revalidation) in F8.
+
 ## 3. Configuration model
 
 YAML or JSON, same model, validated against `schema/config.v1.schema.json` (embedded).
@@ -152,7 +156,7 @@ Hostnames, names and paths above are fictitious.
 | `validate` | 1-5 | no | no |
 | `explain` | 1-5 + effective config (and `--schedules`) | no | no |
 | `preflight` | 1-6 | yes | no |
-| `inventory` | 1-6 + listing + usage | yes | no |
+| `inventory` | 1-5 + listing (phase 6 from F6); writes the `--inventory-file` format | yes | no |
 | `plan` | 1-6 + decision | yes | no |
 | `apply` | 1-7 + deletion (two keys) | yes | yes |
 | `run` | `plan`/`apply` repeatedly on `--schedule` | yes | per keys |

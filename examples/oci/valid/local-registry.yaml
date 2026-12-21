@@ -1,0 +1,26 @@
+# The local test registry started by `make registry-up` (registry:3 on
+# localhost:5000, plain HTTP, no authentication), as used by `make run-local`.
+# Never use anonymous access or plain HTTP for a real registry.
+version: 1
+provider: oci
+defaults:
+  safeguards: {minKeep: 2, minAge: 7d, maxDeletePercent: 60}
+registries:
+  - name: local
+    endpoint: localhost:5000
+    authRef:
+      authType: anonymous
+      allowDiscouragedAuth: {reason: local throwaway test registry}
+    transport:
+      plainHTTP: {reason: local throwaway test registry without TLS}
+    # registry:3 has a catalog, but listing explicit repositories is portable.
+    discovery:
+      repositories: [demo/web, demo/api]
+    acknowledgeUnmonitoredClusters: {reason: demo registry with no consumers}
+    rules:
+      - id: old
+        delete: {olderThanDays: 30}
+      - id: stable
+        keep: {tags: [stable, latest]}
+      - id: releases
+        keep: {tagPrefix: release-}

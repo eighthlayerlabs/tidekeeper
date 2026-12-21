@@ -4,6 +4,8 @@ version: "2"
 
 run:
   timeout: 5m
+  # Lint the infrastructure test suites too (spec 7: they sit behind tags).
+  build-tags: [integration, usage, e2e, security]
 
 linters:
   default: none
@@ -64,6 +66,9 @@ linters:
             - go.yaml.in/yaml/v3
             - github.com/santhosh-tekuri/jsonschema/v6
             - oras.land/oras-go/v2
+            # OCI-owned modules in oras-go's API (descriptors, digests).
+            - github.com/opencontainers/image-spec
+            - github.com/opencontainers/go-digest
   exclusions:
     rules:
       # Table-driven tests are long by nature; complexity limits target production code.

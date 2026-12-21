@@ -34,6 +34,8 @@
 | [0030](0030-secret-file-permissions.md) | Secret file permissions | accepted |
 | [0031](0031-disclaimer.md) | Liability disclaimer | accepted |
 | [0032](0032-agent-skills.md) | Agent skills | proposed |
+| [0033](0033-oci-adapter-and-discovery.md) | Generic OCI adapter: discovery, transport, listing | accepted |
+| [0034](0034-unknown-dates-fail-closed.md) | Unknown dates never make a manifest deletable | accepted |
 
 ADRs decided by the owner during the grilling are binding; ADRs delegated to the implementer
 can be reverted by the owner with a superseding ADR.

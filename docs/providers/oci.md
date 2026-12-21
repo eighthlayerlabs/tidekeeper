@@ -1,6 +1,8 @@
 # Generic OCI registries (OCI Distribution Specification)
 
-> Research status: partial (spec, docs and source code reviewed; no live measurements). Consulted: 2026-12-17.
+> Research status: partial (spec, docs and source code reviewed). Consulted: 2026-12-17. Adapter
+> implemented in F4 (2026-12-22) and tested against `registry:3` (distribution v3.1.4); see
+> [Implementation](#11-implementation-f4) and [ADR 0033](../adr/0033-oci-adapter-and-discovery.md).
 > Every factual statement links to official documentation. Statements that could not be
 > confirmed from an official source are marked **UNVERIFIED** and must not drive
 > implementation until confirmed.
@@ -66,13 +68,16 @@ named tag, not a documented contract. Note that the spec's `main` branch already
 registries:
   - name: lab
     provider: oci
-    endpoint: https://registry.example.com      # tests: http://localhost:5000 (registry:3), insecure only with explicit flag
-    auth: { type: basic, secretRef: tidekeeper-oci }
-    repositories: ["team-a/web", "team-a/api"]  # each validated with the <name> regex above
-    capabilities:                               # auto-detected, overridable
-      tagDelete: auto      # auto | true | false
-      referrers: auto
+    endpoint: registry.example.com              # host[:port], no scheme
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: REGISTRY_PASSWORD}}}
+    discovery:
+      repositories: ["team-a/web", "team-a/api"] # instead of the catalog; exact names
+    transport:
+      caFile: /etc/tidekeeper/registry-ca.pem   # private CA (optional)
 ```
+
+(F0 sketched an `insecure` flag and auto-detected capabilities; F4 implemented `transport.plainHTTP` and
+`discovery.repositories` instead, ADR 0033.)
 
 ## 3. Listing
 
@@ -202,7 +207,7 @@ registries:
 | `static-token` | Pre-issued bearer or refresh token (`grant_type=refresh_token` at the OAuth2 token endpoint), or a registry-specific token (e.g. Zot API keys). | Supported | [24][16] |
 | `docker-config` | Reads `config.json` `auths.<host>` (`auth` / `identitytoken`). **Credential helpers (`credsStore`/`credHelpers`) need external executables that are absent in distroless images**, so they are unsupported. Use oras-go `credentials.NewFileStore` [25]. Whether it ignores or errors on helper entries is **UNVERIFIED**. | Supported (inline credentials only) | [25] |
 | `client-cert` | mTLS: client certificate and key in `tls.Config` on the `http.Client` given to oras-go. Server side: distribution `http.tls.clientcas`/`clientauth`, Zot mTLS. | Supported | [15][16][8] |
-| anonymous / plain HTTP | Only for local tests (`registry:3` on localhost), behind an explicit `insecure: true` flag. | Discouraged (blocked unless explicit exception) | [15] |
+| `anonymous` | No credentials. Plain HTTP needs `transport.plainHTTP` with a reason and is accepted only for anonymous access or loopback endpoints (ADR 0033). | Discouraged (blocked unless `allowDiscouragedAuth`) | [15] |
 
 - **Minimum permissions:** registry-specific.
   - In token scopes: `pull` for plan, plus `delete` for apply [22]. Zot authz actions include `read`, `create`,
@@ -225,13 +230,32 @@ registries:
 ## 10. Open questions
 
 - Zot delete-by-tag semantics (untag or delete manifest): confirm with a test against `ghcr.io/project-zot/zot`.
-- Whether `registry garbage-collect --delete-untagged` handles index children and referrers safely: confirm with an
-  integration test.
-- 429 / `Retry-After` behaviour of common registries: no normative source.
-- Whether oras-go `credentials.NewFileStore` ignores or rejects `credsStore` / `credHelpers` entries: confirm with a
-  unit test.
-- oras-go v3 module availability and migration notes.
+- Whether `registry garbage-collect --delete-untagged` handles index children and referrers safely: not covered yet
+  (tidekeeper never runs GC; ADR 0009).
+- 429 / `Retry-After` behaviour of common registries: no normative source. oras-go's retry transport honours
+  `Retry-After` (seconds) on 429, capped at 3 s, with at most 5 retries (oras-go v2.7.1 `registry/remote/retry`).
 - Whether Zot exposes last-pull data to clients (search/GraphQL extension).
+- **Answered in F4:** docker config credential helpers: tidekeeper parses `config.json` itself and rejects helper
+  entries (oras-go `credentials.NewFileStore` is not used). oras-go v3: still only `-dev` pseudo-versions on the Go
+  proxy on 2026-12-22; stay on v2.
+
+## 11. Implementation (F4)
+
+Observed against `registry:3` (distribution v3.1.4, `REGISTRY_STORAGE_DELETE_ENABLED=true`) by
+`make test-integration` (2026-12-22):
+
+- The catalog lists repositories; tags are listed with `Link` pagination.
+- No referrers API: pushing an artifact with a `subject` makes oras-go create a `sha256-<hex>` tag-schema index.
+  tidekeeper excludes those tags, so neither the index nor the referrers reached only through it are planned.
+- After retagging, the previous manifest is no longer reachable from any tag and is not listed.
+- `DELETE …/manifests/<tag>` removes only the tag (202); repeating it returns 404 `MANIFEST_UNKNOWN` (no-op).
+- `DELETE …/manifests/<digest>` removes the manifest and its tags (202); repeating it returns 404 (no-op).
+  Deleting an index leaves its children fetchable by digest (no cascade).
+- `NAME_UNKNOWN` (404) for a repository that does not exist is reported as an error, not a no-op.
+
+Dates: the adapter uses the `org.opencontainers.image.created` annotation, then the image config `created`; missing,
+invalid and epoch (≤ 1970-01-01) dates are unknown, and unknown dates never match date rules nor pass `minAge`
+([ADR 0034](../adr/0034-unknown-dates-fail-closed.md)).
 
 ## Sources
 

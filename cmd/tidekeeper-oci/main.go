@@ -5,8 +5,11 @@ import (
 	"os"
 
 	"github.com/eighthlayerlabs/tidekeeper/internal/cli"
+	"github.com/eighthlayerlabs/tidekeeper/internal/providers"
+	"github.com/eighthlayerlabs/tidekeeper/internal/providers/oci"
 )
 
 func main() {
-	os.Exit(cli.Run(cli.Binary{Name: "tidekeeper-oci", Providers: []string{"oci"}}, os.Args[1:], os.Stdout, os.Stderr))
+	b := cli.Binary{Name: "tidekeeper-oci", Providers: []string{"oci"}, Adapters: map[string]providers.Factory{"oci": oci.Factory}}
+	os.Exit(cli.Run(b, os.Args[1:], os.Stdout, os.Stderr))
 }

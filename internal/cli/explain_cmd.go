@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"path/filepath"
 
@@ -24,7 +25,7 @@ type explainFlags struct {
 func runExplain(b Binary, args []string, rt Runtime) int {
 	var f explainFlags
 	fs := newFlagSet("explain", rt)
-	f.common.register(fs, rt, output.FormatJSON)
+	f.common.register(fs, rt)
 	f.planInputs.register(fs)
 	fs.StringVar(&f.registry, "registry", "", "explain only this registry")
 	fs.StringVar(&f.repository, "repository", "", "resolve this repository name")
@@ -61,7 +62,8 @@ func addDecision(b Binary, f *explainFlags, rt Runtime, res validateResult, ex *
 		writeLine(rt.Stderr, "explain: --digest needs --inventory-file")
 		return ExitUsage
 	}
-	opts, code := f.load(b, f.common, rt, res.File, filepath.Dir(f.config), f.registry)
+	// explain never touches the network: the inventory always comes from a file.
+	opts, code := f.load(rt.context(), b, f.common, rt, res.File, filepath.Dir(f.config), f.registry, slog.New(slog.DiscardHandler))
 	if code != ExitOK {
 		return code
 	}

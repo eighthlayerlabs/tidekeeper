@@ -1,14 +1,14 @@
 # Project status and handoff
 
-Last update: 2026-12-21. Read this first when resuming work in a new session.
+Last update: 2026-12-22. Read this first when resuming work in a new session.
 
 ## Resume prompt
 
 Start a new session in the repository root with:
 
 > Read `docs/status.md`, then the original specification at
-> `/Users/gustavo/Documents/work/gus/prompt-rr.md` (local, not in the repo). Check the first
-> CI runs on GitHub, then continue with F4.
+> `/Users/gustavo/Documents/work/gus/prompt-rr.md` (local, not in the repo). Check the CI runs
+> of the F4 push on GitHub, then continue with F5.
 
 ## Where we are
 
@@ -18,8 +18,9 @@ Start a new session in the repository root with:
 | F1 repository skeleton, toolchain, CI | done |
 | F2 core: rules, decision, config, plan, logs | done |
 | F3 validation phases 1-5, `validate`, `explain` | done |
-| F4 generic OCI adapter + integration tests against `registry:3` | **next** |
-| F5-F12 | pending (spec phases; `docs/design.md` §11) |
+| F4 generic OCI adapter + integration tests against `registry:3` | done (ADR 0033, 0034) |
+| F5 ACR adapter, multi-registry, auth types; nested modules (ADR 0029) | **next** |
+| F6-F12 | pending (spec phases; `docs/design.md` §11) |
 
 Repository: <https://github.com/eighthlayerlabs/tidekeeper>, **private**, branch `main`, pushed
 2026-12-21. Commits are signed off (DCO) as `Gustavo Esteban Borragán <eighthlayerlabs@proton.me>`
@@ -27,18 +28,27 @@ Repository: <https://github.com/eighthlayerlabs/tidekeeper>, **private**, branch
 
 ## First thing to check
 
-The push triggered the CI workflows (`ci`, `codeql`, `scheduled`, `scorecard`) for the first
-time; they were only validated with actionlint before. Check them with
-`gh run list --limit 10` and fix failures before starting F4. Expected rough edges: first
-`make dev-image` build time in CI, Trivy DB download, Scorecard/CodeQL on a private repo
-(Scorecard publishing may not apply to private repos).
+The first push (2026-12-21) exposed three CI failures, fixed locally on 2026-12-22 (commits
+`fix(units)` and `ci:`), not pushed yet at the time of writing:
+
+- `FuzzParseSize` seed `NaNMB`: NaN converts to MinInt64 on amd64 runners (0 on arm64 laptops).
+- CodeQL needed `actions: read`; Scorecard needed `contents: read` and only runs on public
+  repositories (skipped while private).
+- Not seen yet: whether CodeQL's SARIF upload works on the private repository (code scanning
+  may need GitHub Advanced Security).
+
+Check `gh run list --limit 10` after the push. The `scheduled` workflow now also runs
+`make registry-up test-integration run-local`.
 
 ## How to work
 
 - Everything runs in the dev container: `make help`, `make test-unit`, `make lint`, `make cover`,
   `make deps`, `make vuln`, `make validate-config`, `make demo`.
-- `hack/dev.sh <cmd>` runs any command in the container; `hack/tk <args>` runs the all-in-one
-  binary preserving its exit code.
+- `hack/dev.sh <cmd>` runs any command in the container (no Docker socket); `hack/tk <args>`
+  runs the all-in-one binary preserving its exit code.
+- Local registry: `make registry-up`, `make test-integration`, `make run-local`,
+  `make registry-down`. Targets that need it join the registry container's network namespace,
+  so `localhost:5000` works the same in the container, on the host and in CI.
 - Verify before claiming: run the commands and show real output. Test shell recipes in zsh with
   a simulated terminal (`script -q /dev/null zsh -c '...'`); quote jq filters for zsh.
 - Keep commits bisectable: check every new commit builds and tests in a git worktree.
@@ -55,6 +65,10 @@ time; they were only validated with actionlint before. Check them with
   Only `snapshot: {file}` sources work until F7; others fail closed. `--registry` limits
   phases 4-5 to that registry. The all-in-one binary stays in the root module until F5.
 - Liability disclaimer approved (R3, ADR 0031). Agent skills (R1) to be settled as D22 in F10.
+- F4 (implementer ADRs, reported for review): `discovery.repositories`, `transport.caFile`,
+  `transport.plainHTTP` (anonymous or loopback only), `authType: anonymous` (discouraged) for
+  `oci` (ADR 0033); unknown dates never match date rules and are skipped by `minAge`
+  (ADR 0034, engine-wide).
 
 ## Open questions for the owner
 
@@ -71,4 +85,10 @@ time; they were only validated with actionlint before. Check them with
 - Cron expressions in config: F8.
 - Text log colors: not implemented (plain text).
 - Nested Go modules per SDK adapter (ADR 0029): first needed in F5; check `go mod tidy` and
-  `go install` behaviour with `go.work` then.
+  `go install` behaviour with `go.work` then. The all-in-one moves to `allinone/` then.
+- `depguard` excludes `**/providers/**` from the core rule entirely; F5 should give provider
+  directories their own allowlists instead.
+- OCI adapter: no referrers listing yet (`orphanReferrers`), no `Preflight` (F6), no
+  revalidation read (F8). The integration test's delete loop stands in for apply until F8.
+- `tidekeeper-oci` grew from 5.1 MB to 9.3 MB by linking `net/http` + TLS (oras-go itself
+  ≈ 65 KB of code).

@@ -56,6 +56,13 @@ tidekeeper-oci preflight --config tidekeeper.yaml  # connectivity and permission
 tidekeeper-oci plan --config tidekeeper.yaml       # JSON report of what would be deleted
 ```
 
+Try it now against a throwaway local registry (Docker and `make` only; nothing is deleted):
+
+```sh
+make dev-image registry-up run-local   # seeds demo images into registry:3, prints the plan
+make registry-down
+```
+
 ## Providers
 
 | Provider | Binary | Preferred authentication |

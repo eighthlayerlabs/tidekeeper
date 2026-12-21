@@ -33,6 +33,7 @@ explicit, recorded exception is configured.
 | oci | [static-token](oci/static-token.md) | supported |
 | oci | [docker-config](oci/docker-config.md) | supported (no credential helpers) |
 | oci | [client-cert](oci/client-cert.md) | supported |
+| oci | [anonymous](oci/anonymous.md) | discouraged (local tests, public mirrors) |
 
 authType vocabulary added by the research beyond the spec list: `client-secret`,
 `robot-account`, `oidc-cli-secret`.

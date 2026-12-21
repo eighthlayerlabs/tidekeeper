@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"io"
@@ -35,13 +36,8 @@ func (p *planInputs) register(fs *flag.FlagSet) {
 	fs.StringVar(&p.referenceTime, "reference-time", "", "RFC 3339 reference time to reproduce a plan (default: now)")
 }
 
-// load reads the inventory, extra usage snapshots and reference time.
-func (p planInputs) load(b Binary, c common, rt Runtime, f *config.File, baseDir, registry string) (plan.Options, int) {
-	inv, err := file.Load(p.inventory)
-	if err != nil {
-		writeLine(rt.Stderr, "invalid inventory: "+err.Error())
-		return plan.Options{}, ExitInput
-	}
+// load reads (or lists) the inventories, extra usage snapshots and reference time.
+func (p planInputs) load(ctx context.Context, b Binary, c common, rt Runtime, f *config.File, baseDir, registry string, log *slog.Logger) (plan.Options, int) {
 	extra, err := loadSnapshots(p.usageFiles)
 	if err != nil {
 		writeLine(rt.Stderr, "invalid usage snapshot: "+err.Error())
@@ -57,31 +53,49 @@ func (p planInputs) load(b Binary, c common, rt Runtime, f *config.File, baseDir
 		writeLine(rt.Stderr, "invalid environment override: "+err.Error())
 		return plan.Options{}, ExitInput
 	}
+	listing, code := p.inventories(ctx, b, rt, f, baseDir, registry, log)
+	if code != ExitOK {
+		return plan.Options{}, code
+	}
 	loader := sources.Loader{File: f, BaseDir: baseDir, Now: now, Extra: extra}
 	return plan.Options{
-		Binary: b.Name, Version: buildinfo.Get().Version, File: f, Inventories: inv, Now: now,
-		ApplyFlag: c.apply, Env: env, Registry: registry, UsageFor: func(r *config.Registry) (*usage.Index, []string) {
+		Binary: b.Name, Version: buildinfo.Get().Version, File: f, Inventories: listing.inventories,
+		InventoryErrors: listing.errors, Now: now, ApplyFlag: c.apply, Env: env, Registry: registry,
+		UsageFor: func(r *config.Registry) (*usage.Index, []string) {
 			res := loader.ForRegistry(r)
 			return res.Index, res.Notes
 		},
 	}, ExitOK
 }
 
-// runPlan: validation phases 1-5, then the plan (phase 6 preflight arrives with
-// the live provider adapters).
+// inventories reads --inventory-file, or lists the registries live.
+func (p planInputs) inventories(ctx context.Context, b Binary, rt Runtime, f *config.File, baseDir, registry string, log *slog.Logger) (liveListing, int) {
+	if p.inventory == "" {
+		return listRegistries(ctx, b, rt, f, baseDir, registry, log), ExitOK
+	}
+	inv, err := file.Load(p.inventory)
+	if err != nil {
+		writeLine(rt.Stderr, "invalid inventory: "+err.Error())
+		return liveListing{}, ExitInput
+	}
+	return liveListing{inventories: inv}, ExitOK
+}
+
+// runPlan: validation phases 1-5, registry listing (or --inventory-file), then
+// the plan. Phase 6 (preflight) arrives in F6.
 func runPlan(b Binary, args []string, rt Runtime) int {
 	var c common
 	var in planInputs
 	var registry string
 	fs := newFlagSet("plan", rt)
-	c.register(fs, rt, output.FormatJSON)
+	c.register(fs, rt)
 	in.register(fs)
 	fs.StringVar(&registry, "registry", "", "plan only this registry")
 	if err := fs.Parse(args); err != nil {
 		return ExitUsage
 	}
-	if c.config == "" || in.inventory == "" {
-		writeLine(rt.Stderr, "plan: --config and --inventory-file are required (live registry listing arrives with the provider adapters)")
+	if c.config == "" {
+		writeLine(rt.Stderr, "plan: --config is required")
 		return ExitUsage
 	}
 	log, err := newLogger(c, rt)
@@ -99,7 +113,7 @@ func planAfterValidation(b Binary, c common, in planInputs, registry string, rt 
 		_ = writeReport(c, rt, res.Report)
 		return res.Report.ExitCode
 	}
-	opts, code := in.load(b, c, rt, res.File, filepath.Dir(c.config), registry)
+	opts, code := in.load(rt.context(), b, c, rt, res.File, filepath.Dir(c.config), registry, log)
 	if code != ExitOK {
 		return code
 	}

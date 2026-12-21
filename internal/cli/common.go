@@ -26,10 +26,11 @@ type common struct {
 }
 
 // register adds the common flags to fs, with defaults from the environment.
-func (c *common) register(fs *flag.FlagSet, rt Runtime, defaultFormat string) {
+// Output defaults to JSON (ADR 0022).
+func (c *common) register(fs *flag.FlagSet, rt Runtime) {
 	fs.StringVar(&c.config, "config", "", "configuration file (YAML or JSON)")
 	fs.BoolVar(&c.apply, "apply", envBool(rt, "TIDEKEEPER_APPLY"), "second apply key (env TIDEKEEPER_APPLY)")
-	fs.StringVar(&c.outputFormat, "output-format", defaultFormat, "json, table or markdown (plan)")
+	fs.StringVar(&c.outputFormat, "output-format", output.FormatJSON, "json, table or markdown (plan)")
 	fs.StringVar(&c.outputFile, "output-file", "", "write the result to this file instead of stdout")
 	fs.BoolVar(&c.pretty, "pretty", false, "indent JSON output")
 	fs.BoolVar(&c.verbose, "verbose", false, "table output: list every item")

@@ -13,7 +13,7 @@ import (
 func runValidate(b Binary, args []string, rt Runtime) int {
 	var c common
 	fs := newFlagSet("validate", rt)
-	c.register(fs, rt, output.FormatJSON)
+	c.register(fs, rt)
 	var registry string
 	fs.StringVar(&registry, "registry", "", "check the runtime environment (credentials) of this registry only")
 	if err := fs.Parse(args); err != nil {

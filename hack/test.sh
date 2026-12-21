@@ -24,6 +24,15 @@ fuzz() {
   [[ $found == 1 ]] || info "no fuzz targets yet"
 }
 
+# integration runs the tests tagged "integration" against the local registry
+# (make registry-up). TK_REGISTRY overrides the endpoint.
+integration() {
+  local ep="${TK_REGISTRY:-localhost:5000}"
+  curl -fsS -o /dev/null "http://${ep}/v2/" || die "no registry at ${ep}: run 'make registry-up' first"
+  info "integration tests against ${ep}"
+  TK_REGISTRY="$ep" go test -count=1 -tags integration ./test/integration/...
+}
+
 # security runs secret scanning on the working tree and security-tagged tests.
 security() {
   info "gitleaks (working tree)"
@@ -41,7 +50,7 @@ case "${1:?suite required}" in
   fuzz)        fuzz ;;
   security)    security ;;
   contract)    exec "$(dirname "$0")/pending.sh" F5 test-contract ;;
-  integration) exec "$(dirname "$0")/pending.sh" F4 test-integration ;;
+  integration) integration ;;
   usage)       exec "$(dirname "$0")/pending.sh" F7 test-usage ;;
   e2e)         exec "$(dirname "$0")/pending.sh" F11 test-e2e ;;
   chart)       exec "$(dirname "$0")/pending.sh" F11 test-chart ;;

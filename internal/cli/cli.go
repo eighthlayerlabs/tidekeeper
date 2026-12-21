@@ -3,14 +3,18 @@
 package cli
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
 	"strings"
+	"syscall"
 
 	"github.com/eighthlayerlabs/tidekeeper/internal/buildinfo"
 	"github.com/eighthlayerlabs/tidekeeper/internal/clock"
+	"github.com/eighthlayerlabs/tidekeeper/internal/providers"
 )
 
 // Exit codes shared by every binary (ADR 0016).
@@ -24,10 +28,12 @@ const (
 	ExitPartial  = 80
 )
 
-// Binary identifies the executable and the providers it handles.
+// Binary identifies the executable, the providers it handles and the live
+// adapters it links (a binary only links its own provider's adapter, ADR 0004).
 type Binary struct {
 	Name      string
 	Providers []string
+	Adapters  map[string]providers.Factory
 }
 
 // Runtime holds the process environment so commands can be tested without
@@ -36,11 +42,23 @@ type Runtime struct {
 	Stdout, Stderr io.Writer
 	LookupEnv      func(string) (string, bool)
 	Clock          clock.Clock
+	// Context is cancelled on SIGINT/SIGTERM; nil means context.Background().
+	Context context.Context
 }
 
-// Run executes the command line with the real environment and returns the exit code.
+func (rt Runtime) context() context.Context {
+	if rt.Context == nil {
+		return context.Background()
+	}
+	return rt.Context
+}
+
+// Run executes the command line with the real environment and returns the
+// exit code. SIGINT and SIGTERM cancel in-flight registry requests.
 func Run(b Binary, args []string, stdout, stderr io.Writer) int {
-	return RunWith(b, args, Runtime{Stdout: stdout, Stderr: stderr, LookupEnv: os.LookupEnv, Clock: clock.Real{}})
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	return RunWith(b, args, Runtime{Stdout: stdout, Stderr: stderr, LookupEnv: os.LookupEnv, Clock: clock.Real{}, Context: ctx})
 }
 
 // RunWith executes the command line with an explicit runtime.
@@ -61,6 +79,8 @@ func RunWith(b Binary, args []string, rt Runtime) int {
 		return runExplain(b, args[1:], rt)
 	case "plan":
 		return runPlan(b, args[1:], rt)
+	case "inventory":
+		return runInventory(b, args[1:], rt)
 	default:
 		writeLine(rt.Stderr, fmt.Sprintf("%s: unknown or not yet implemented subcommand %q", b.Name, args[0]))
 		printUsage(b, rt.Stderr)
@@ -82,6 +102,7 @@ func printUsage(b Binary, w io.Writer) {
 	writeLine(w, fmt.Sprintf("Usage: %s <subcommand> [flags]\n\nProviders: %s\n\nSubcommands:\n"+
 		"  validate  validation phases 1-5, offline\n"+
 		"  explain   effective configuration and why a manifest gets its decision\n"+
+		"  inventory list the registries and write the inventory (JSON)\n"+
 		"  plan      compute a plan (never deletes)\n"+
 		"  version   print build information\n", b.Name, strings.Join(b.Providers, ", ")))
 	writeLine(w, "tidekeeper is provided \"AS IS\", without warranties (Apache-2.0 sections 7 and 8).")

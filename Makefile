@@ -10,10 +10,15 @@ DEV_IMAGE    ?= tidekeeper-dev:local
 PROVIDER     ?= oci
 FUZZTIME     ?= 10s
 
+# Targets that talk to the local registry join its network namespace
+# (DEV_NETWORK), so "localhost:5000" means the same inside the development
+# container, on the host and in CI.
+REGISTRY_NET := container:tidekeeper-registry
+
 ifeq ($(TK_DEV),1)
-DEV :=
+DEV =
 else
-DEV := docker run --rm \
+DEV = docker run --rm $(if $(DEV_NETWORK),--network $(DEV_NETWORK)) \
 	-v "$(CURDIR)":/src -w /src \
 	-v tidekeeper-gomod:/go/pkg/mod -v tidekeeper-gocache:/root/.cache/go-build \
 	-v tidekeeper-trivy:/root/.cache/trivy \
@@ -67,7 +72,8 @@ test-fuzz: ## Run every fuzz target for FUZZTIME
 	$(DEV) hack/test.sh fuzz
 test-contract: ## Provider contract tests (F5)
 	$(DEV) hack/test.sh contract
-test-integration: ## Tests against the local OCI registry (F4; needs registry-up)
+test-integration: DEV_NETWORK = $(REGISTRY_NET)
+test-integration: ## Tests against the local OCI registry (needs registry-up)
 	$(DEV) hack/test.sh integration
 test-usage: ## Usage collector tests against kind (F7; needs kind-up)
 	$(DEV) hack/test.sh usage
@@ -90,8 +96,9 @@ validate-config: ## Validate every example with the built binaries
 	$(DEV) hack/validate-examples.sh
 preflight: ## Preflight against the local registry and kind (F6)
 	$(DEV) hack/pending.sh F6 preflight
-run-local: ## Plan against the local registry (F4)
-	$(DEV) hack/pending.sh F4 run-local
+run-local: DEV_NETWORK = $(REGISTRY_NET)
+run-local: ## Seed the local registry and plan against it (needs registry-up)
+	$(DEV) hack/run-local.sh
 run-in-kind: ## Install the chart in kind and run it (F11)
 	$(DEV) hack/pending.sh F11 run-in-kind
 
