@@ -1,0 +1,96 @@
+{
+  "comment": "Sanitized from the previous Python attempt (rr/tests). Digests are fictitious; sizes are legacy MB (MiB).",
+  "records": [
+    {
+      "digest": "sha256:d01",
+      "tag": "1.2.3",
+      "created": "2021-10-12T13:25:17Z",
+      "updated": "2021-10-12T13:25:17Z",
+      "sizeMiB": 87.62
+    },
+    {
+      "digest": "sha256:d02",
+      "tag": "foo-bar-foo",
+      "created": "2022-01-02T08:32:22Z",
+      "updated": "2022-01-02T08:32:22Z",
+      "sizeMiB": 29.02
+    },
+    {
+      "digest": "sha256:d03",
+      "tag": "bar-foo",
+      "created": "2022-01-25T19:51:07Z",
+      "updated": "2022-01-25T19:51:07Z",
+      "sizeMiB": 54.44
+    },
+    {
+      "digest": "sha256:d04",
+      "tag": "foo-bar",
+      "created": "2022-02-08T06:29:33Z",
+      "updated": "2022-02-08T06:29:33Z",
+      "sizeMiB": 54.25
+    },
+    {
+      "digest": "sha256:d05",
+      "tag": "alone",
+      "created": "2022-04-03T10:56:51Z",
+      "updated": "2023-04-15T20:41:12Z",
+      "sizeMiB": 245.71
+    },
+    {
+      "digest": "sha256:d06",
+      "tag": "foo",
+      "created": "2022-05-14T07:38:12Z",
+      "updated": "2022-05-14T07:38:12Z",
+      "sizeMiB": 16.51
+    },
+    {
+      "digest": "sha256:d07",
+      "tag": "bar",
+      "created": "2022-07-30T14:44:46Z",
+      "updated": "2022-07-30T14:44:46Z",
+      "sizeMiB": 51.27
+    },
+    {
+      "digest": "sha256:d08",
+      "tag": "7.8.9-something",
+      "created": "2022-09-15T16:32:09Z",
+      "updated": "2022-09-15T16:32:09Z",
+      "sizeMiB": 16.51
+    },
+    {
+      "digest": "sha256:d09",
+      "tag": "7.0.0",
+      "created": "2022-10-09T17:54:30Z",
+      "updated": "2022-10-09T17:54:30Z",
+      "sizeMiB": 162.05
+    },
+    {
+      "digest": "sha256:d10",
+      "tag": "1.2.3-something",
+      "created": "2023-02-17T09:18:17Z",
+      "updated": "2023-02-17T09:18:17Z",
+      "sizeMiB": 207.08
+    },
+    {
+      "digest": "sha256:d08",
+      "tag": "4.5.6",
+      "created": "2023-03-01T00:09:59Z",
+      "updated": "2023-03-01T00:09:59Z",
+      "sizeMiB": 16.51
+    },
+    {
+      "digest": "sha256:d11",
+      "tag": "3.2.1",
+      "created": "2023-03-03T08:51:08Z",
+      "updated": "2023-03-03T08:51:08Z",
+      "sizeMiB": 353.75
+    },
+    {
+      "digest": "sha256:d05",
+      "tag": "something",
+      "created": "2023-03-14T19:40:12Z",
+      "updated": "2023-03-15T12:15:18Z",
+      "sizeMiB": 240.84
+    }
+  ]
+}

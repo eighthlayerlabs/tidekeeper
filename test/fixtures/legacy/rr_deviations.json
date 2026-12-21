@@ -1,0 +1,206 @@
+{
+  "delete_after_date_created_on_case_1": {
+    "category": "per-digest decision: tags sharing a digest move together (ADR 0008, 0009)",
+    "digests": [
+      "sha256:d05 [alone something]: rr=untag[something] tidekeeper=keep[]"
+    ]
+  },
+  "delete_after_date_created_on_case_2": {
+    "category": "per-digest decision: tags sharing a digest move together (ADR 0008, 0009)",
+    "digests": [
+      "sha256:d05 [alone something]: rr=untag[something] tidekeeper=keep[]",
+      "sha256:d08 [4.5.6 7.8.9-something]: rr=untag[4.5.6] tidekeeper=keep[]"
+    ]
+  },
+  "delete_after_date_last_updated_on_case_2": {
+    "category": "per-digest decision: tags sharing a digest move together (ADR 0008, 0009)",
+    "digests": [
+      "sha256:d08 [4.5.6 7.8.9-something]: rr=untag[4.5.6] tidekeeper=delete[]"
+    ]
+  },
+  "delete_before_date_created_on_case_1": {
+    "category": "per-digest decision: tags sharing a digest move together (ADR 0008, 0009)",
+    "digests": [
+      "sha256:d05 [alone something]: rr=untag[alone] tidekeeper=delete[]"
+    ]
+  },
+  "delete_before_date_created_on_case_2": {
+    "category": "per-digest decision: tags sharing a digest move together (ADR 0008, 0009)",
+    "digests": [
+      "sha256:d05 [alone something]: rr=untag[alone] tidekeeper=delete[]",
+      "sha256:d08 [4.5.6 7.8.9-something]: rr=untag[7.8.9-something] tidekeeper=delete[]"
+    ]
+  },
+  "delete_before_date_last_updated_on_case_2": {
+    "category": "per-digest decision: tags sharing a digest move together (ADR 0008, 0009)",
+    "digests": [
+      "sha256:d08 [4.5.6 7.8.9-something]: rr=untag[7.8.9-something] tidekeeper=keep[]"
+    ]
+  },
+  "delete_large_than_case_2_240.84MB": {
+    "category": "per-digest decision: tags sharing a digest move together (ADR 0008, 0009)",
+    "digests": [
+      "sha256:d05 [alone something]: rr=untag[alone] tidekeeper=delete[]"
+    ]
+  },
+  "delete_newest_by_quantity_case_2": {
+    "category": "count rules rank digests, not tags: a shared digest takes one position (ADR 0008)",
+    "digests": [
+      "sha256:d05 [alone something]: rr=untag[something] tidekeeper=keep[]",
+      "sha256:d11 [3.2.1]: rr=keep[] tidekeeper=delete[]"
+    ]
+  },
+  "delete_newest_duplicates_by_last_updated_on": {
+    "category": "rr/ *_duplicates_by_last_updated_on sorted by creation time; tidekeeper uses the update time",
+    "digests": [
+      "sha256:d05 [alone something]: rr=untag[something] tidekeeper=untag[alone]"
+    ]
+  },
+  "delete_oldest_duplicates_by_last_updated_on": {
+    "category": "rr/ *_duplicates_by_last_updated_on sorted by creation time; tidekeeper uses the update time",
+    "digests": [
+      "sha256:d05 [alone something]: rr=untag[alone] tidekeeper=untag[something]"
+    ]
+  },
+  "save_after_date_created_on_case_1": {
+    "category": "per-digest decision: tags sharing a digest move together (ADR 0008, 0009)",
+    "digests": [
+      "sha256:d05 [alone something]: rr=untag[alone] tidekeeper=delete[]"
+    ]
+  },
+  "save_after_date_created_on_case_2": {
+    "category": "per-digest decision: tags sharing a digest move together (ADR 0008, 0009)",
+    "digests": [
+      "sha256:d05 [alone something]: rr=untag[alone] tidekeeper=delete[]",
+      "sha256:d08 [4.5.6 7.8.9-something]: rr=untag[7.8.9-something] tidekeeper=delete[]"
+    ]
+  },
+  "save_after_date_last_updated_on_case_2": {
+    "category": "per-digest decision: tags sharing a digest move together (ADR 0008, 0009)",
+    "digests": [
+      "sha256:d08 [4.5.6 7.8.9-something]: rr=untag[7.8.9-something] tidekeeper=keep[]"
+    ]
+  },
+  "save_before_date_created_on_case_1": {
+    "category": "per-digest decision: tags sharing a digest move together (ADR 0008, 0009)",
+    "digests": [
+      "sha256:d05 [alone something]: rr=untag[something] tidekeeper=keep[]"
+    ]
+  },
+  "save_before_date_created_on_case_2": {
+    "category": "per-digest decision: tags sharing a digest move together (ADR 0008, 0009)",
+    "digests": [
+      "sha256:d05 [alone something]: rr=untag[something] tidekeeper=keep[]",
+      "sha256:d08 [4.5.6 7.8.9-something]: rr=untag[4.5.6] tidekeeper=keep[]"
+    ]
+  },
+  "save_before_date_last_updated_on_case_2": {
+    "category": "per-digest decision: tags sharing a digest move together (ADR 0008, 0009)",
+    "digests": [
+      "sha256:d08 [4.5.6 7.8.9-something]: rr=untag[4.5.6] tidekeeper=delete[]"
+    ]
+  },
+  "save_by_tags": {
+    "category": "per-digest decision: tags sharing a digest move together (ADR 0008, 0009)",
+    "digests": [
+      "sha256:d05 [alone something]: rr=untag[something] tidekeeper=keep[]"
+    ]
+  },
+  "save_by_tags_regex_case_1_without_repeat": {
+    "category": "per-digest decision: tags sharing a digest move together (ADR 0008, 0009)",
+    "digests": [
+      "sha256:d08 [4.5.6 7.8.9-something]: rr=untag[7.8.9-something] tidekeeper=keep[]"
+    ]
+  },
+  "save_by_tags_regex_case_2_with_repeat": {
+    "category": "per-digest decision: tags sharing a digest move together (ADR 0008, 0009)",
+    "digests": [
+      "sha256:d08 [4.5.6 7.8.9-something]: rr=untag[7.8.9-something] tidekeeper=keep[]"
+    ]
+  },
+  "save_by_tags_with_suffix_case_1_without_repeat": {
+    "category": "per-digest decision: tags sharing a digest move together (ADR 0008, 0009)",
+    "digests": [
+      "sha256:d05 [alone something]: rr=untag[alone] tidekeeper=keep[]",
+      "sha256:d08 [4.5.6 7.8.9-something]: rr=untag[4.5.6] tidekeeper=keep[]"
+    ]
+  },
+  "save_by_tags_with_suffix_case_2_with_repeat": {
+    "category": "per-digest decision: tags sharing a digest move together (ADR 0008, 0009)",
+    "digests": [
+      "sha256:d05 [alone something]: rr=untag[alone] tidekeeper=keep[]",
+      "sha256:d08 [4.5.6 7.8.9-something]: rr=untag[4.5.6] tidekeeper=keep[]"
+    ]
+  },
+  "save_large_than_case_2_240.84MB": {
+    "category": "per-digest decision: tags sharing a digest move together (ADR 0008, 0009)",
+    "digests": [
+      "sha256:d05 [alone something]: rr=untag[something] tidekeeper=keep[]"
+    ]
+  },
+  "save_newest_by_quantity_case_2": {
+    "category": "count rules rank digests, not tags: a shared digest takes one position (ADR 0008)",
+    "digests": [
+      "sha256:d05 [alone something]: rr=untag[alone] tidekeeper=delete[]",
+      "sha256:d11 [3.2.1]: rr=delete[3.2.1] tidekeeper=keep[]"
+    ]
+  },
+  "save_newest_duplicates_by_created_on": {
+    "category": "duplicates only remove surplus tags; rr/ save_*_duplicates deleted every other image (grilling D8)",
+    "digests": [
+      "sha256:d01 [1.2.3]: rr=delete[1.2.3] tidekeeper=keep[]",
+      "sha256:d02 [foo-bar-foo]: rr=delete[foo-bar-foo] tidekeeper=keep[]",
+      "sha256:d03 [bar-foo]: rr=delete[bar-foo] tidekeeper=keep[]",
+      "sha256:d04 [foo-bar]: rr=delete[foo-bar] tidekeeper=keep[]",
+      "sha256:d06 [foo]: rr=delete[foo] tidekeeper=keep[]",
+      "sha256:d07 [bar]: rr=delete[bar] tidekeeper=keep[]",
+      "sha256:d09 [7.0.0]: rr=delete[7.0.0] tidekeeper=keep[]",
+      "sha256:d10 [1.2.3-something]: rr=delete[1.2.3-something] tidekeeper=keep[]",
+      "sha256:d11 [3.2.1]: rr=delete[3.2.1] tidekeeper=keep[]"
+    ]
+  },
+  "save_newest_duplicates_by_last_updated_on": {
+    "category": "duplicates only remove surplus tags; rr/ save_*_duplicates deleted every other image (grilling D8)",
+    "digests": [
+      "sha256:d01 [1.2.3]: rr=delete[1.2.3] tidekeeper=keep[]",
+      "sha256:d02 [foo-bar-foo]: rr=delete[foo-bar-foo] tidekeeper=keep[]",
+      "sha256:d03 [bar-foo]: rr=delete[bar-foo] tidekeeper=keep[]",
+      "sha256:d04 [foo-bar]: rr=delete[foo-bar] tidekeeper=keep[]",
+      "sha256:d05 [alone something]: rr=untag[alone] tidekeeper=untag[something]",
+      "sha256:d06 [foo]: rr=delete[foo] tidekeeper=keep[]",
+      "sha256:d07 [bar]: rr=delete[bar] tidekeeper=keep[]",
+      "sha256:d09 [7.0.0]: rr=delete[7.0.0] tidekeeper=keep[]",
+      "sha256:d10 [1.2.3-something]: rr=delete[1.2.3-something] tidekeeper=keep[]",
+      "sha256:d11 [3.2.1]: rr=delete[3.2.1] tidekeeper=keep[]"
+    ]
+  },
+  "save_oldest_duplicates_by_created_on": {
+    "category": "duplicates only remove surplus tags; rr/ save_*_duplicates deleted every other image (grilling D8)",
+    "digests": [
+      "sha256:d01 [1.2.3]: rr=delete[1.2.3] tidekeeper=keep[]",
+      "sha256:d02 [foo-bar-foo]: rr=delete[foo-bar-foo] tidekeeper=keep[]",
+      "sha256:d03 [bar-foo]: rr=delete[bar-foo] tidekeeper=keep[]",
+      "sha256:d04 [foo-bar]: rr=delete[foo-bar] tidekeeper=keep[]",
+      "sha256:d06 [foo]: rr=delete[foo] tidekeeper=keep[]",
+      "sha256:d07 [bar]: rr=delete[bar] tidekeeper=keep[]",
+      "sha256:d09 [7.0.0]: rr=delete[7.0.0] tidekeeper=keep[]",
+      "sha256:d10 [1.2.3-something]: rr=delete[1.2.3-something] tidekeeper=keep[]",
+      "sha256:d11 [3.2.1]: rr=delete[3.2.1] tidekeeper=keep[]"
+    ]
+  },
+  "save_oldest_duplicates_by_last_updated_on": {
+    "category": "duplicates only remove surplus tags; rr/ save_*_duplicates deleted every other image (grilling D8)",
+    "digests": [
+      "sha256:d01 [1.2.3]: rr=delete[1.2.3] tidekeeper=keep[]",
+      "sha256:d02 [foo-bar-foo]: rr=delete[foo-bar-foo] tidekeeper=keep[]",
+      "sha256:d03 [bar-foo]: rr=delete[bar-foo] tidekeeper=keep[]",
+      "sha256:d04 [foo-bar]: rr=delete[foo-bar] tidekeeper=keep[]",
+      "sha256:d05 [alone something]: rr=untag[something] tidekeeper=untag[alone]",
+      "sha256:d06 [foo]: rr=delete[foo] tidekeeper=keep[]",
+      "sha256:d07 [bar]: rr=delete[bar] tidekeeper=keep[]",
+      "sha256:d09 [7.0.0]: rr=delete[7.0.0] tidekeeper=keep[]",
+      "sha256:d10 [1.2.3-something]: rr=delete[1.2.3-something] tidekeeper=keep[]",
+      "sha256:d11 [3.2.1]: rr=delete[3.2.1] tidekeeper=keep[]"
+    ]
+  }
+}

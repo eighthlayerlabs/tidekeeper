@@ -1,0 +1,1988 @@
+[
+  {
+    "name": "delete_after_date_created_on_case_1",
+    "strategy": "delete_after_date_created_on",
+    "rrMetadata": {
+      "created_on": "20230303T000052Z"
+    },
+    "params": {
+      "afterDateCreatedOn": "20230303T000052Z"
+    },
+    "deletedTags": [
+      "3.2.1",
+      "something"
+    ],
+    "retainedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ]
+  },
+  {
+    "name": "delete_after_date_created_on_case_2",
+    "strategy": "delete_after_date_created_on",
+    "rrMetadata": {
+      "created_on": "20230102T083222Z"
+    },
+    "params": {
+      "afterDateCreatedOn": "20230102T083222Z"
+    },
+    "deletedTags": [
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "something"
+    ],
+    "retainedTags": [
+      "1.2.3",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ]
+  },
+  {
+    "name": "delete_after_date_created_on_case_3",
+    "strategy": "delete_after_date_created_on",
+    "rrMetadata": {
+      "created_on": "20200306T000052Z"
+    },
+    "params": {
+      "afterDateCreatedOn": "20200306T000052Z"
+    },
+    "deletedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ],
+    "retainedTags": []
+  },
+  {
+    "name": "delete_after_date_last_updated_on_case_1",
+    "strategy": "delete_after_date_last_updated_on",
+    "rrMetadata": {
+      "last_updated_on": "20230303T000052Z"
+    },
+    "params": {
+      "afterDateLastUpdatedOn": "20230303T000052Z"
+    },
+    "deletedTags": [
+      "3.2.1",
+      "alone",
+      "something"
+    ],
+    "retainedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ]
+  },
+  {
+    "name": "delete_after_date_last_updated_on_case_2",
+    "strategy": "delete_after_date_last_updated_on",
+    "rrMetadata": {
+      "last_updated_on": "20230102T083222Z"
+    },
+    "params": {
+      "afterDateLastUpdatedOn": "20230102T083222Z"
+    },
+    "deletedTags": [
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "alone",
+      "something"
+    ],
+    "retainedTags": [
+      "1.2.3",
+      "7.0.0",
+      "7.8.9-something",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ]
+  },
+  {
+    "name": "delete_after_date_last_updated_on_case_3",
+    "strategy": "delete_after_date_last_updated_on",
+    "rrMetadata": {
+      "last_updated_on": "20200306T000052Z"
+    },
+    "params": {
+      "afterDateLastUpdatedOn": "20200306T000052Z"
+    },
+    "deletedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ],
+    "retainedTags": []
+  },
+  {
+    "name": "delete_all",
+    "strategy": "delete_all",
+    "rrMetadata": {},
+    "params": {},
+    "deletedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ],
+    "retainedTags": []
+  },
+  {
+    "name": "delete_before_date_created_on_case_1",
+    "strategy": "delete_before_date_created_on",
+    "rrMetadata": {
+      "created_on": "20230303T000052Z"
+    },
+    "params": {
+      "beforeDateCreatedOn": "20230303T000052Z"
+    },
+    "deletedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ],
+    "retainedTags": [
+      "3.2.1",
+      "something"
+    ]
+  },
+  {
+    "name": "delete_before_date_created_on_case_2",
+    "strategy": "delete_before_date_created_on",
+    "rrMetadata": {
+      "created_on": "20230102T083222Z"
+    },
+    "params": {
+      "beforeDateCreatedOn": "20230102T083222Z"
+    },
+    "deletedTags": [
+      "1.2.3",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ],
+    "retainedTags": [
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "something"
+    ]
+  },
+  {
+    "name": "delete_before_date_created_on_case_3",
+    "strategy": "delete_before_date_created_on",
+    "rrMetadata": {
+      "created_on": "20200306T000052Z"
+    },
+    "params": {
+      "beforeDateCreatedOn": "20200306T000052Z"
+    },
+    "deletedTags": [],
+    "retainedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ]
+  },
+  {
+    "name": "delete_before_date_last_updated_on_case_1",
+    "strategy": "delete_before_date_last_updated_on",
+    "rrMetadata": {
+      "last_updated_on": "20230303T000052Z"
+    },
+    "params": {
+      "beforeDateLastUpdatedOn": "20230303T000052Z"
+    },
+    "deletedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ],
+    "retainedTags": [
+      "3.2.1",
+      "alone",
+      "something"
+    ]
+  },
+  {
+    "name": "delete_before_date_last_updated_on_case_2",
+    "strategy": "delete_before_date_last_updated_on",
+    "rrMetadata": {
+      "last_updated_on": "20230102T083222Z"
+    },
+    "params": {
+      "beforeDateLastUpdatedOn": "20230102T083222Z"
+    },
+    "deletedTags": [
+      "1.2.3",
+      "7.0.0",
+      "7.8.9-something",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ],
+    "retainedTags": [
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "alone",
+      "something"
+    ]
+  },
+  {
+    "name": "delete_before_date_last_updated_on_case_3",
+    "strategy": "delete_before_date_last_updated_on",
+    "rrMetadata": {
+      "last_updated_on": "20200306T000052Z"
+    },
+    "params": {
+      "beforeDateLastUpdatedOn": "20200306T000052Z"
+    },
+    "deletedTags": [],
+    "retainedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ]
+  },
+  {
+    "name": "delete_by_tags",
+    "strategy": "delete_by_tags",
+    "rrMetadata": {
+      "tags": [
+        "1.2.3",
+        "foo",
+        "alone"
+      ]
+    },
+    "params": {
+      "tagsAffected": [
+        "1.2.3",
+        "foo",
+        "alone"
+      ]
+    },
+    "deletedTags": [
+      "1.2.3",
+      "alone",
+      "foo"
+    ],
+    "retainedTags": [
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "bar",
+      "bar-foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ]
+  },
+  {
+    "name": "delete_by_tags_regex_case_1_without_repeat",
+    "strategy": "delete_by_tags_regex",
+    "rrMetadata": {
+      "retention": 1,
+      "tags": [
+        "^\\d+\\.\\d+\\.\\d+$",
+        "^[a-zA-Z]{3}$"
+      ]
+    },
+    "params": {
+      "tagRegex": [
+        "^\\d+\\.\\d+\\.\\d+$",
+        "^[a-zA-Z]{3}$"
+      ]
+    },
+    "deletedTags": [
+      "1.2.3",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "bar",
+      "foo"
+    ],
+    "retainedTags": [
+      "1.2.3-something",
+      "7.8.9-something",
+      "alone",
+      "bar-foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ]
+  },
+  {
+    "name": "delete_by_tags_regex_case_2_with_repeat",
+    "strategy": "delete_by_tags_regex",
+    "rrMetadata": {
+      "retention": 1,
+      "tags": [
+        "^\\d+\\.\\d+\\.\\d+$",
+        "^\\d+(\\.\\d+)*\\.\\d+$",
+        "^[a-zA-Z]{3}$",
+        "^[a-zA-Z][a-zA-Z][a-zA-Z]$"
+      ]
+    },
+    "params": {
+      "tagRegex": [
+        "^\\d+\\.\\d+\\.\\d+$",
+        "^\\d+(\\.\\d+)*\\.\\d+$",
+        "^[a-zA-Z]{3}$",
+        "^[a-zA-Z][a-zA-Z][a-zA-Z]$"
+      ]
+    },
+    "deletedTags": [
+      "1.2.3",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "bar",
+      "foo"
+    ],
+    "retainedTags": [
+      "1.2.3-something",
+      "7.8.9-something",
+      "alone",
+      "bar-foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ]
+  },
+  {
+    "name": "delete_by_tags_with_prefix_case_1_without_repeat",
+    "strategy": "delete_by_tags_with_prefix",
+    "rrMetadata": {
+      "tags": [
+        "1.2",
+        "foo"
+      ]
+    },
+    "params": {
+      "tagPrefix": [
+        "1.2",
+        "foo"
+      ]
+    },
+    "deletedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ],
+    "retainedTags": [
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "something"
+    ]
+  },
+  {
+    "name": "delete_by_tags_with_prefix_case_2_with_repeat",
+    "strategy": "delete_by_tags_with_prefix",
+    "rrMetadata": {
+      "tags": [
+        "1.2",
+        "foo",
+        "1.2.3",
+        "foo-bar"
+      ]
+    },
+    "params": {
+      "tagPrefix": [
+        "1.2",
+        "foo",
+        "1.2.3",
+        "foo-bar"
+      ]
+    },
+    "deletedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ],
+    "retainedTags": [
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "something"
+    ]
+  },
+  {
+    "name": "delete_by_tags_with_suffix_case_1_without_repeat",
+    "strategy": "delete_by_tags_with_suffix",
+    "rrMetadata": {
+      "tags": [
+        "thing"
+      ]
+    },
+    "params": {
+      "tagSuffix": [
+        "thing"
+      ]
+    },
+    "deletedTags": [
+      "1.2.3-something",
+      "7.8.9-something",
+      "something"
+    ],
+    "retainedTags": [
+      "1.2.3",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ]
+  },
+  {
+    "name": "delete_by_tags_with_suffix_case_2_with_repeat",
+    "strategy": "delete_by_tags_with_suffix",
+    "rrMetadata": {
+      "tags": [
+        "thing",
+        "ing"
+      ]
+    },
+    "params": {
+      "tagSuffix": [
+        "thing",
+        "ing"
+      ]
+    },
+    "deletedTags": [
+      "1.2.3-something",
+      "7.8.9-something",
+      "something"
+    ],
+    "retainedTags": [
+      "1.2.3",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ]
+  },
+  {
+    "name": "delete_large_than_case_1_240.83MB",
+    "strategy": "delete_large_than",
+    "rrMetadata": {
+      "size": 240.83
+    },
+    "params": {
+      "largerThanMB": 240.83
+    },
+    "deletedTags": [
+      "3.2.1",
+      "alone",
+      "something"
+    ],
+    "retainedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ]
+  },
+  {
+    "name": "delete_large_than_case_2_240.84MB",
+    "strategy": "delete_large_than",
+    "rrMetadata": {
+      "size": 240.84
+    },
+    "params": {
+      "largerThanMB": 240.84
+    },
+    "deletedTags": [
+      "3.2.1",
+      "alone"
+    ],
+    "retainedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ]
+  },
+  {
+    "name": "delete_large_than_case_3_50MB",
+    "strategy": "delete_large_than",
+    "rrMetadata": {
+      "size": 50
+    },
+    "params": {
+      "largerThanMB": 50
+    },
+    "deletedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "7.0.0",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo-bar",
+      "something"
+    ],
+    "retainedTags": [
+      "4.5.6",
+      "7.8.9-something",
+      "foo",
+      "foo-bar-foo"
+    ]
+  },
+  {
+    "name": "delete_newest_by_quantity_case_1",
+    "strategy": "delete_newest_by_quantity",
+    "rrMetadata": {
+      "quantity": 0
+    },
+    "params": {
+      "keepLast": 0
+    },
+    "deletedTags": [],
+    "retainedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ]
+  },
+  {
+    "name": "delete_newest_by_quantity_case_2",
+    "strategy": "delete_newest_by_quantity",
+    "rrMetadata": {
+      "quantity": 1
+    },
+    "params": {
+      "keepLast": 1
+    },
+    "deletedTags": [
+      "something"
+    ],
+    "retainedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ]
+  },
+  {
+    "name": "delete_newest_by_quantity_case_3",
+    "strategy": "delete_newest_by_quantity",
+    "rrMetadata": {
+      "quantity": 9999
+    },
+    "params": {
+      "keepLast": 9999
+    },
+    "deletedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ],
+    "retainedTags": []
+  },
+  {
+    "name": "delete_newest_duplicates_by_created_on",
+    "strategy": "delete_newest_duplicates_by_created_on",
+    "rrMetadata": {},
+    "params": {},
+    "deletedTags": [
+      "4.5.6",
+      "something"
+    ],
+    "retainedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ]
+  },
+  {
+    "name": "delete_newest_duplicates_by_last_updated_on",
+    "strategy": "delete_newest_duplicates_by_last_updated_on",
+    "rrMetadata": {},
+    "params": {},
+    "deletedTags": [
+      "4.5.6",
+      "something"
+    ],
+    "retainedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ]
+  },
+  {
+    "name": "delete_oldest_by_quantity_case_1",
+    "strategy": "delete_oldest_by_quantity",
+    "rrMetadata": {
+      "quantity": 0
+    },
+    "params": {
+      "keepOldest": 0
+    },
+    "deletedTags": [],
+    "retainedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ]
+  },
+  {
+    "name": "delete_oldest_by_quantity_case_2",
+    "strategy": "delete_oldest_by_quantity",
+    "rrMetadata": {
+      "quantity": 1
+    },
+    "params": {
+      "keepOldest": 1
+    },
+    "deletedTags": [
+      "1.2.3"
+    ],
+    "retainedTags": [
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ]
+  },
+  {
+    "name": "delete_oldest_by_quantity_case_3",
+    "strategy": "delete_oldest_by_quantity",
+    "rrMetadata": {
+      "quantity": 9999
+    },
+    "params": {
+      "keepOldest": 9999
+    },
+    "deletedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ],
+    "retainedTags": []
+  },
+  {
+    "name": "delete_oldest_duplicates_by_created_on",
+    "strategy": "delete_oldest_duplicates_by_created_on",
+    "rrMetadata": {},
+    "params": {},
+    "deletedTags": [
+      "7.8.9-something",
+      "alone"
+    ],
+    "retainedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ]
+  },
+  {
+    "name": "delete_oldest_duplicates_by_last_updated_on",
+    "strategy": "delete_oldest_duplicates_by_last_updated_on",
+    "rrMetadata": {},
+    "params": {},
+    "deletedTags": [
+      "7.8.9-something",
+      "alone"
+    ],
+    "retainedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ]
+  },
+  {
+    "name": "delete_small_than_case_1_16.51MB",
+    "strategy": "delete_small_than",
+    "rrMetadata": {
+      "size": 16.51
+    },
+    "params": {
+      "smallerThanMB": 16.51
+    },
+    "deletedTags": [],
+    "retainedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ]
+  },
+  {
+    "name": "delete_small_than_case_2_16.52MB",
+    "strategy": "delete_small_than",
+    "rrMetadata": {
+      "size": 16.52
+    },
+    "params": {
+      "smallerThanMB": 16.52
+    },
+    "deletedTags": [
+      "4.5.6",
+      "7.8.9-something",
+      "foo"
+    ],
+    "retainedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "7.0.0",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ]
+  },
+  {
+    "name": "delete_small_than_case_3_500MB",
+    "strategy": "delete_small_than",
+    "rrMetadata": {
+      "size": 500
+    },
+    "params": {
+      "smallerThanMB": 500
+    },
+    "deletedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ],
+    "retainedTags": []
+  },
+  {
+    "name": "save_after_date_created_on_case_1",
+    "strategy": "save_after_date_created_on",
+    "rrMetadata": {
+      "created_on": "20230303T000052Z"
+    },
+    "params": {
+      "afterDateCreatedOn": "20230303T000052Z"
+    },
+    "deletedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ],
+    "retainedTags": [
+      "3.2.1",
+      "something"
+    ]
+  },
+  {
+    "name": "save_after_date_created_on_case_2",
+    "strategy": "save_after_date_created_on",
+    "rrMetadata": {
+      "created_on": "20230102T083222Z"
+    },
+    "params": {
+      "afterDateCreatedOn": "20230102T083222Z"
+    },
+    "deletedTags": [
+      "1.2.3",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ],
+    "retainedTags": [
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "something"
+    ]
+  },
+  {
+    "name": "save_after_date_created_on_case_3",
+    "strategy": "save_after_date_created_on",
+    "rrMetadata": {
+      "created_on": "20200306T000052Z"
+    },
+    "params": {
+      "afterDateCreatedOn": "20200306T000052Z"
+    },
+    "deletedTags": [],
+    "retainedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ]
+  },
+  {
+    "name": "save_after_date_last_updated_on_case_1",
+    "strategy": "save_after_date_last_updated_on",
+    "rrMetadata": {
+      "last_updated_on": "20230303T000052Z"
+    },
+    "params": {
+      "afterDateLastUpdatedOn": "20230303T000052Z"
+    },
+    "deletedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ],
+    "retainedTags": [
+      "3.2.1",
+      "alone",
+      "something"
+    ]
+  },
+  {
+    "name": "save_after_date_last_updated_on_case_2",
+    "strategy": "save_after_date_last_updated_on",
+    "rrMetadata": {
+      "last_updated_on": "20230102T083222Z"
+    },
+    "params": {
+      "afterDateLastUpdatedOn": "20230102T083222Z"
+    },
+    "deletedTags": [
+      "1.2.3",
+      "7.0.0",
+      "7.8.9-something",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ],
+    "retainedTags": [
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "alone",
+      "something"
+    ]
+  },
+  {
+    "name": "save_after_date_last_updated_on_case_3",
+    "strategy": "save_after_date_last_updated_on",
+    "rrMetadata": {
+      "last_updated_on": "20200306T000052Z"
+    },
+    "params": {
+      "afterDateLastUpdatedOn": "20200306T000052Z"
+    },
+    "deletedTags": [],
+    "retainedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ]
+  },
+  {
+    "name": "save_all",
+    "strategy": "save_all",
+    "rrMetadata": {},
+    "params": {},
+    "deletedTags": [],
+    "retainedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ]
+  },
+  {
+    "name": "save_before_date_created_on_case_1",
+    "strategy": "save_before_date_created_on",
+    "rrMetadata": {
+      "created_on": "20230303T000052Z"
+    },
+    "params": {
+      "beforeDateCreatedOn": "20230303T000052Z"
+    },
+    "deletedTags": [
+      "3.2.1",
+      "something"
+    ],
+    "retainedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ]
+  },
+  {
+    "name": "save_before_date_created_on_case_2",
+    "strategy": "save_before_date_created_on",
+    "rrMetadata": {
+      "created_on": "20230102T083222Z"
+    },
+    "params": {
+      "beforeDateCreatedOn": "20230102T083222Z"
+    },
+    "deletedTags": [
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "something"
+    ],
+    "retainedTags": [
+      "1.2.3",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ]
+  },
+  {
+    "name": "save_before_date_created_on_case_3",
+    "strategy": "save_before_date_created_on",
+    "rrMetadata": {
+      "created_on": "20200306T000052Z"
+    },
+    "params": {
+      "beforeDateCreatedOn": "20200306T000052Z"
+    },
+    "deletedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ],
+    "retainedTags": []
+  },
+  {
+    "name": "save_before_date_last_updated_on_case_1",
+    "strategy": "save_before_date_last_updated_on",
+    "rrMetadata": {
+      "last_updated_on": "20230303T000052Z"
+    },
+    "params": {
+      "beforeDateLastUpdatedOn": "20230303T000052Z"
+    },
+    "deletedTags": [
+      "3.2.1",
+      "alone",
+      "something"
+    ],
+    "retainedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ]
+  },
+  {
+    "name": "save_before_date_last_updated_on_case_2",
+    "strategy": "save_before_date_last_updated_on",
+    "rrMetadata": {
+      "last_updated_on": "20230102T083222Z"
+    },
+    "params": {
+      "beforeDateLastUpdatedOn": "20230102T083222Z"
+    },
+    "deletedTags": [
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "alone",
+      "something"
+    ],
+    "retainedTags": [
+      "1.2.3",
+      "7.0.0",
+      "7.8.9-something",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ]
+  },
+  {
+    "name": "save_before_date_last_updated_on_case_3",
+    "strategy": "save_before_date_last_updated_on",
+    "rrMetadata": {
+      "last_updated_on": "20200306T000052Z"
+    },
+    "params": {
+      "beforeDateLastUpdatedOn": "20200306T000052Z"
+    },
+    "deletedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ],
+    "retainedTags": []
+  },
+  {
+    "name": "save_by_tags",
+    "strategy": "save_by_tags",
+    "rrMetadata": {
+      "tags": [
+        "1.2.3",
+        "foo",
+        "alone"
+      ]
+    },
+    "params": {
+      "tagsAffected": [
+        "1.2.3",
+        "foo",
+        "alone"
+      ]
+    },
+    "deletedTags": [
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "bar",
+      "bar-foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ],
+    "retainedTags": [
+      "1.2.3",
+      "alone",
+      "foo"
+    ]
+  },
+  {
+    "name": "save_by_tags_regex_case_1_without_repeat",
+    "strategy": "save_by_tags_regex",
+    "rrMetadata": {
+      "retention": 1,
+      "tags": [
+        "^\\d+\\.\\d+\\.\\d+$",
+        "^[a-zA-Z]{3}$"
+      ]
+    },
+    "params": {
+      "tagRegex": [
+        "^\\d+\\.\\d+\\.\\d+$",
+        "^[a-zA-Z]{3}$"
+      ]
+    },
+    "deletedTags": [
+      "1.2.3-something",
+      "7.8.9-something",
+      "alone",
+      "bar-foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ],
+    "retainedTags": [
+      "1.2.3",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "bar",
+      "foo"
+    ]
+  },
+  {
+    "name": "save_by_tags_regex_case_2_with_repeat",
+    "strategy": "save_by_tags_regex",
+    "rrMetadata": {
+      "retention": 1,
+      "tags": [
+        "^\\d+\\.\\d+\\.\\d+$",
+        "^\\d+(\\.\\d+)*\\.\\d+$",
+        "^[a-zA-Z]{3}$",
+        "^[a-zA-Z][a-zA-Z][a-zA-Z]$"
+      ]
+    },
+    "params": {
+      "tagRegex": [
+        "^\\d+\\.\\d+\\.\\d+$",
+        "^\\d+(\\.\\d+)*\\.\\d+$",
+        "^[a-zA-Z]{3}$",
+        "^[a-zA-Z][a-zA-Z][a-zA-Z]$"
+      ]
+    },
+    "deletedTags": [
+      "1.2.3-something",
+      "7.8.9-something",
+      "alone",
+      "bar-foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ],
+    "retainedTags": [
+      "1.2.3",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "bar",
+      "foo"
+    ]
+  },
+  {
+    "name": "save_by_tags_with_prefix_case_1_without_repeat",
+    "strategy": "save_by_tags_with_prefix",
+    "rrMetadata": {
+      "tags": [
+        "1.2",
+        "foo"
+      ]
+    },
+    "params": {
+      "tagPrefix": [
+        "1.2",
+        "foo"
+      ]
+    },
+    "deletedTags": [
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "something"
+    ],
+    "retainedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ]
+  },
+  {
+    "name": "save_by_tags_with_prefix_case_2_with_repeat",
+    "strategy": "save_by_tags_with_prefix",
+    "rrMetadata": {
+      "tags": [
+        "1.2",
+        "foo",
+        "1.2.3",
+        "foo-bar"
+      ]
+    },
+    "params": {
+      "tagPrefix": [
+        "1.2",
+        "foo",
+        "1.2.3",
+        "foo-bar"
+      ]
+    },
+    "deletedTags": [
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "something"
+    ],
+    "retainedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ]
+  },
+  {
+    "name": "save_by_tags_with_suffix_case_1_without_repeat",
+    "strategy": "save_by_tags_with_suffix",
+    "rrMetadata": {
+      "tags": [
+        "thing"
+      ]
+    },
+    "params": {
+      "tagSuffix": [
+        "thing"
+      ]
+    },
+    "deletedTags": [
+      "1.2.3",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ],
+    "retainedTags": [
+      "1.2.3-something",
+      "7.8.9-something",
+      "something"
+    ]
+  },
+  {
+    "name": "save_by_tags_with_suffix_case_2_with_repeat",
+    "strategy": "save_by_tags_with_suffix",
+    "rrMetadata": {
+      "tags": [
+        "thing",
+        "ing"
+      ]
+    },
+    "params": {
+      "tagSuffix": [
+        "thing",
+        "ing"
+      ]
+    },
+    "deletedTags": [
+      "1.2.3",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ],
+    "retainedTags": [
+      "1.2.3-something",
+      "7.8.9-something",
+      "something"
+    ]
+  },
+  {
+    "name": "save_large_than_case_1_240.83MB",
+    "strategy": "save_large_than",
+    "rrMetadata": {
+      "size": 240.83
+    },
+    "params": {
+      "largerThanMB": 240.83
+    },
+    "deletedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ],
+    "retainedTags": [
+      "3.2.1",
+      "alone",
+      "something"
+    ]
+  },
+  {
+    "name": "save_large_than_case_2_240.84MB",
+    "strategy": "save_large_than",
+    "rrMetadata": {
+      "size": 240.84
+    },
+    "params": {
+      "largerThanMB": 240.84
+    },
+    "deletedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ],
+    "retainedTags": [
+      "3.2.1",
+      "alone"
+    ]
+  },
+  {
+    "name": "save_large_than_case_3_50MB",
+    "strategy": "save_large_than",
+    "rrMetadata": {
+      "size": 50
+    },
+    "params": {
+      "largerThanMB": 50
+    },
+    "deletedTags": [
+      "4.5.6",
+      "7.8.9-something",
+      "foo",
+      "foo-bar-foo"
+    ],
+    "retainedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "7.0.0",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo-bar",
+      "something"
+    ]
+  },
+  {
+    "name": "save_newest_by_quantity_case_1",
+    "strategy": "save_newest_by_quantity",
+    "rrMetadata": {
+      "quantity": 0
+    },
+    "params": {
+      "keepLast": 0
+    },
+    "deletedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ],
+    "retainedTags": []
+  },
+  {
+    "name": "save_newest_by_quantity_case_2",
+    "strategy": "save_newest_by_quantity",
+    "rrMetadata": {
+      "quantity": 1
+    },
+    "params": {
+      "keepLast": 1
+    },
+    "deletedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ],
+    "retainedTags": [
+      "something"
+    ]
+  },
+  {
+    "name": "save_newest_by_quantity_case_3",
+    "strategy": "save_newest_by_quantity",
+    "rrMetadata": {
+      "quantity": 9999
+    },
+    "params": {
+      "keepLast": 9999
+    },
+    "deletedTags": [],
+    "retainedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ]
+  },
+  {
+    "name": "save_newest_duplicates_by_created_on",
+    "strategy": "save_newest_duplicates_by_created_on",
+    "rrMetadata": {},
+    "params": {},
+    "deletedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ],
+    "retainedTags": [
+      "4.5.6",
+      "something"
+    ]
+  },
+  {
+    "name": "save_newest_duplicates_by_last_updated_on",
+    "strategy": "save_newest_duplicates_by_last_updated_on",
+    "rrMetadata": {},
+    "params": {},
+    "deletedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo"
+    ],
+    "retainedTags": [
+      "4.5.6",
+      "something"
+    ]
+  },
+  {
+    "name": "save_oldest_by_quantity_case_1",
+    "strategy": "save_oldest_by_quantity",
+    "rrMetadata": {
+      "quantity": 0
+    },
+    "params": {
+      "keepOldest": 0
+    },
+    "deletedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ],
+    "retainedTags": []
+  },
+  {
+    "name": "save_oldest_by_quantity_case_2",
+    "strategy": "save_oldest_by_quantity",
+    "rrMetadata": {
+      "quantity": 1
+    },
+    "params": {
+      "keepOldest": 1
+    },
+    "deletedTags": [
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ],
+    "retainedTags": [
+      "1.2.3"
+    ]
+  },
+  {
+    "name": "save_oldest_by_quantity_case_3",
+    "strategy": "save_oldest_by_quantity",
+    "rrMetadata": {
+      "quantity": 9999
+    },
+    "params": {
+      "keepOldest": 9999
+    },
+    "deletedTags": [],
+    "retainedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ]
+  },
+  {
+    "name": "save_oldest_duplicates_by_created_on",
+    "strategy": "save_oldest_duplicates_by_created_on",
+    "rrMetadata": {},
+    "params": {},
+    "deletedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ],
+    "retainedTags": [
+      "7.8.9-something",
+      "alone"
+    ]
+  },
+  {
+    "name": "save_oldest_duplicates_by_last_updated_on",
+    "strategy": "save_oldest_duplicates_by_last_updated_on",
+    "rrMetadata": {},
+    "params": {},
+    "deletedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ],
+    "retainedTags": [
+      "7.8.9-something",
+      "alone"
+    ]
+  },
+  {
+    "name": "save_small_than_case_1_16.51MB",
+    "strategy": "save_small_than",
+    "rrMetadata": {
+      "size": 16.51
+    },
+    "params": {
+      "smallerThanMB": 16.51
+    },
+    "deletedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ],
+    "retainedTags": []
+  },
+  {
+    "name": "save_small_than_case_2_16.52MB",
+    "strategy": "save_small_than",
+    "rrMetadata": {
+      "size": 16.52
+    },
+    "params": {
+      "smallerThanMB": 16.52
+    },
+    "deletedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "7.0.0",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ],
+    "retainedTags": [
+      "4.5.6",
+      "7.8.9-something",
+      "foo"
+    ]
+  },
+  {
+    "name": "save_small_than_case_3_500MB",
+    "strategy": "save_small_than",
+    "rrMetadata": {
+      "size": 500
+    },
+    "params": {
+      "smallerThanMB": 500
+    },
+    "deletedTags": [],
+    "retainedTags": [
+      "1.2.3",
+      "1.2.3-something",
+      "3.2.1",
+      "4.5.6",
+      "7.0.0",
+      "7.8.9-something",
+      "alone",
+      "bar",
+      "bar-foo",
+      "foo",
+      "foo-bar",
+      "foo-bar-foo",
+      "something"
+    ]
+  }
+]

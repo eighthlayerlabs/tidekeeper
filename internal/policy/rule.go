@@ -1,0 +1,93 @@
+package policy
+
+import (
+	"regexp"
+	"time"
+)
+
+// Action is what a rule votes for the manifests it selects.
+type Action string
+
+// Rule actions.
+const (
+	ActionKeep   Action = "keep"
+	ActionDelete Action = "delete"
+)
+
+// DateField selects which manifest timestamp a criterion uses.
+type DateField string
+
+// Date fields.
+const (
+	ByCreated DateField = "created"
+	ByUpdated DateField = "updated"
+)
+
+// Rule is a compiled, validated RuleSpec.
+type Rule struct {
+	ID     string
+	Action Action
+	Sel    Selector
+}
+
+// Selector is a compiled SelectorSpec. Nil pointers mean "criterion not set".
+type Selector struct {
+	All bool
+
+	Tags      map[string]bool
+	TagPrefix string
+	TagSuffix string
+	TagRegex  *regexp.Regexp
+	Untagged  bool
+
+	OlderThan     *time.Duration
+	AgeBy         DateField
+	CreatedBefore *time.Time
+	CreatedAfter  *time.Time
+	UpdatedBefore *time.Time
+	UpdatedAfter  *time.Time
+
+	LargerThan  *int64
+	SmallerThan *int64
+
+	NotPulledFor *time.Duration
+
+	Platform    string
+	Annotations map[string]string
+
+	Newest  *int
+	Oldest  *int
+	OrderBy DateField
+
+	Semver     *SemverSpec
+	Stream     *compiledStream
+	SizeQuota  *int64
+	Duplicates *DuplicatesSpec
+}
+
+type compiledStream struct {
+	re     *regexp.Regexp
+	newest int
+}
+
+// hasTagCriteria reports whether the selector filters by tag names.
+func (s Selector) hasTagCriteria() bool {
+	return len(s.Tags) > 0 || s.TagPrefix != "" || s.TagSuffix != "" || s.TagRegex != nil
+}
+
+// matchTag reports whether one tag name satisfies every tag criterion.
+func (s Selector) matchTag(name string) bool {
+	if len(s.Tags) > 0 && !s.Tags[name] {
+		return false
+	}
+	if s.TagPrefix != "" && !hasPrefix(name, s.TagPrefix) {
+		return false
+	}
+	if s.TagSuffix != "" && !hasSuffix(name, s.TagSuffix) {
+		return false
+	}
+	return s.TagRegex == nil || s.TagRegex.MatchString(name)
+}
+
+func hasPrefix(s, p string) bool { return len(s) >= len(p) && s[:len(p)] == p }
+func hasSuffix(s, p string) bool { return len(s) >= len(p) && s[len(s)-len(p):] == p }
