@@ -1,0 +1,113 @@
+# tidekeeper Makefile.
+# Every target runs inside the development container (build/Dockerfile.dev).
+# From the host, targets re-execute themselves in that container; inside it
+# (TK_DEV=1) they run directly. Logic lives in hack/*.sh.
+
+SHELL        := /bin/bash
+DEV_IMAGE    ?= tidekeeper-dev:local
+PROVIDER     ?= oci
+FUZZTIME     ?= 10s
+DOCKER_TTY   := $(shell [ -t 0 ] && echo -it)
+
+ifeq ($(TK_DEV),1)
+DEV :=
+else
+DEV := docker run --rm $(DOCKER_TTY) \
+	-v "$(CURDIR)":/src -w /src \
+	-v tidekeeper-gomod:/go/pkg/mod -v tidekeeper-gocache:/root/.cache/go-build \
+	-v tidekeeper-trivy:/root/.cache/trivy \
+	-v /var/run/docker.sock:/var/run/docker.sock \
+	-e TK_DEV=1 -e PROVIDER=$(PROVIDER) -e FUZZTIME=$(FUZZTIME) \
+	$(DEV_IMAGE)
+endif
+
+.DEFAULT_GOAL := help
+
+.PHONY: help
+help: ## List targets
+	@grep -hE '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
+
+## --- Development container ---------------------------------------------
+.PHONY: dev-image dev-shell
+dev-image: ## Build the development image
+	docker build -f build/Dockerfile.dev -t $(DEV_IMAGE) .
+dev-shell: dev-image ## Open a shell in the development container
+	docker run --rm -it -v "$(CURDIR)":/src -w /src \
+		-v tidekeeper-gomod:/go/pkg/mod -v tidekeeper-gocache:/root/.cache/go-build \
+		-v /var/run/docker.sock:/var/run/docker.sock -e TK_DEV=1 $(DEV_IMAGE) bash
+
+## --- Build ------------------------------------------------------------------
+.PHONY: build build-all sizes
+build: ## Build one provider binary for the current platform (PROVIDER=oci)
+	$(DEV) hack/build.sh "$(PROVIDER)"
+build-all: ## Build every binary for every release platform
+	$(DEV) hack/build.sh --all
+sizes: ## Build all binaries and print their sizes
+	$(DEV) hack/sizes.sh
+
+## --- Quality ----------------------------------------------------------------
+.PHONY: lint vuln deps cover
+lint: ## golangci-lint, hadolint, yamllint, actionlint, markdownlint, helm lint
+	$(DEV) hack/lint.sh
+vuln: ## govulncheck per module and Trivy filesystem scan
+	$(DEV) hack/vuln.sh
+deps: ## Dependency report per binary and dependency policy checks
+	$(DEV) hack/deps.sh
+cover: ## Coverage with thresholds (ADR 0019)
+	$(DEV) hack/cover.sh
+
+## --- Tests ------------------------------------------------------------------
+.PHONY: test-unit test-race test-fuzz test-contract test-integration test-usage test-e2e test-chart test-security test-wizard test-all
+test-unit: ## Unit tests for every module
+	$(DEV) hack/test.sh unit
+test-race: ## Unit tests with the race detector
+	$(DEV) hack/test.sh race
+test-fuzz: ## Run every fuzz target for FUZZTIME
+	$(DEV) hack/test.sh fuzz
+test-contract: ## Provider contract tests (F5)
+	$(DEV) hack/test.sh contract
+test-integration: ## Tests against the local OCI registry (F4; needs registry-up)
+	$(DEV) hack/test.sh integration
+test-usage: ## Usage collector tests against kind (F7; needs kind-up)
+	$(DEV) hack/test.sh usage
+test-e2e: ## Chart end-to-end tests in kind (F11)
+	$(DEV) hack/test.sh e2e
+test-chart: ## Chart lint, unittest, kubeconform, schema (F11)
+	$(DEV) hack/test.sh chart
+test-security: ## Secret scanning and output redaction tests
+	$(DEV) hack/test.sh security
+test-wizard: ## Wizard tests (F10)
+	$(DEV) hack/test.sh wizard
+test-all: ## Every test suite implemented so far
+	$(DEV) hack/test.sh all
+
+## --- Run --------------------------------------------------------------------
+.PHONY: validate-config preflight run-local run-in-kind
+validate-config: ## Validate every example config (F3)
+	$(DEV) hack/pending.sh F3 validate-config
+preflight: ## Preflight against the local registry and kind (F6)
+	$(DEV) hack/pending.sh F6 preflight
+run-local: ## Plan against the local registry (F4)
+	$(DEV) hack/pending.sh F4 run-local
+run-in-kind: ## Install the chart in kind and run it (F11)
+	$(DEV) hack/pending.sh F11 run-in-kind
+
+## --- Local infrastructure ----------------------------------------------------
+.PHONY: registry-up registry-down kind-up kind-down
+registry-up: ## Start distribution/distribution on localhost:5000 (deletes enabled)
+	$(DEV) hack/registry.sh up
+registry-down: ## Stop the local registry
+	$(DEV) hack/registry.sh down
+kind-up: ## Create the kind cluster "tidekeeper"
+	$(DEV) hack/kind.sh up
+kind-down: ## Delete the kind cluster "tidekeeper"
+	$(DEV) hack/kind.sh down
+
+## --- Docs and release --------------------------------------------------------
+.PHONY: docs release-dry-run clean
+docs: ## Regenerate reference docs (F12)
+	$(DEV) hack/pending.sh F12 docs
+release-dry-run: ## Build, checksum, SBOM, sign with a test key (F12)
+	$(DEV) hack/pending.sh F12 release-dry-run
+clean: ## Remove build output
+	rm -rf bin dist coverage.out

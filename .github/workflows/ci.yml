@@ -1,0 +1,115 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: lint, test, build, deps, vuln
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build development image
+        run: make dev-image
+      - name: Lint
+        run: make lint
+      - name: Unit tests
+        run: make test-unit
+      - name: Race detector
+        run: make test-race
+      - name: Short fuzzing
+        run: make test-fuzz FUZZTIME=10s
+      - name: Security tests
+        run: make test-security
+      - name: Coverage thresholds
+        run: make cover
+      - name: Build all binaries and sizes
+        run: make sizes | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Dependency policy and report
+        run: |
+          make deps
+          git diff --exit-code docs/deps-report.md || {
+            echo "docs/deps-report.md is outdated: run 'make deps' and commit it" >&2
+            exit 1
+          }
+      - name: Vulnerabilities (govulncheck, Trivy filesystem)
+        run: make vuln
+      - name: Build and scan the OCI image
+        run: |
+          docker build -f build/Dockerfile --build-arg PROVIDER=oci -t tidekeeper-oci:ci .
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v tidekeeper-trivy:/root/.cache/trivy \
+            tidekeeper-dev:local trivy image --quiet --severity HIGH,CRITICAL --exit-code 1 tidekeeper-oci:ci
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: binaries
+          path: bin/
+          retention-days: 7
+
+  deps-report-comment:
+    name: publish dependency report diff
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Comment the report diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          diff="$(git diff "$BASE" -- docs/deps-report.md)"
+          [ -n "$diff" ] || diff="No change in docs/deps-report.md."
+          printf '### Dependency report diff\n\n```diff\n%s\n```\n' "$diff" > comment.md
+          gh pr comment "$PR" --body-file comment.md --edit-last || gh pr comment "$PR" --body-file comment.md
+
+  dco:
+    name: DCO sign-off
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Every commit has Signed-off-by
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          missing=0
+          for c in $(git rev-list --no-merges "$BASE..$HEAD"); do
+            git log -1 --format=%B "$c" | grep -qE '^Signed-off-by: .+ <.+>' || { echo "missing sign-off: $c"; missing=1; }
+          done
+          exit $missing
+
+  dependency-review:
+    name: dependency review (licenses, vulnerabilities)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          allow-licenses: Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, MPL-2.0

@@ -1,0 +1,27 @@
+name: scheduled
+
+# Long-running checks on main and nightly. Integration, usage and E2E suites are
+# added here as their phases land (F4, F7, F11).
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "41 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  long:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: make dev-image
+      - name: Long fuzzing
+        run: make test-fuzz FUZZTIME=5m
+      - name: Vulnerabilities
+        run: make vuln

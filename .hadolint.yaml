@@ -1,0 +1,5 @@
+# DL3008: apt packages in the dev image come from the pinned Debian release of
+# the digest-pinned base image; pinning each package version would break on
+# every Debian point release without adding integrity (packages are signed).
+ignored:
+  - DL3008

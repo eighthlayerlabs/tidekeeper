@@ -1,0 +1,9 @@
+# Accepted findings, each scoped and justified.
+misconfigurations:
+  - id: DS-0002
+    paths:
+      - build/Dockerfile.dev
+    statement: >-
+      The development image is never deployed; it runs as root to use the host
+      Docker socket (kind, local registry) and the bind-mounted caches. The
+      release image (build/Dockerfile) runs as UID 65532.

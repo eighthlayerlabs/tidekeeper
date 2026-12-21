@@ -1,0 +1,20 @@
+# Build output
+/bin/
+/dist/
+*.test
+*.out
+coverage.*
+# Local tooling state
+/.cache/
+/tmp/
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+# Never commit local configs or credentials
+*.local.yaml
+*.local.json
+.env
+.env.*
+kubeconfig*

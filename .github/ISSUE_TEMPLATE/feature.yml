@@ -1,0 +1,19 @@
+name: Feature request
+description: A new rule, option or behaviour
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem to solve
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal (include a config example if possible)
+      render: yaml
+  - type: textarea
+    id: safety
+    attributes:
+      label: How could this delete something it should not, and how is that prevented?

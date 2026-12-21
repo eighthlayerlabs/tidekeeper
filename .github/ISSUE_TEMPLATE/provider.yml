@@ -1,0 +1,20 @@
+name: Provider request
+description: Support a new registry provider
+labels: [provider]
+body:
+  - type: input
+    id: provider
+    attributes:
+      label: Provider and product name
+    validations:
+      required: true
+  - type: textarea
+    id: docs
+    attributes:
+      label: Links to official API and authentication documentation
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Does it support delete by digest, untag, last-pull data, OIDC?

@@ -1,0 +1,13 @@
+extends: default
+ignore: |
+  bin/
+  dist/
+  charts/*/templates/
+rules:
+  line-length:
+    max: 140
+  document-start: disable
+  truthy:
+    allowed-values: ["true", "false", "on"]
+  comments:
+    min-spaces-from-content: 1

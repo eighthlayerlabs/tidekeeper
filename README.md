@@ -1,0 +1,103 @@
+<p align="center">
+  <img src="docs/assets/logo.svg" alt="tidekeeper logo" width="128">
+</p>
+
+<h1 align="center">tidekeeper</h1>
+
+<p align="center">Container registry retention that never deletes what is in use.</p>
+
+<p align="center">
+  <a href="https://github.com/eighthlayerlabs/tidekeeper/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/eighthlayerlabs/tidekeeper/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/eighthlayerlabs/tidekeeper/actions/workflows/scheduled.yml"><img alt="govulncheck and Trivy" src="https://github.com/eighthlayerlabs/tidekeeper/actions/workflows/scheduled.yml/badge.svg"></a>
+  <a href="https://codecov.io/gh/eighthlayerlabs/tidekeeper"><img alt="Coverage" src="https://codecov.io/gh/eighthlayerlabs/tidekeeper/graph/badge.svg"></a>
+  <a href="https://goreportcard.com/report/github.com/eighthlayerlabs/tidekeeper"><img alt="Go Report Card" src="https://goreportcard.com/badge/github.com/eighthlayerlabs/tidekeeper"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/eighthlayerlabs/tidekeeper"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/eighthlayerlabs/tidekeeper/badge"></a>
+  <a href="https://github.com/eighthlayerlabs/tidekeeper/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/eighthlayerlabs/tidekeeper"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/eighthlayerlabs/tidekeeper"></a>
+  <a href="https://artifacthub.io/packages/search?repo=tidekeeper"><img alt="Artifact Hub" src="https://img.shields.io/endpoint?url=https://artifacthub.io/badge/repository/tidekeeper"></a>
+  <a href="https://github.com/eighthlayerlabs/tidekeeper/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/eighthlayerlabs/tidekeeper/total"></a>
+</p>
+
+> **Status: early development.** The design is complete (see [`docs/design.md`](docs/design.md));
+> the implementation is being built phase by phase. Nothing is released yet and no command
+> deletes anything.
+
+## What it does
+
+tidekeeper applies declarative retention policies to container registries (Azure ACR, AWS ECR,
+Google Artifact Registry including `gcr.io`, GitHub Container Registry, Docker Hub,
+DigitalOcean, Harbor and OVHcloud, and any OCI registry) and decides which images to keep and
+which to delete.
+
+- **Usage-aware:** images referenced by Kubernetes workloads (pods, deployments including those
+  scaled to zero, rollback ReplicaSets, statefulsets, daemonsets, jobs, cronjobs and opt-in CRDs)
+  and by declared external sources are protected by digest.
+- **Safe by default:** `plan` is the default; deleting requires two independent keys, one in the
+  policy and one in the deployment. Any doubt fails closed.
+- **Explainable:** every decision in the JSON report says which rule or protection won and why.
+- **Small and auditable:** one static binary per provider, minimal dependencies, distroless
+  nonroot images.
+
+## What it does not do
+
+- It does not watch events; it is a batch job (CronJob, Job, local CLI or internal scheduler).
+- It does not clean node image caches.
+- **It does not protect usage it cannot see.** Images used outside the declared clusters and
+  external usage sources (VMs, serverless services, laptops, CI) are not protected. Use
+  `protectedReferences`, external snapshots, `minAge` and `minKeep`.
+
+## Quick start (plan mode)
+
+Planned interface, available from the first release:
+
+```sh
+tidekeeper-oci validate --config tidekeeper.yaml   # offline validation
+tidekeeper-oci preflight --config tidekeeper.yaml  # connectivity and permissions, no changes
+tidekeeper-oci plan --config tidekeeper.yaml       # JSON report of what would be deleted
+```
+
+## Providers
+
+| Provider | Binary | Preferred authentication |
+|---|---|---|
+| Azure Container Registry | `tidekeeper-acr` | Microsoft Entra Workload ID |
+| Amazon ECR | `tidekeeper-ecr` | IRSA / EKS Pod Identity |
+| Google Artifact Registry (incl. `gcr.io`) | `tidekeeper-gar` | Workload Identity Federation |
+| GitHub Container Registry | `tidekeeper-ghcr` | Personal access token (classic) |
+| Docker Hub | `tidekeeper-dockerhub` | Organization access token |
+| DigitalOcean Container Registry | `tidekeeper-do` | Personal access token with custom scopes |
+| Harbor and OVHcloud Managed Private Registry | `tidekeeper-harbor` | Project robot account |
+| Any OCI Distribution registry | `tidekeeper-oci` | Basic, bearer token or mTLS |
+| All of the above | `tidekeeper` | — |
+
+Every authentication method: [`docs/auth/`](docs/auth/README.md). Provider details and sources:
+[`docs/providers/`](docs/providers/README.md).
+
+## Documentation
+
+- [Design](docs/design.md) and [architecture decisions](docs/adr/README.md)
+- [Dependencies](docs/dependencies.md) and the generated [dependency report](docs/deps-report.md)
+- [Contributing](CONTRIBUTING.md), [security policy](SECURITY.md),
+  [code of conduct](CODE_OF_CONDUCT.md)
+
+## Disclaimer
+
+tidekeeper deletes data from container registries. It is provided "AS IS", without warranties or
+conditions of any kind (see sections 7 and 8 of the Apache License 2.0). Neither the project nor
+its contributors are liable for any loss or damage arising from its use, including damage caused
+by misconfiguration, defects in tidekeeper, or failures or behaviour changes in provider APIs,
+third-party libraries or SDKs. Always run `plan` before `apply` and test policies on
+non-production registries. Before deleting anything, put a well-planned recovery mechanism in
+place: backups or replicas of the images you cannot afford to lose, and/or a soft-delete feature
+with a retention window long enough to notice mistakes, and the ability to rebuild and push any
+image on demand.
+
+## Support the project
+
+Sponsorship options (GitHub Sponsors and Buy Me a Coffee) will be listed here once the accounts
+are open.
+
+## License
+
+[Apache-2.0](LICENSE). Contributions are accepted under the
+[Developer Certificate of Origin](https://developercertificate.org/).

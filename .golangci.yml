@@ -1,0 +1,80 @@
+# golangci-lint v2 configuration. Thresholds force small, single-purpose functions
+# (spec 6.1); depguard enforces the dependency policy (ADR 0028).
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  default: none
+  enable:
+    - bodyclose
+    - depguard
+    - errcheck
+    - errorlint
+    - funlen
+    - gocognit
+    - gocyclo
+    - gosec
+    - govet
+    - ineffassign
+    - misspell
+    - noctx
+    - nolintlint
+    - revive
+    - staticcheck
+    - unconvert
+    - unparam
+    - unused
+  settings:
+    funlen:
+      lines: 60
+      statements: 40
+    gocyclo:
+      min-complexity: 10
+    gocognit:
+      min-complexity: 15
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    revive:
+      rules:
+        - name: exported
+        - name: package-comments
+        - name: var-naming
+        - name: indent-error-flow
+        - name: error-strings
+        - name: error-return
+        - name: blank-imports
+        - name: context-as-argument
+        - name: unused-parameter
+    depguard:
+      rules:
+        # Core module: standard library plus the libraries approved in ADR 0020.
+        core:
+          list-mode: strict
+          files:
+            - "$all"
+            - "!**/providers/**"
+            - "!**/allinone/**"
+            - "!**/wizard/**"
+          allow:
+            - $gostd
+            - github.com/eighthlayerlabs/tidekeeper
+            - go.yaml.in/yaml/v3
+            - github.com/santhosh-tekuri/jsonschema/v6
+            - oras.land/oras-go/v2
+  exclusions:
+    rules:
+      # Table-driven tests are long by nature; complexity limits target production code.
+      - path: _test\.go
+        linters: [funlen, gocognit, gocyclo, gosec, unparam]
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/eighthlayerlabs/tidekeeper

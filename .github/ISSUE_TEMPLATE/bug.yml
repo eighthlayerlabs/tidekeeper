@@ -1,0 +1,36 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Remove secrets, registry names and cluster names you do not want to publish.
+  - type: input
+    id: version
+    attributes:
+      label: Version (`tidekeeper-<provider> version`)
+    validations:
+      required: true
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Provider
+      options: [acr, ecr, gar, ghcr, dockerhub, digitalocean, harbor, ovh, oci, all-in-one]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce (sanitized config and command)
+      render: yaml
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log lines or report excerpt (sanitized)
+      render: json

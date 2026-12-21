@@ -1,0 +1,17 @@
+config:
+  default: true
+  MD013: false          # long lines are allowed (tables, links)
+  MD024:
+    siblings_only: true
+  MD033:
+    allowed_elements: [p, img, a, br, picture, source, h1]
+  MD053: false          # source lists may define references that are not cited inline
+  MD060: false          # table pipe spacing is cosmetic; tables use |---| consistently
+  MD041: false          # files may start with a badge row
+globs:
+  - "**/*.md"
+ignores:
+  - "bin/**"
+  - "dist/**"
+  - "CODE_OF_CONDUCT.md"
+  - "docs/deps-report.md"
