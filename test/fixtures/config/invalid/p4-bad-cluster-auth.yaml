@@ -1,0 +1,11 @@
+# expect-exit: 40
+# expect-path: clusters[0].auth.authType
+# expect-message: not supported
+version: 1
+provider: oci
+clusters: [{name: a, endpoint: 'https://a.example.com', auth: {authType: password}}]
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: TK_TEST_PASSWORD}}}
+    usageSources: [{snapshot: {file: usage.json}}]

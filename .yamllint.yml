@@ -3,6 +3,8 @@ ignore: |
   bin/
   dist/
   charts/*/templates/
+  # Intentionally malformed inputs for validation phase 1.
+  test/fixtures/config/invalid/p1-*.yaml
 rules:
   line-length:
     max: 140

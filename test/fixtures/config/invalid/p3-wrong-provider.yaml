@@ -1,0 +1,10 @@
+# expect-exit: 30
+# expect-path: provider
+# expect-message: not handled by this binary
+version: 1
+provider: acr
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: TK_TEST_PASSWORD}}}
+    usageSources: [{snapshot: {file: usage.json}}]

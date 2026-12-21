@@ -1,0 +1,29 @@
+# Valid fixture: must pass validate (phases 1-5) with exit 0.
+version: 1
+provider: oci
+defaults:
+  safeguards: {minKeep: 2, minAge: 3d}
+clusters:
+  - {name: prod-eu, endpoint: "https://prod-eu.example.com", auth: {authType: token, secretRefs: {token: {env: TK_TEST_TOKEN}}}}
+externalUsageSources:
+  - {name: vms, https: "https://inventory.example.com/usage.json", maxAge: 24h}
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: TK_TEST_PASSWORD}}}
+    usageSources:
+      - kubernetes: {clusters: [prod-eu]}
+      - external: vms
+    protectedReferences: ["base/runtime:stable", "legacy/*"]
+    dryRun: false
+    rules:
+      - {id: old, delete: {olderThanDays: 30}}
+      - {id: versions, keep: {tagRegex: '^v\d+\.\d+\.\d+$', semverKeep: {perMajor: 5}}}
+      - {id: streams, keep: {perStream: {regex: '^(main|release-\d+)-', newest: 3}}}
+      - {id: dangling, delete: {untagged: true}}
+      - {id: dedupe, delete: {duplicates: {keep: newest, by: created}}}
+    repositories:
+      - match: "apps/*"
+        protectedTags: ["prod-*"]
+      - match: "apps/web"
+        safeguards: {minKeep: 5}

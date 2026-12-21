@@ -1,0 +1,10 @@
+# expect-exit: 40
+# expect-path: registries[0].authRef.secretRefs.password.env
+# expect-message: not set or empty
+version: 1
+provider: oci
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: TK_TEST_UNSET}}}
+    usageSources: [{snapshot: {file: usage.json}}]

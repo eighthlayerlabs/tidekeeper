@@ -1,0 +1,10 @@
+# expect-exit: 40
+# expect-path: registries[0].authRef.authType
+# expect-message: not supported by provider oci
+version: 1
+provider: oci
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: workload-identity}
+    usageSources: [{snapshot: {file: usage.json}}]

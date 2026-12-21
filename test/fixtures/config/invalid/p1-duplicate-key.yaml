@@ -1,0 +1,7 @@
+# expect-exit: 10
+# expect-path: -
+# expect-message: duplicate key "provider"
+version: 1
+provider: oci
+provider: oci
+registries: []

@@ -1,0 +1,14 @@
+# expect-exit: 30
+# expect-path: registries[1].endpoint
+# expect-message: managed twice
+version: 1
+provider: oci
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: TK_TEST_PASSWORD}}}
+    usageSources: [{snapshot: {file: usage.json}}]
+  - name: second
+    endpoint: REGISTRY.example.com
+    authRef: {authType: static-token, secretRefs: {token: {env: TK_TEST_TOKEN}}}
+    acknowledgeUnmonitoredClusters: {reason: test}

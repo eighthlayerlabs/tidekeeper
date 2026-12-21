@@ -1,0 +1,11 @@
+# expect-exit: 20
+# expect-path: registries[0].rules[0]
+# expect-message: exactly one of keep, delete or strategy
+version: 1
+provider: oci
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: TK_TEST_PASSWORD}}}
+    usageSources: [{snapshot: {file: usage.json}}]
+    rules: [{keep: {all: true}, delete: {all: true}}]

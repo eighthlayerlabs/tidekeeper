@@ -1,0 +1,10 @@
+# expect-exit: 40
+# expect-path: registries[0].authRef.secretRefs.token
+# expect-message: requires secretRefs.token
+version: 1
+provider: oci
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: static-token}
+    usageSources: [{snapshot: {file: usage.json}}]

@@ -1,0 +1,11 @@
+# expect-exit: 30
+# expect-path: registries[0].protectedReferences[0]
+# expect-message: invalid tag
+version: 1
+provider: oci
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: TK_TEST_PASSWORD}}}
+    usageSources: [{snapshot: {file: usage.json}}]
+    protectedReferences: ['app:bad tag']

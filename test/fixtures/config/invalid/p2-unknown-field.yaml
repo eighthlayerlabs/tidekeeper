@@ -1,0 +1,7 @@
+# expect-exit: 20
+# expect-path: (root)
+# expect-message: 'providr'
+version: 1
+providerr: x
+providr: oci
+registries: []

@@ -1,0 +1,12 @@
+# expect-exit: 30
+# expect-path: registries[0].protectInUse
+# expect-message: acknowledgeNoSafeguards
+version: 1
+provider: oci
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: TK_TEST_PASSWORD}}}
+    protectInUse: false
+    allowDeletingInUse: {reason: test}
+    safeguards: {minKeep: 0, minAge: 0d, maxDeletePercent: 100, protectLastNDigestsPerRepository: 0}

@@ -1,0 +1,6 @@
+# expect-exit: 20
+# expect-path: registries
+# expect-message: minItems
+version: 1
+provider: oci
+registries: []

@@ -1,0 +1,6 @@
+# expect-exit: 10
+# expect-path: -
+# expect-message: version 2 is not supported
+version: 2
+provider: oci
+registries: []

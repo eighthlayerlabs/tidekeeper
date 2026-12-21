@@ -1,0 +1,13 @@
+# expect-exit: 30
+# expect-path: registries[0].rules
+# expect-message: protectedTags pattern
+version: 1
+provider: oci
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: TK_TEST_PASSWORD}}}
+    usageSources: [{snapshot: {file: usage.json}}]
+    allowDeleteAllByTags: true
+    protectedTags: ['prod-*']
+    rules: [{delete: {tags: [prod-1, dev-1]}}]

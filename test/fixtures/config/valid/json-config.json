@@ -1,0 +1,1 @@
+{"version":1,"provider":"oci","registries":[{"name":"main","endpoint":"registry.example.com","authRef":{"authType":"static-token","secretRefs":{"token":{"env":"TK_TEST_TOKEN"}}},"acknowledgeUnmonitoredClusters":{"reason":"standalone CI registry"}}]}

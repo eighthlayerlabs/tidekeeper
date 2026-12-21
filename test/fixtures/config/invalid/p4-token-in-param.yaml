@@ -1,0 +1,10 @@
+# expect-exit: 40
+# expect-path: registries[0].authRef.params.note
+# expect-message: plain text
+version: 1
+provider: oci
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: static-token, params: {note: ghp_0123456789abcdefghijklmnop}, secretRefs: {token: {env: TK_TEST_TOKEN}}}
+    usageSources: [{snapshot: {file: usage.json}}]

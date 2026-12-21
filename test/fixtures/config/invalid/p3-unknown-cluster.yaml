@@ -1,0 +1,10 @@
+# expect-exit: 30
+# expect-path: registries[0].usageSources[0].kubernetes.clusters[0]
+# expect-message: not declared
+version: 1
+provider: oci
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: TK_TEST_PASSWORD}}}
+    usageSources: [{kubernetes: {clusters: [ghost]}}]

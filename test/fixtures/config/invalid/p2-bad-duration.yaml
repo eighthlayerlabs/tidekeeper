@@ -1,0 +1,11 @@
+# expect-exit: 20
+# expect-path: defaults.safeguards.minAge
+# expect-message: invalid duration
+version: 1
+provider: oci
+defaults: {safeguards: {minAge: 1 week}}
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: TK_TEST_PASSWORD}}}
+    usageSources: [{snapshot: {file: usage.json}}]

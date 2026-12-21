@@ -1,0 +1,4 @@
+# expect-exit: 10
+# expect-path: -
+# expect-message: parse
+version: [
