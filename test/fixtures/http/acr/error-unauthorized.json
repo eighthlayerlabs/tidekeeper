@@ -1,0 +1,15 @@
+{
+  "errors": [
+    {
+      "code": "UNAUTHORIZED",
+      "message": "authentication required, visit https://aka.ms/acr/authorization for more information.",
+      "detail": [
+        {
+          "Type": "repository",
+          "Name": "team/web",
+          "Action": "metadata_read"
+        }
+      ]
+    }
+  ]
+}

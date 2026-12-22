@@ -1,0 +1,22 @@
+# ACR with a user-assigned managed identity (outside AKS workload identity:
+# VMs, Container Apps, ACI). Omit clientId for the system-assigned identity.
+# Explicit repositories: identities without the catalog lister role cannot
+# list the catalog. All names, endpoints and identifiers are fictitious.
+version: 1
+provider: acr
+clusters:
+  - name: prod-eu
+    inCluster: true
+registries:
+  - name: main
+    endpoint: myregistry.azurecr.io
+    authRef: {authType: managed-identity, params: {clientId: 00000000-0000-0000-0000-000000000001}}
+    discovery:
+      repositories: [team-a/web, team-a/api]
+    usageSources:
+      - kubernetes: {clusters: [prod-eu]}
+    rules:
+      - id: old
+        delete: {olderThanDays: 30}
+      - id: recent
+        keep: {keepLast: 10}

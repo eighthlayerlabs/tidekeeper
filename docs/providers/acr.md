@@ -1,6 +1,8 @@
 # Azure Container Registry (ACR)
 
-> Research status: partial. Consulted: 2026-12-17.
+> Research status: partial. Consulted: 2026-12-17. Adapter implemented in F5 (2026-12-22) and
+> tested against fixtures shaped after the OpenAPI specification; **no real registry contacted
+> yet** (see [Implementation](#11-implementation-f5)).
 > Every factual statement links to official documentation. Statements that could not be
 > confirmed from an official source are marked **UNVERIFIED** and must not drive
 > implementation until confirmed.
@@ -260,6 +262,37 @@ token [2].
 | Scope-map action required for untag | Sandbox test with a token lacking `content/delete`. |
 | Soft delete restore REST API (for automation) | Azure REST reference, when GA. |
 | Repository naming limits; login server for sovereign clouds | ACR naming docs. |
+
+## 11. Implementation (F5)
+
+Verified 2026-12-22 against the stable 2021-07-01 OpenAPI specification [1] and the
+azcontainerregistry v0.2.3 / azidentity v1.15.0 sources:
+
+- **Authentication.** Entra authTypes: azidentity credential → `GetToken` with scope
+  `https://containerregistry.azure.net/.default` → `AuthenticationClient.ExchangeAADAccessTokenForACRRefreshToken`
+  (`POST /oauth2/exchange`, `grant_type=access_token`). oras-go then performs the standard
+  OAuth2 refresh grant at the challenge realm (`POST /oauth2/token`) for each scope. The refresh
+  token is cached and renewed 5 minutes before its JWT `exp` (30 minutes assumed when unreadable).
+  Native authTypes: scope-map token (`static-token`: token name + password) and admin user
+  (`basic`) through the distribution token flow (`GET /oauth2/token` with basic credentials).
+- **Listing.** `GET /acr/v1/_catalog`, `/acr/v1/{name}/_manifests` and `/acr/v1/{name}/_tags`
+  with `n`, `api-version=2021-07-01` and `Link` pagination restricted to the same origin.
+  Untagged manifests and index children are listed (unlike generic OCI). The listing has no
+  manifest media type: an entry with `references` is treated as an index; `configMediaType`
+  other than an image config becomes the artifact type (Helm charts, OCI artifacts).
+- **Locks.** A manifest is `Immutable` (decision `protected`) when its own
+  `deleteEnabled`/`writeEnabled` is false **or any of its tags is locked**: whether ACR refuses to
+  delete a manifest whose tag is locked is unverified, so tidekeeper assumes it does.
+- **Sizes.** Images use `imageSize`; indexes use the sum of their children (upper bound),
+  because `imageSize` for indexes is unverified.
+- **Deletion.** By digest through `DELETE /v2/{name}/manifests/{digest}`; untag through
+  `DELETE /acr/v1/{name}/_tags/{reference}`; 404 `MANIFEST_UNKNOWN` is a no-op.
+- **Signatures.** Manifests reachable only through cosign tags (`sha256-<hex>.sig|.att|.sbom`)
+  are marked as artifacts and stay out of scope by default.
+- **Service principal certificates** must be RSA (azidentity rejects other key types).
+
+Still open (needs a sandbox registry, with the owner's permission): items in §10, the exact
+behaviour of `/oauth2/token` with oras-go's extra `client_id` form field, and `n` limits.
 
 ## Sources
 

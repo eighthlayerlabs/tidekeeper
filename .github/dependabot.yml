@@ -1,12 +1,27 @@
 # Grouped updates to keep noise low (spec 6.3).
 version: 2
 updates:
+  # One group per module, so an SDK update only touches its provider (ADR 0004).
   - package-ecosystem: gomod
     directories: ["/"]
     schedule:
       interval: weekly
     groups:
       go-core:
+        patterns: ["*"]
+  - package-ecosystem: gomod
+    directories: ["/providers/acr"]
+    schedule:
+      interval: weekly
+    groups:
+      go-acr:
+        patterns: ["*"]
+  - package-ecosystem: gomod
+    directories: ["/allinone"]
+    schedule:
+      interval: weekly
+    groups:
+      go-allinone:
         patterns: ["*"]
   - package-ecosystem: github-actions
     directory: /

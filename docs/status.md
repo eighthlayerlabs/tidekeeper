@@ -8,7 +8,7 @@ Start a new session in the repository root with:
 
 > Read `docs/status.md`, then the original specification at
 > `/Users/gustavo/Documents/work/gus/prompt-rr.md` (local, not in the repo). Check the CI runs
-> of the F4 push on GitHub, then continue with F5.
+> of the F5 push on GitHub, then continue with F6.
 
 ## Where we are
 
@@ -19,8 +19,9 @@ Start a new session in the repository root with:
 | F2 core: rules, decision, config, plan, logs | done |
 | F3 validation phases 1-5, `validate`, `explain` | done |
 | F4 generic OCI adapter + integration tests against `registry:3` | done (ADR 0033, 0034) |
-| F5 ACR adapter, multi-registry, auth types; nested modules (ADR 0029) | **next** |
-| F6-F12 | pending (spec phases; `docs/design.md` §11) |
+| F5 ACR adapter, multi-registry, auth types; nested modules | done (ADR 0035), against spec-shaped fixtures only |
+| F6 preflight (phase 6): registry and cluster connectivity, permissions, repositories | **next** |
+| F7-F12 | pending (spec phases; `docs/design.md` §11) |
 
 Repository: <https://github.com/eighthlayerlabs/tidekeeper>, **private**, branch `main`, pushed
 2026-12-21. Commits are signed off (DCO) as `Gustavo Esteban Borragán <eighthlayerlabs@proton.me>`
@@ -28,11 +29,9 @@ Repository: <https://github.com/eighthlayerlabs/tidekeeper>, **private**, branch
 
 ## First thing to check
 
-`gh run list --limit 10`. State after the F4 push (2026-12-22): `ci`, `scorecard` (skipped
-while private) and the integration step of `scheduled` green. CodeQL cannot upload to code
-scanning without GitHub Advanced Security on a private repository; owner chose to analyse
-without uploading while private: the SARIF is kept as an artifact and any finding fails the
-job. Revert to plain uploading when the repository becomes public.
+`gh run list --limit 10` after the F5 push. CodeQL analyses without uploading while the
+repository is private (artifact + fail on findings); Scorecard is skipped while private.
+F5 adds the contract tests and the `acr` image scan to `ci`.
 
 ## How to work
 
@@ -57,7 +56,7 @@ job. Revert to plain uploading when the repository becomes public.
   rules need `allowDeleteAllByTags`. Environment overrides can only tighten safeguards.
 - F3: with `protectInUse`, a registry needs a usage source or `acknowledgeUnmonitoredClusters`.
   Only `snapshot: {file}` sources work until F7; others fail closed. `--registry` limits
-  phases 4-5 to that registry. The all-in-one binary stays in the root module until F5.
+  phases 4-5 to that registry. The all-in-one binary moved to `allinone/` in F5 (ADR 0035).
 - Liability disclaimer approved (R3, ADR 0031). Agent skills (R1) to be settled as D22 in F10.
 - F4 (implementer ADRs, accepted by the owner on 2026-12-22): `discovery.repositories`, `transport.caFile`,
   `transport.plainHTTP` (anonymous or loopback only), `authType: anonymous` (discouraged) for
@@ -68,7 +67,9 @@ job. Revert to plain uploading when the repository becomes public.
 
 - Accounts to open (owner said "wait"): GitHub Sponsors, Buy Me a Coffee, Artifact Hub (F12),
   optional domain, optional Codecov. Details in `docs/grilling-log.md`, "Owner action items".
-- When to make the repository public (recommended after F4 or F5).
+- When to make the repository public (recommended now that F5 is done).
+- Optional: a sandbox ACR (and permission to run read-only, then delete tests against it) to
+  replace the synthetic fixtures with sanitized recordings.
 - Repository settings still to configure: branch protection, required DCO check, secret
   scanning with push protection, private vulnerability reporting, `@eighthlayerlabs/maintainers`
   team for CODEOWNERS.
@@ -78,10 +79,13 @@ job. Revert to plain uploading when the repository becomes public.
 - `explain --schedules` and Go/Helm validation parity: F11.
 - Cron expressions in config: F8.
 - Text log colors: not implemented (plain text).
-- Nested Go modules per SDK adapter (ADR 0029): first needed in F5; check `go mod tidy` and
-  `go install` behaviour with `go.work` then. The all-in-one moves to `allinone/` then.
-- `depguard` excludes `**/providers/**` from the core rule entirely; F5 should give provider
-  directories their own allowlists instead.
+- Provider modules use `replace` to the working tree (ADR 0035): `go install …@version` works
+  only for `tidekeeper-oci`.
+- ACR adapter never contacted a real registry: contract fixtures are synthesized from the
+  OpenAPI spec. Open items in `docs/providers/acr.md` §10-11 need a sandbox registry and the
+  owner's explicit permission (spec 11.3).
+- golangci-lint reports one issue per line: a depguard finding can hide behind another linter's
+  finding on the same import line.
 - OCI adapter: no referrers listing yet (`orphanReferrers`), no `Preflight` (F6), no
   revalidation read (F8). The integration test's delete loop stands in for apply until F8.
 - `tidekeeper-oci` grew from 5.1 MB to 9.3 MB by linking `net/http` + TLS (oras-go itself

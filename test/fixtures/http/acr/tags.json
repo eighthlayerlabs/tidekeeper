@@ -1,0 +1,95 @@
+{
+  "registry": "myregistry.azurecr.io",
+  "imageName": "team/web",
+  "tags": [
+    {
+      "name": "v2.0.0",
+      "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "createdTime": "2026-11-20T10:00:05Z",
+      "lastUpdateTime": "2026-11-21T10:00:00Z",
+      "signed": false,
+      "changeableAttributes": {
+        "deleteEnabled": true,
+        "writeEnabled": true,
+        "readEnabled": true,
+        "listEnabled": true
+      }
+    },
+    {
+      "name": "v1.0.0",
+      "digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+      "createdTime": "2026-06-01T00:00:00Z",
+      "lastUpdateTime": "2026-06-01T00:00:00Z",
+      "signed": false,
+      "changeableAttributes": {
+        "deleteEnabled": true,
+        "writeEnabled": true,
+        "readEnabled": true,
+        "listEnabled": true
+      }
+    },
+    {
+      "name": "stable",
+      "digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+      "createdTime": "2026-07-01T00:00:00Z",
+      "lastUpdateTime": "2026-08-01T00:00:00Z",
+      "signed": false,
+      "changeableAttributes": {
+        "deleteEnabled": true,
+        "writeEnabled": true,
+        "readEnabled": true,
+        "listEnabled": true
+      }
+    },
+    {
+      "name": "v0.9.0",
+      "digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+      "createdTime": "2026-05-01T00:00:00Z",
+      "lastUpdateTime": "2026-05-01T00:00:00Z",
+      "signed": false,
+      "changeableAttributes": {
+        "deleteEnabled": true,
+        "writeEnabled": true,
+        "readEnabled": true,
+        "listEnabled": true
+      }
+    },
+    {
+      "name": "chart-1.0.0",
+      "digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+      "createdTime": "2026-04-01T00:00:00Z",
+      "lastUpdateTime": "2026-04-01T00:00:00Z",
+      "signed": false,
+      "changeableAttributes": {
+        "deleteEnabled": true,
+        "writeEnabled": true,
+        "readEnabled": true,
+        "listEnabled": true
+      }
+    },
+    {
+      "name": "sha256-1111111111111111111111111111111111111111111111111111111111111111.sig",
+      "digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+      "createdTime": "2026-11-20T10:01:00Z",
+      "lastUpdateTime": "2026-11-20T10:01:00Z",
+      "signed": false,
+      "changeableAttributes": {
+        "deleteEnabled": true,
+        "writeEnabled": true,
+        "readEnabled": true,
+        "listEnabled": true
+      }
+    },
+    {
+      "name": "pinned",
+      "digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+      "createdTime": "2026-02-01T00:00:00Z",
+      "lastUpdateTime": "2026-02-01T00:00:00Z",
+      "signed": false,
+      "changeableAttributes": {
+        "deleteEnabled": true,
+        "writeEnabled": false
+      }
+    }
+  ]
+}

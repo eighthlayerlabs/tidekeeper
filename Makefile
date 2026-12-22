@@ -70,7 +70,7 @@ test-race: ## Unit tests with the race detector
 	$(DEV) hack/test.sh race
 test-fuzz: ## Run every fuzz target for FUZZTIME
 	$(DEV) hack/test.sh fuzz
-test-contract: ## Provider contract tests (F5)
+test-contract: ## Provider contract tests against recorded/spec-shaped HTTP fixtures
 	$(DEV) hack/test.sh contract
 test-integration: DEV_NETWORK = $(REGISTRY_NET)
 test-integration: ## Tests against the local OCI registry (needs registry-up)

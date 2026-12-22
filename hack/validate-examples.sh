@@ -5,12 +5,14 @@
 source "$(dirname "$0")/lib.sh"
 require_dev
 
-export REGISTRY_PASSWORD=dummy-password REGISTRY_TOKEN=dummy-token
+export REGISTRY_PASSWORD=dummy-password REGISTRY_TOKEN=dummy-token AZURE_CLIENT_SECRET=dummy-secret
 platform="$(go env GOOS)_$(go env GOARCH)"
-go build -trimpath -o "bin/$platform/tidekeeper" ./cmd/tidekeeper
+"$(dirname "$0")/build.sh" all >/dev/null
 "$(dirname "$0")/build.sh" oci >/dev/null
+"$(dirname "$0")/build.sh" acr >/dev/null
 all="bin/$platform/tidekeeper"
 oci="bin/$platform/tidekeeper-oci"
+acr="bin/$platform/tidekeeper-acr"
 
 fail=0
 # check BINARY FILE EXPECTED_EXIT
@@ -27,9 +29,12 @@ check() {
 
 for f in examples/*/valid/*.yaml examples/use-cases/*.yaml; do check "$all" "$f" 0; done
 for f in examples/oci/valid/*.yaml examples/use-cases/*.yaml; do check "$oci" "$f" 0; done
+for f in examples/acr/valid/*.yaml; do check "$acr" "$f" 0; done
+for f in examples/acr/invalid/*.yaml; do check "$acr" "$f" "$(sed -n 's/^# expect-exit: //p' "$f")"; done
 for f in examples/*/invalid/*.yaml; do
   check "$all" "$f" "$(sed -n 's/^# expect-exit: //p' "$f")"
 done
 # A provider binary must refuse another provider's configuration (phase 3).
 check "$oci" examples/acr/valid/workload-identity.yaml 30
+check "$acr" examples/oci/valid/basic.yaml 30
 exit $fail

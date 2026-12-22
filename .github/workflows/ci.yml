@@ -46,11 +46,15 @@ jobs:
           }
       - name: Vulnerabilities (govulncheck, Trivy filesystem)
         run: make vuln
-      - name: Build and scan the OCI image
+      - name: Contract tests
+        run: make test-contract
+      - name: Build and scan the provider images
         run: |
-          docker build -f build/Dockerfile --build-arg PROVIDER=oci -t tidekeeper-oci:ci .
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v tidekeeper-trivy:/root/.cache/trivy \
-            tidekeeper-dev:local trivy image --quiet --severity HIGH,CRITICAL --exit-code 1 tidekeeper-oci:ci
+          for p in oci acr; do
+            docker build -f build/Dockerfile --build-arg PROVIDER="$p" -t "tidekeeper-$p:ci" .
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v tidekeeper-trivy:/root/.cache/trivy \
+              tidekeeper-dev:local trivy image --quiet --severity HIGH,CRITICAL --exit-code 1 "tidekeeper-$p:ci"
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: binaries

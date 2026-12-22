@@ -30,6 +30,7 @@ check_registered() {
   local m d
   for m in $(modules); do
     for d in $(direct_deps "$m"); do
+      [[ "$d" == github.com/eighthlayerlabs/tidekeeper* ]] && continue # the project's own modules
       grep -qE "^### ${d//./\\.}( |$)" "$REGISTRY" || { echo "FAIL: ${d} (module ${m}) is not registered in ${REGISTRY}"; fail=1; }
     done
   done

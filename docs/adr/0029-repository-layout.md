@@ -29,3 +29,8 @@ modules that need no SDK stay in the root module. Other directories follow spec 
 Until the first SDK-backed adapter exists (F5), the all-in-one binary lives in the root module
 as `cmd/tidekeeper`: it only needs provider metadata (`internal/providers/spec`) and the core.
 It moves to `allinone/` when it starts importing provider SDK modules.
+
+## Amendment (F5, 2026-12-22)
+
+The all-in-one binary now lives in `allinone/cmd/tidekeeper` (module `allinone/`), and the
+first SDK-backed module is `providers/acr`. How the modules reference each other: ADR 0035.

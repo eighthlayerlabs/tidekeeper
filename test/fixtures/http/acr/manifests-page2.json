@@ -1,0 +1,73 @@
+{
+  "registry": "myregistry.azurecr.io",
+  "imageName": "team/web",
+  "manifests": [
+    {
+      "digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+      "imageSize": 300,
+      "createdTime": "2026-04-01T00:00:00Z",
+      "lastUpdateTime": "2026-04-01T00:00:00Z",
+      "configMediaType": "application/vnd.cncf.helm.config.v1+json",
+      "changeableAttributes": {
+        "deleteEnabled": true,
+        "writeEnabled": true,
+        "readEnabled": true,
+        "listEnabled": true
+      },
+      "tags": [
+        "chart-1.0.0"
+      ]
+    },
+    {
+      "digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+      "imageSize": 200,
+      "createdTime": "2026-11-20T10:01:00Z",
+      "lastUpdateTime": "2026-11-20T10:01:00Z",
+      "configMediaType": "application/vnd.oci.image.config.v1+json",
+      "changeableAttributes": {
+        "deleteEnabled": true,
+        "writeEnabled": true,
+        "readEnabled": true,
+        "listEnabled": true
+      },
+      "architecture": "amd64",
+      "os": "linux",
+      "tags": [
+        "sha256-1111111111111111111111111111111111111111111111111111111111111111.sig"
+      ]
+    },
+    {
+      "digest": "sha256:8888888888888888888888888888888888888888888888888888888888888888",
+      "imageSize": 900,
+      "createdTime": "2026-03-01T00:00:00Z",
+      "lastUpdateTime": "2026-03-01T00:00:00Z",
+      "configMediaType": "application/vnd.docker.container.image.v1+json",
+      "changeableAttributes": {
+        "deleteEnabled": true,
+        "writeEnabled": true,
+        "readEnabled": true,
+        "listEnabled": true
+      },
+      "architecture": "amd64",
+      "os": "linux"
+    },
+    {
+      "digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+      "imageSize": 800,
+      "createdTime": "2026-02-01T00:00:00Z",
+      "lastUpdateTime": "2026-02-01T00:00:00Z",
+      "configMediaType": "application/vnd.docker.container.image.v1+json",
+      "changeableAttributes": {
+        "deleteEnabled": true,
+        "writeEnabled": true,
+        "readEnabled": true,
+        "listEnabled": true
+      },
+      "architecture": "amd64",
+      "os": "linux",
+      "tags": [
+        "pinned"
+      ]
+    }
+  ]
+}

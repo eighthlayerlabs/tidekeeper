@@ -1,0 +1,6 @@
+{
+  "repositories": [
+    "team/api",
+    "team/web"
+  ]
+}

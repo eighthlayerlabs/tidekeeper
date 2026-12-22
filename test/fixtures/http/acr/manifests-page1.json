@@ -1,0 +1,99 @@
+{
+  "registry": "myregistry.azurecr.io",
+  "imageName": "team/web",
+  "manifests": [
+    {
+      "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "imageSize": 0,
+      "createdTime": "2026-11-20T10:00:00.1234567Z",
+      "lastUpdateTime": "2026-11-21T10:00:00Z",
+      "changeableAttributes": {
+        "deleteEnabled": true,
+        "writeEnabled": true,
+        "readEnabled": true,
+        "listEnabled": true
+      },
+      "tags": [
+        "v2.0.0"
+      ],
+      "references": [
+        {
+          "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "architecture": "amd64",
+          "os": "linux"
+        },
+        {
+          "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+          "architecture": "arm64",
+          "os": "linux"
+        }
+      ]
+    },
+    {
+      "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+      "imageSize": 1000,
+      "createdTime": "2026-11-20T09:59:00Z",
+      "lastUpdateTime": "2026-11-20T09:59:00Z",
+      "configMediaType": "application/vnd.docker.container.image.v1+json",
+      "changeableAttributes": {
+        "deleteEnabled": true,
+        "writeEnabled": true,
+        "readEnabled": true,
+        "listEnabled": true
+      },
+      "architecture": "amd64",
+      "os": "linux"
+    },
+    {
+      "digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+      "imageSize": 1100,
+      "createdTime": "2026-11-20T09:59:30Z",
+      "lastUpdateTime": "2026-11-20T09:59:30Z",
+      "configMediaType": "application/vnd.docker.container.image.v1+json",
+      "changeableAttributes": {
+        "deleteEnabled": true,
+        "writeEnabled": true,
+        "readEnabled": true,
+        "listEnabled": true
+      },
+      "architecture": "arm64",
+      "os": "linux"
+    },
+    {
+      "digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+      "imageSize": 5000,
+      "createdTime": "2026-06-01T00:00:00Z",
+      "lastUpdateTime": "2026-06-02T00:00:00Z",
+      "configMediaType": "application/vnd.docker.container.image.v1+json",
+      "changeableAttributes": {
+        "deleteEnabled": true,
+        "writeEnabled": true,
+        "readEnabled": true,
+        "listEnabled": true
+      },
+      "architecture": "amd64",
+      "os": "linux",
+      "tags": [
+        "v1.0.0",
+        "stable"
+      ]
+    },
+    {
+      "digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+      "imageSize": 4000,
+      "createdTime": "2026-05-01T00:00:00Z",
+      "lastUpdateTime": "2026-05-01T00:00:00Z",
+      "configMediaType": "application/vnd.docker.container.image.v1+json",
+      "changeableAttributes": {
+        "deleteEnabled": false,
+        "writeEnabled": true
+      },
+      "architecture": "amd64",
+      "os": "linux",
+      "tags": [
+        "v0.9.0"
+      ]
+    }
+  ],
+  "link": "</acr/v1/team/web/_manifests?last=x&n=5>; rel=\"next\""
+}

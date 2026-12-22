@@ -1,0 +1,11 @@
+{
+  "errors": [
+    {
+      "code": "MANIFEST_UNKNOWN",
+      "message": "manifest tagged by \"gone\" is not found",
+      "detail": {
+        "Tag": "gone"
+      }
+    }
+  ]
+}

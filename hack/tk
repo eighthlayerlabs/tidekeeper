@@ -12,4 +12,4 @@ done
 exec docker run --rm -i -v "$PWD":/src -w /src \
   -v tidekeeper-gomod:/go/pkg/mod -v tidekeeper-gocache:/root/.cache/go-build \
   -e TK_DEV=1 ${envs[@]+"${envs[@]}"} tidekeeper-dev:local \
-  bash -c 'go build -trimpath -o /tmp/tidekeeper ./cmd/tidekeeper && exec /tmp/tidekeeper "$@"' tidekeeper "$@"
+  bash -c 'go build -trimpath -o /tmp/tidekeeper ./allinone/cmd/tidekeeper && exec /tmp/tidekeeper "$@"' tidekeeper "$@"
