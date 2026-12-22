@@ -29,8 +29,14 @@ type Options struct {
 	PlainHTTP  bool
 	TLS        *tls.Config
 	Credential orasauth.Credential
-	UserAgent  string
-	Logger     *slog.Logger
+	// CredentialFunc, when set, replaces Credential: it is called whenever a
+	// token is needed, so credentials that expire (ACR refresh tokens) can be
+	// renewed during a run.
+	CredentialFunc orasauth.CredentialFunc
+	// ClientID identifies tidekeeper in OAuth2 token requests (default "tidekeeper").
+	ClientID  string
+	UserAgent string
+	Logger    *slog.Logger
 	// Transport overrides the base HTTP transport (tests). Retries wrap it.
 	Transport http.RoundTripper
 	// Concurrency bounds parallel requests within one repository (default 8).
@@ -72,11 +78,20 @@ func New(o Options) (*Adapter, error) {
 	if conc <= 0 {
 		conc = 8
 	}
+	credFunc := o.CredentialFunc
+	if credFunc == nil {
+		credFunc = orasauth.StaticCredential(o.Endpoint, o.Credential)
+	}
+	clientID := o.ClientID
+	if clientID == "" {
+		clientID = "tidekeeper"
+	}
 	client := &orasauth.Client{
 		Client:     &http.Client{Transport: retry.NewTransport(base)},
 		Header:     http.Header{"User-Agent": {ua}},
-		Credential: orasauth.StaticCredential(o.Endpoint, o.Credential),
+		Credential: credFunc,
 		Cache:      orasauth.NewCache(),
+		ClientID:   clientID,
 
 		BlockedRealmPrefixes: o.BlockedRealmPrefixes,
 	}
@@ -139,6 +154,21 @@ func newTransport(tc *tls.Config) *http.Transport {
 		IdleConnTimeout:       90 * time.Second,
 		MaxIdleConnsPerHost:   16,
 	}
+}
+
+// Do sends a request through the authenticated, retrying client. Provider
+// adapters use it for their REST APIs on the same host (e.g. ACR /acr/v1):
+// Bearer challenges on those endpoints are answered like registry ones.
+func (a *Adapter) Do(req *http.Request) (*http.Response, error) {
+	return a.client.Do(req)
+}
+
+// BaseURL returns the registry's scheme and host.
+func (a *Adapter) BaseURL() string {
+	if a.plainHTTP {
+		return "http://" + a.endpoint
+	}
+	return "https://" + a.endpoint
 }
 
 // repository returns an oras repository handle for name.

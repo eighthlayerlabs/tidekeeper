@@ -41,7 +41,7 @@ func byDigest(ms []core.Manifest) map[core.Digest]core.Manifest {
 	return out
 }
 
-func TestListManifestsImagesAndTags(t *testing.T) {
+func TestContractListManifestsImagesAndTags(t *testing.T) {
 	f := newFakeRegistry()
 	a1 := f.addImage("team/web", "2026-12-01T10:00:00Z", 100, "v1", "stable")
 	a2 := f.addImage("team/web", "", 50, "v2")
@@ -74,7 +74,7 @@ func TestListManifestsImagesAndTags(t *testing.T) {
 	}
 }
 
-func TestListManifestsIndexChildren(t *testing.T) {
+func TestContractListManifestsIndexChildren(t *testing.T) {
 	f := newFakeRegistry()
 	amd := f.addImage("app", "2026-11-01T00:00:00Z", 10)
 	arm := f.addImage("app", "2026-11-02T00:00:00Z", 20)
@@ -108,7 +108,7 @@ func TestListManifestsIndexChildren(t *testing.T) {
 	}
 }
 
-func TestPaginationAndCatalog(t *testing.T) {
+func TestContractPaginationAndCatalog(t *testing.T) {
 	f := newFakeRegistry()
 	f.pageSize = 2
 	for i, n := range []string{"a", "b", "c", "d", "e"} {
@@ -125,7 +125,7 @@ func TestPaginationAndCatalog(t *testing.T) {
 	}
 }
 
-func TestNoCatalog(t *testing.T) {
+func TestContractNoCatalog(t *testing.T) {
 	f := newFakeRegistry()
 	f.noCatalog = true
 	_, err := adapter(t, f.start(t), orasauth.EmptyCredential).ListRepositories(context.Background())
@@ -134,7 +134,7 @@ func TestNoCatalog(t *testing.T) {
 	}
 }
 
-func TestUnknownRepository(t *testing.T) {
+func TestContractUnknownRepository(t *testing.T) {
 	f := newFakeRegistry()
 	_, err := adapter(t, f.start(t), orasauth.EmptyCredential).ListManifests(context.Background(), "nope")
 	if !errors.Is(err, providers.ErrRepositoryNotFound) {
@@ -142,7 +142,7 @@ func TestUnknownRepository(t *testing.T) {
 	}
 }
 
-func TestAuthentication(t *testing.T) {
+func TestContractAuthentication(t *testing.T) {
 	good := orasauth.Credential{Username: "ci", Password: "pw"}
 	tests := []struct {
 		name  string
@@ -172,7 +172,7 @@ func TestAuthentication(t *testing.T) {
 	}
 }
 
-func TestRetriesOn429(t *testing.T) {
+func TestContractRetriesOn429(t *testing.T) {
 	f := newFakeRegistry()
 	f.addImage("app", "", 1, "v1")
 	f.throttle = 2
@@ -182,7 +182,7 @@ func TestRetriesOn429(t *testing.T) {
 	}
 }
 
-func TestDeleteAndUntagAreIdempotent(t *testing.T) {
+func TestContractDeleteAndUntagAreIdempotent(t *testing.T) {
 	f := newFakeRegistry()
 	d := f.addImage("app", "", 1, "v1", "v2")
 	a := adapter(t, f.start(t), orasauth.EmptyCredential)
@@ -208,7 +208,7 @@ func TestDeleteAndUntagAreIdempotent(t *testing.T) {
 	}
 }
 
-func TestMutationErrors(t *testing.T) {
+func TestContractMutationErrors(t *testing.T) {
 	f := newFakeRegistry()
 	d := f.addImage("app", "", 1, "v1")
 	f.deletes = false
@@ -227,5 +227,19 @@ func TestMutationErrors(t *testing.T) {
 		if _, err := a.Untag(ctx, "app", bad); err == nil {
 			t.Fatalf("tag %q must be rejected", bad)
 		}
+	}
+}
+
+func TestContractCosignSignatureTagsAreNotImages(t *testing.T) {
+	f := newFakeRegistry()
+	img := f.addImage("app", "", 1, "v1")
+	sig := f.addImage("app", "", 2, strings.Replace(img, "sha256:", "sha256-", 1)+".sig")
+	ms, err := adapter(t, f.start(t), orasauth.EmptyCredential).ListManifests(context.Background(), "app")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := byDigest(ms)
+	if got[core.Digest(sig)].ArtifactType != providers.SignatureTagArtifactType || !got[core.Digest(img)].IsImage() {
+		t.Fatalf("%+v", ms)
 	}
 }

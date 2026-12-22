@@ -64,7 +64,7 @@ func (a *Adapter) Untag(ctx context.Context, repo, tag string) (providers.Outcom
 	}
 	resp, err := a.client.Do(req)
 	if err != nil {
-		return "", fmt.Errorf("untag %s:%s: %w", repo, tag, err)
+		return "", fmt.Errorf("untag %s:%s: %w", repo, tag, classify(err))
 	}
 	defer func() { _ = resp.Body.Close() }()
 	switch resp.StatusCode {
@@ -86,6 +86,20 @@ func (a *Adapter) manifestURL(ref registry.Reference) string {
 	u := url.URL{Scheme: scheme, Host: ref.Host(), Path: "/v2/" + ref.Repository + "/manifests/" + ref.Reference}
 	return u.String()
 }
+
+// ValidTag reports whether tag follows the distribution-spec tag grammar.
+func ValidTag(tag string) bool { return tagRe.MatchString(tag) }
+
+// ErrorResponse reads a non-success response into an error carrying the
+// status and the registry's error codes (bounded read).
+func ErrorResponse(resp *http.Response) error { return errorResponse(resp) }
+
+// IsNotFound reports a 404 for the object itself: deleting it again is a
+// no-op. A missing repository (NAME_UNKNOWN) is not.
+func IsNotFound(err error) bool { return isManifestUnknown(err) }
+
+// Classify wraps registry errors with the provider-independent sentinels.
+func Classify(err error) error { return classify(err) }
 
 // maxErrorBody bounds error responses read from the registry.
 const maxErrorBody = 64 << 10

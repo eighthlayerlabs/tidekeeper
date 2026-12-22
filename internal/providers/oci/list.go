@@ -12,6 +12,7 @@ import (
 	"oras.land/oras-go/v2/registry/remote"
 
 	"github.com/eighthlayerlabs/tidekeeper/internal/core"
+	"github.com/eighthlayerlabs/tidekeeper/internal/providers"
 	"github.com/eighthlayerlabs/tidekeeper/internal/x/par"
 )
 
@@ -74,7 +75,9 @@ func (a *Adapter) ListManifests(ctx context.Context, repo string) ([]core.Manife
 		return nil, classify(err)
 	}
 	finishIndexes(g.byDigest)
-	return assemble(g.byDigest, g.tags), nil
+	ms := assemble(g.byDigest, g.tags)
+	providers.MarkSignatureTags(ms)
+	return ms, nil
 }
 
 // listTags returns every tag except the referrers tag schema.

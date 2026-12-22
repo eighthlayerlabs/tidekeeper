@@ -14,9 +14,16 @@ import (
 	"github.com/eighthlayerlabs/tidekeeper/internal/config"
 )
 
-// credential turns an authRef into registry credentials and, for client-cert,
-// a TLS client certificate. Secret values never leave this function except
-// inside the returned structures.
+// Credential turns an OCI-style authRef (anonymous, basic, static-token,
+// docker-config, client-cert) into registry credentials and, for
+// client-cert, a TLS client certificate. Other providers reuse it for their
+// registry-native credentials.
+func Credential(a config.AuthRef, endpoint string, s auth.Resolver) (orasauth.Credential, *tls.Certificate, error) {
+	return credential(a, endpoint, s)
+}
+
+// credential implements Credential. Secret values never leave this function
+// except inside the returned structures.
 func credential(a config.AuthRef, endpoint string, s auth.Resolver) (orasauth.Credential, *tls.Certificate, error) {
 	switch a.AuthType {
 	case "anonymous":
