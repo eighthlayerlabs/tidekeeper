@@ -50,6 +50,16 @@ contract tests and the `acr` image scan to `ci`.
   a pull request with `gh pr create`, wait for the required checks and merge it (squash or
   rebase, keeping the DCO sign-off).
 
+## Release gate (owner decision, 2026-12-22)
+
+Work continues without any cloud account. Cloud adapters are labelled **experimental** in the
+README until validated against the real service. Before the first stable release (v1.0), at
+least ACR must be validated in a sandbox subscription (Azure free account: $200 credit for 30
+days and one Standard registry free for 12 months, checked 2026-12-22), in two phases, each
+with the owner's explicit permission: read-only (record and sanitize fixtures, answer
+`docs/providers/acr.md` §10-11), then deletions limited to the sandbox. Credentials stay in a
+local file outside the repository (e.g. `~/.config/tidekeeper/sandbox.env`, mode 600).
+
 ## Owner decisions not yet in ADRs
 
 - F2: delete rules by tags only delete a digest when every tag matches; partial matches become
@@ -68,8 +78,6 @@ contract tests and the `acr` image scan to `ci`.
 
 - Accounts to open (owner said "wait"): GitHub Sponsors, Buy Me a Coffee, Artifact Hub (F12),
   optional domain, optional Codecov. Details in `docs/grilling-log.md`, "Owner action items".
-- Optional: a sandbox ACR (and permission to run read-only, then delete tests against it) to
-  replace the synthetic fixtures with sanitized recordings.
 - Repository settings configured on 2026-12-22: secret scanning with push protection, private
   vulnerability reporting, Dependabot alerts and security updates, and protection of `main`
   (pull request required, 0 approvals since there is one maintainer, required checks `lint,
