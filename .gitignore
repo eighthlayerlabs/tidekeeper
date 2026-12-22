@@ -26,3 +26,6 @@ kubeconfig*
 # ...but not source files named after the format (internal/kube/kubeconfig.go).
 !kubeconfig*.go
 tmp/
+
+# Python caches (docs/illustrations)
+__pycache__/

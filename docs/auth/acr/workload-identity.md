@@ -5,6 +5,8 @@
 - Written with the adapter (F5, 2026-12-22); reviewed in F12. The `init` wizard and the setup
   skill render this same content.
 
+![The pod reads its cluster, trades a federated token at Entra ID and exchanges it for ACR tokens](../../assets/illustrations/aks.svg)
+
 ## Requirements
 
 - tidekeeper runs in AKS with the OIDC issuer and Workload ID enabled
