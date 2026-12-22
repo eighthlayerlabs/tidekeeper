@@ -10,6 +10,8 @@ Four commands, in the order you will use them. None of them deletes anything; de
 | `preflight` | registries, clusters | Can tidekeeper reach and read everything it needs? |
 | `plan` | registries, clusters | What would be deleted, kept or protected, and why? |
 
+![Two configuration files pass the validation gates; one stops at the schema with exit 20](../assets/illustrations/validate.gif)
+
 ## validate: read the chart before sailing
 
 `validate` runs phases 1-5 offline: input, schema, semantics, credentials and run coherence.

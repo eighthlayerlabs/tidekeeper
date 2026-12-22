@@ -4,8 +4,6 @@
 source "$(dirname "$0")/lib.sh"
 require_dev
 
-# VHS v2.0.1 (MIT), pinned by digest. Never linked into tidekeeper.
-VHS_IMAGE="ghcr.io/charmbracelet/vhs@sha256:fa3ee7d3a83ff04336b62cb9071ba81ad6a8ef3f55942d15b3d3cc40252b961c"
 ep=localhost:5000
 out=tmp/demos
 
