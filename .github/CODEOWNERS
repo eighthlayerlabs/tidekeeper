@@ -1,2 +1,3 @@
-# Maintainers team of the eighthlayerlabs organization (to be created with the org).
-* @eighthlayerlabs/maintainers
+# Code owners. A single maintainer for now; switch to an @eighthlayerlabs team
+# when there are more (creating teams needs the admin:org scope).
+* @gustavoborragan
