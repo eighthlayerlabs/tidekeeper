@@ -19,6 +19,8 @@ type File struct {
 	ClustersFrom            string           `json:"clustersFrom,omitempty"`
 	ExternalUsageSources    []ExternalSource `json:"externalUsageSources,omitempty"`
 	MaxConcurrentRegistries *int             `json:"maxConcurrentRegistries,omitempty"`
+	// PlanMaxAge rejects older reviewed plans in apply --plan-file (default 24h, ADR 0010).
+	PlanMaxAge string `json:"planMaxAge,omitempty"`
 	// StrictSecretFilePermissions turns the phase-4 warning about group- or
 	// world-readable secret files into an error (ADR 0030).
 	StrictSecretFilePermissions bool       `json:"strictSecretFilePermissions,omitempty"`

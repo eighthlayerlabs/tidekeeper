@@ -45,3 +45,22 @@ subjects:
   - kind: ServiceAccount
     name: collector
     namespace: tidekeeper-test
+---
+# The only write permission (ADR 0015): Leases in the release namespace.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: tidekeeper-lock
+  namespace: tidekeeper-test
+rules:
+  - apiGroups: [coordination.k8s.io]
+    resources: [leases]
+    verbs: [get, create, update]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: tidekeeper-lock
+  namespace: tidekeeper-test
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: tidekeeper-lock}
+subjects: [{kind: ServiceAccount, name: collector, namespace: tidekeeper-test}]

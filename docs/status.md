@@ -24,7 +24,8 @@ Start a new session in the repository root with:
 | F7a Kubernetes usage collector, tag resolution, plan integration (kind) | done (ADR 0037) |
 | F7b `collect` subcommand, OCI/HTTPS snapshot sources, freshness (push topology) | done (ADR 0038) |
 | F7c last valid snapshot reuse, `extraWorkloadKinds`, opt-in `helmReleases` | done (ADR 0039) |
-| F8 `apply`: revalidation, deletion, `--plan-file`, two keys | **next** |
+| F8a `apply`: two keys, `--plan-file`, phase 7, revalidation, locks (flock, Lease), signals | done (ADR 0040) |
+| F8b `run --schedule` (internal scheduler) | **next** |
 | F9-F12 | pending (spec phases; `docs/design.md` §11) |
 
 Repository: <https://github.com/eighthlayerlabs/tidekeeper>, **public since 2026-12-22**

@@ -61,6 +61,17 @@ func Run(b Binary, args []string, stdout, stderr io.Writer) int {
 	return RunWith(b, args, Runtime{Stdout: stdout, Stderr: stderr, LookupEnv: os.LookupEnv, Clock: clock.Real{}, Context: ctx})
 }
 
+// commands maps subcommands to their implementation.
+var commands = map[string]func(Binary, []string, Runtime) int{
+	"validate":  runValidate,
+	"explain":   runExplain,
+	"plan":      runPlan,
+	"inventory": runInventory,
+	"preflight": runPreflight,
+	"collect":   runCollect,
+	"apply":     runApply,
+}
+
 // RunWith executes the command line with an explicit runtime.
 func RunWith(b Binary, args []string, rt Runtime) int {
 	if len(args) == 0 {
@@ -73,23 +84,13 @@ func RunWith(b Binary, args []string, rt Runtime) int {
 	case "help", "--help", "-h":
 		printUsage(b, rt.Stdout)
 		return ExitOK
-	case "validate":
-		return runValidate(b, args[1:], rt)
-	case "explain":
-		return runExplain(b, args[1:], rt)
-	case "plan":
-		return runPlan(b, args[1:], rt)
-	case "inventory":
-		return runInventory(b, args[1:], rt)
-	case "preflight":
-		return runPreflight(b, args[1:], rt)
-	case "collect":
-		return runCollect(b, args[1:], rt)
-	default:
-		writeLine(rt.Stderr, fmt.Sprintf("%s: unknown or not yet implemented subcommand %q", b.Name, args[0]))
-		printUsage(b, rt.Stderr)
-		return ExitUsage
 	}
+	if cmd, ok := commands[args[0]]; ok {
+		return cmd(b, args[1:], rt)
+	}
+	writeLine(rt.Stderr, fmt.Sprintf("%s: unknown or not yet implemented subcommand %q", b.Name, args[0]))
+	printUsage(b, rt.Stderr)
+	return ExitUsage
 }
 
 // printVersion writes build metadata as JSON, the default output format (ADR 0022).
@@ -110,6 +111,7 @@ func printUsage(b Binary, w io.Writer) {
 		"  inventory list the registries and write the inventory (JSON)\n"+
 		"  collect   read one cluster's usage; write or publish the snapshot\n"+
 		"  plan      compute a plan (never deletes)\n"+
+		"  apply     delete what a fresh plan (and --plan-file, if given) decides; needs both keys\n"+
 		"  version   print build information\n", b.Name, strings.Join(b.Providers, ", ")))
 	writeLine(w, "tidekeeper is provided \"AS IS\", without warranties (Apache-2.0 sections 7 and 8).")
 }

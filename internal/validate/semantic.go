@@ -6,9 +6,11 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/eighthlayerlabs/tidekeeper/internal/config"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers/spec"
+	"github.com/eighthlayerlabs/tidekeeper/internal/x/units"
 )
 
 // phaseSemantics runs the offline semantic checks (spec 5.9 phase 3).
@@ -19,6 +21,7 @@ func phaseSemantics(st *state, c *collector) {
 	}
 	checkRegistryIdentity(st.file, p, c)
 	checkSelectedRegistry(st, c)
+	checkPlanMaxAge(st.file, c)
 	clusters := checkClusters(st, c)
 	externals := checkExternalSources(st.file, c)
 	for i := range st.file.Registries {
@@ -32,6 +35,21 @@ func phaseSemantics(st *state, c *collector) {
 		checkUsageSources(st.file, r, base, clusters, externals, c)
 	}
 	c.checks = dedupeChecks(c.checks)
+}
+
+// checkPlanMaxAge: a valid, positive duration of at most 7 days (a week-old
+// reviewed plan is already a different registry).
+func checkPlanMaxAge(f *config.File, c *collector) {
+	if f.PlanMaxAge == "" {
+		return
+	}
+	d, err := units.ParseDuration(f.PlanMaxAge)
+	switch {
+	case err != nil:
+		c.fail("plan-max-age", "planMaxAge", err.Error())
+	case d <= 0 || d > 7*24*time.Hour:
+		c.fail("plan-max-age", "planMaxAge", "planMaxAge must be greater than 0 and at most 7d")
+	}
 }
 
 // checkProvider: the file's provider must be handled by this binary.

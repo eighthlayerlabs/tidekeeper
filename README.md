@@ -19,8 +19,8 @@
 </p>
 
 > **Status: early development.** The design is complete (see [`docs/design.md`](docs/design.md));
-> the implementation is being built phase by phase. Nothing is released yet and no command
-> deletes anything.
+> the implementation is being built phase by phase. Nothing is released yet. Only `apply`
+> deletes, and only with both keys ([`docs/guides/apply.md`](docs/guides/apply.md)).
 
 ## What it does
 
@@ -90,6 +90,7 @@ Every authentication method: [`docs/auth/`](docs/auth/README.md). Provider detai
 ## Documentation
 
 - [Design](docs/design.md) and [architecture decisions](docs/adr/README.md)
+- Guides: [applying a plan](docs/guides/apply.md), [cluster access and topology](docs/guides/cluster-access.md)
 - [Dependencies](docs/dependencies.md) and the generated [dependency report](docs/deps-report.md)
 - [Contributing](CONTRIBUTING.md), [security policy](SECURITY.md),
   [code of conduct](CODE_OF_CONDUCT.md)
