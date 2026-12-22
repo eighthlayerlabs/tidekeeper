@@ -243,3 +243,22 @@ func closedPort(t *testing.T) string {
 	_ = l.Close()
 	return addr
 }
+
+// TestClockMessageIsStable: the clock blocker ends up in the plan, so it must
+// not carry the measured skew (it changes every second and the plan hash
+// would differ between two plans of the same state).
+func TestClockMessageIsStable(t *testing.T) {
+	now := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	msg := func(server time.Time) string {
+		c := &checks{name: "r"}
+		checkClock(now, server, c)
+		return c.list[0].Message
+	}
+	ahead := msg(now.Add(-500 * time.Hour))
+	if ahead != msg(now.Add(-500*time.Hour-time.Second)) || !strings.Contains(ahead, "ahead of") {
+		t.Fatalf("unstable or wrong message: %q", ahead)
+	}
+	if behind := msg(now.Add(time.Hour)); !strings.Contains(behind, "behind") {
+		t.Fatalf("%q", behind)
+	}
+}
