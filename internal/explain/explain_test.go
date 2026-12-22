@@ -92,3 +92,19 @@ func TestNarrate(t *testing.T) {
 		})
 	}
 }
+
+// TestEnvironmentIsTheLastLayer: explain shows the TIDEKEEPER_* overrides
+// that plan and apply use (found by the docs recordings: they were ignored).
+// The environment only tightens safeguards, never loosens them.
+func TestEnvironmentIsTheLastLayer(t *testing.T) {
+	minKeep := func(n int) config.Value {
+		ex := Build("c.yaml", parse(t), Options{Registry: "main", Repository: "apps/web", Env: config.Settings{Safeguards: &config.SafeguardsSpec{MinKeep: &n}}})
+		return ex.Registries[0].Scopes[0].Effective["safeguards.minKeep"]
+	}
+	if got := minKeep(12); got.Value != float64(12) || got.Origin != config.OriginEnv {
+		t.Fatalf("stricter env value must apply: %+v", got)
+	}
+	if got := minKeep(5); got.Value != float64(9) || got.Origin != "repository:apps/*" {
+		t.Fatalf("looser env value must be ignored: %+v", got)
+	}
+}

@@ -53,6 +53,9 @@ type Decision struct {
 type Options struct {
 	Registry   string // only this registry
 	Repository string // resolve this repository instead of every override pattern
+	// Env holds the TIDEKEEPER_* overrides, the last layer of the hierarchy,
+	// so the explanation matches what plan and apply use.
+	Env config.Settings
 }
 
 // Build explains the configuration of every selected registry.
@@ -71,17 +74,17 @@ func Build(path string, f *config.File, o Options) Explanation {
 // scopes resolves the registry scope plus each override, or one repository.
 func scopes(f *config.File, r *config.Registry, idx int, o Options) []Scope {
 	if o.Repository != "" {
-		return []Scope{scope(f, r, idx, "repository "+o.Repository, o.Repository)}
+		return []Scope{scope(f, r, idx, o.Env, "repository "+o.Repository, o.Repository)}
 	}
-	out := []Scope{scope(f, r, idx, "registry", "")}
+	out := []Scope{scope(f, r, idx, o.Env, "registry", "")}
 	for _, ov := range r.Repositories {
-		out = append(out, scope(f, r, idx, "repository:"+ov.Match, ov.Match))
+		out = append(out, scope(f, r, idx, o.Env, "repository:"+ov.Match, ov.Match))
 	}
 	return out
 }
 
-func scope(f *config.File, r *config.Registry, idx int, label, repo string) Scope {
-	eff, err := config.Resolve(f, r, repo, config.Settings{})
+func scope(f *config.File, r *config.Registry, idx int, env config.Settings, label, repo string) Scope {
+	eff, err := config.Resolve(f, r, repo, env)
 	if err != nil {
 		return Scope{Scope: label, Error: err.Error()}
 	}
