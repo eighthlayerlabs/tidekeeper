@@ -47,6 +47,7 @@ func TestValidFixturesPass(t *testing.T) {
 type expectation struct {
 	exit          int
 	path, message string
+	providers     []string // "# providers: acr" validates as that binary (default oci)
 }
 
 func readExpectation(t *testing.T, file string) expectation {
@@ -70,6 +71,8 @@ func readExpectation(t *testing.T, file string) expectation {
 			e.path = strings.TrimPrefix(v, "-") // "-" means no path
 		case "expect-message":
 			e.message = v
+		case "providers":
+			e.providers = strings.Split(v, ",")
 		}
 	}
 	if e.exit == 0 || e.message == "" {
@@ -86,7 +89,7 @@ func TestInvalidFixturesFailWithCodeAndMessage(t *testing.T) {
 	for _, f := range files {
 		t.Run(filepath.Base(f), func(t *testing.T) {
 			want := readExpectation(t, f)
-			res := run(t, f, Options{})
+			res := run(t, f, Options{Providers: want.providers})
 			if res.Report.ExitCode != want.exit {
 				t.Fatalf("exit %d, want %d: %+v", res.Report.ExitCode, want.exit, failures(res.Report))
 			}

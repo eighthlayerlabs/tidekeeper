@@ -1,0 +1,11 @@
+# providers: acr
+# expect-exit: 40
+# expect-path: registries[0].authRef.params.username
+# expect-message: requires a username
+version: 1
+provider: acr
+registries:
+  - name: main
+    endpoint: myregistry.azurecr.io
+    authRef: {authType: static-token, secretRefs: {token: {env: TK_TEST_TOKEN}}}
+    usageSources: [{snapshot: {file: usage.json}}]

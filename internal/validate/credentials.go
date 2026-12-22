@@ -29,6 +29,23 @@ var authRequirements = map[string]authRequirement{
 	// workload-identity, managed-identity and oidc get their credentials from the platform.
 }
 
+// providerAuthRequirements override authRequirements for one provider
+// ("provider/authType"): the same authType name can need different inputs.
+var providerAuthRequirements = map[string]authRequirement{
+	// ACR scope-map token: token name (user name) plus token password.
+	"acr/static-token": {secrets: []string{"token"}, eitherUsername: true},
+	// ACR client-cert is a service principal certificate, not mTLS.
+	"acr/client-cert": {params: []string{"clientId", "tenantId"}, secrets: []string{"cert", "key"}},
+}
+
+// requirementsFor returns the inputs authType needs for provider.
+func requirementsFor(provider, authType string) authRequirement {
+	if r, ok := providerAuthRequirements[provider+"/"+authType]; ok {
+		return r
+	}
+	return authRequirements[authType]
+}
+
 // clusterAuthTypes are the authentication types of remote clusters (ADR 0005).
 var clusterAuthTypes = map[string]authRequirement{
 	"token":             {secrets: []string{"token"}},
@@ -51,7 +68,7 @@ func phaseCredentials(st *state, c *collector) {
 		}
 		at := fmt.Sprintf("registries[%d].authRef", i)
 		if checkAuthType(r.AuthRef, p, at, c) {
-			checkAuthRefs(st, r.AuthRef, authRequirements[r.AuthRef.AuthType], at, c)
+			checkAuthRefs(st, r.AuthRef, requirementsFor(p.Name, r.AuthRef.AuthType), at, c)
 		}
 		checkTransportFiles(st, &st.file.Registries[i], fmt.Sprintf("registries[%d]", i), c)
 	}

@@ -8,7 +8,7 @@ import (
 )
 
 // exampleEnv mirrors what `make validate-config` exports.
-var exampleEnv = map[string]string{"REGISTRY_PASSWORD": "dummy-password", "REGISTRY_TOKEN": "dummy-token"}
+var exampleEnv = map[string]string{"REGISTRY_PASSWORD": "dummy-password", "REGISTRY_TOKEN": "dummy-token", "AZURE_CLIENT_SECRET": "dummy-secret"}
 
 func runExample(t *testing.T, f string) Result {
 	t.Helper()

@@ -1,0 +1,14 @@
+# providers: acr
+# expect-exit: 40
+# expect-path: registries[0].authRef.params.tenantId
+# expect-message: requires params.tenantId
+version: 1
+provider: acr
+registries:
+  - name: main
+    endpoint: myregistry.azurecr.io
+    authRef:
+      authType: client-cert
+      params: {clientId: 00000000-0000-0000-0000-000000000001}
+      secretRefs: {cert: {env: TK_TEST_TOKEN}, key: {env: TK_TEST_TOKEN}}
+    usageSources: [{snapshot: {file: usage.json}}]
