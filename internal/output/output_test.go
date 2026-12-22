@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/eighthlayerlabs/tidekeeper/internal/apply"
 	"github.com/eighthlayerlabs/tidekeeper/internal/core"
 	"github.com/eighthlayerlabs/tidekeeper/internal/decision"
 	"github.com/eighthlayerlabs/tidekeeper/internal/plan"
@@ -64,5 +65,35 @@ func TestRenderFormats(t *testing.T) {
 	}
 	if err := Render(&md, p, Options{Format: "xml"}); err == nil {
 		t.Fatal("unknown format must fail")
+	}
+}
+
+func TestTableAbbreviatesDigestsInReasons(t *testing.T) {
+	full := "sha256:" + strings.Repeat("ab", 32)
+	got := reasonText(decision.Item{Reason: core.Reason{Kind: "protection", Ref: "index", Message: "child of kept index " + full}})
+	if strings.Contains(got, full) || !strings.Contains(got, "child of kept index sha256:abababababab") {
+		t.Fatal(got)
+	}
+}
+
+func TestApplySummary(t *testing.T) {
+	r := apply.Report{PlanHash: "sha256:p", Registries: []apply.RegistryReport{
+		{Name: "idle", Status: apply.StatusNotAuthorized, Counts: map[apply.Outcome]int{}, Message: "deployment: --apply not set"},
+		{Name: "main", Status: apply.StatusApplied, Counts: map[apply.Outcome]int{apply.OutcomeChanged: 1}, Results: []apply.Result{
+			{Action: apply.Action{Repository: "app", Digest: core.Digest("sha256:" + strings.Repeat("c", 64)), Kind: apply.KindDelete, Tags: []string{"v1"}}, Outcome: apply.OutcomeChanged, Message: "now in use"},
+		}},
+	}}
+	var b bytes.Buffer
+	if err := RenderApply(&b, r, Options{Format: FormatTable}); err != nil {
+		t.Fatal(err)
+	}
+	out := b.String()
+	for _, want := range []string{"idle: not-authorized\n", "main: applied (skipped-changed=1)", "app          v1                   sha256:cccccccccccc", "now in use"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, strings.Repeat("c", 20)) {
+		t.Errorf("digests must be abbreviated:\n%s", out)
 	}
 }

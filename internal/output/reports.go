@@ -24,7 +24,7 @@ func validationTable(w io.Writer, r validate.Report, verbose bool) error {
 	var b strings.Builder
 	fmt.Fprintf(&b, "validate %s: %s (exit %d)\n", r.Config, r.Status, r.ExitCode)
 	for _, p := range r.Phases {
-		fmt.Fprintf(&b, "\nphase %d %s\t%s\n", p.Number, p.Name, p.Status)
+		fmt.Fprintf(&b, "\nphase %d %s  %s\n", p.Number, p.Name, p.Status)
 		for _, c := range p.Checks {
 			if verbose || c.Status != validate.StatusOK {
 				fmt.Fprintf(&b, "  %s\t%s\t%s\n", c.Status, orRoot(c.Path), c.Message)
