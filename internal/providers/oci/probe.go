@@ -15,6 +15,7 @@ import (
 	orasauth "oras.land/oras-go/v2/registry/remote/auth"
 	"oras.land/oras-go/v2/registry/remote/errcode"
 
+	"github.com/eighthlayerlabs/tidekeeper/internal/core"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers"
 )
 
@@ -172,4 +173,22 @@ func (c *recordingCache) bearer() string {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.last
+}
+
+var _ providers.TagResolver = (*Adapter)(nil)
+
+// ResolveTag returns the digest repo:tag points to (HEAD of the manifest).
+func (a *Adapter) ResolveTag(ctx context.Context, repo, tag string) (core.Digest, error) {
+	if !tagRe.MatchString(tag) {
+		return "", fmt.Errorf("resolve %s:%s: invalid tag", repo, tag)
+	}
+	r, err := a.repository(repo)
+	if err != nil {
+		return "", err
+	}
+	desc, err := r.Resolve(ctx, tag)
+	if err != nil {
+		return "", fmt.Errorf("resolve %s:%s: %w", repo, tag, classify(err))
+	}
+	return core.Digest(desc.Digest.String()), nil
 }

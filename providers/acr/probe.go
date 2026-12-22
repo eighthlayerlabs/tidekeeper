@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/eighthlayerlabs/tidekeeper/internal/core"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers"
 )
 
@@ -29,4 +30,11 @@ func (a *Adapter) RepositoryExists(ctx context.Context, repo string) (bool, erro
 // DeletePermission implements providers.Prober.
 func (a *Adapter) DeletePermission(ctx context.Context, repo string) (providers.Permission, string, error) {
 	return a.reg.DeletePermission(ctx, repo)
+}
+
+var _ providers.TagResolver = (*Adapter)(nil)
+
+// ResolveTag implements providers.TagResolver through the Distribution API.
+func (a *Adapter) ResolveTag(ctx context.Context, repo, tag string) (core.Digest, error) {
+	return a.reg.ResolveTag(ctx, repo, tag)
 }

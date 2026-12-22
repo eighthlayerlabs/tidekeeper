@@ -21,7 +21,9 @@ Start a new session in the repository root with:
 | F5 ACR adapter, multi-registry, auth types; nested modules | done (ADR 0035), against spec-shaped fixtures only |
 | F6a registry preflight (phase 6), `preflight` command, `plan` integration | done (ADR 0036) |
 | F6b cluster and usage source checks in phase 6 (minimal Kubernetes client, kind) | done (ADR 0036) |
-| F7 usage collector, external sources, cross decision with fail-closed | **next** |
+| F7a Kubernetes usage collector, tag resolution, plan integration (kind) | done (ADR 0037) |
+| F7b `collect` subcommand, https/oci snapshot sources, last valid snapshot reuse | **next** |
+| F7c `extraWorkloadKinds`, opt-in `helmReleases` | pending |
 | F7-F12 | pending (spec phases; `docs/design.md` §11) |
 
 Repository: <https://github.com/eighthlayerlabs/tidekeeper>, **public since 2026-12-22**
