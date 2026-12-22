@@ -112,3 +112,19 @@ func TestAccessActions(t *testing.T) {
 		t.Fatalf("field names are matched case-insensitively: %v", acts)
 	}
 }
+
+func TestContractResolveTag(t *testing.T) {
+	f := newFakeRegistry()
+	d := f.addImage("app", "", 1, "v1")
+	a := adapter(t, f.start(t), orasauth.EmptyCredential)
+	ctx := context.Background()
+	if got, err := a.ResolveTag(ctx, "app", "v1"); err != nil || string(got) != d {
+		t.Fatalf("%s %v", got, err)
+	}
+	if _, err := a.ResolveTag(ctx, "app", "missing"); err == nil {
+		t.Fatal("missing tag must fail")
+	}
+	if _, err := a.ResolveTag(ctx, "app", "../x"); err == nil {
+		t.Fatal("invalid tag must fail")
+	}
+}

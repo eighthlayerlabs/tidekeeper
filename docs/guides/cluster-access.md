@@ -99,7 +99,15 @@ and external usage sources must be readable and fresher than their `maxAge`.
 tidekeeper-oci preflight --config config.yaml --output-format table
 ```
 
-## 6. Risks
+## 6. What counts as usage
+
+The collector (ADR 0037) reads every pod (any phase, including init and ephemeral containers)
+and the pod templates of Deployments (even scaled to zero), ReplicaSets (old revisions are
+rollback targets), StatefulSets, DaemonSets, Jobs and CronJobs (even suspended). Images are
+matched by registry, repository and digest; a tag is resolved to its current digest, and a tag
+that cannot be resolved blocks its whole repository. Node image caches are not usage.
+
+## 7. Risks
 
 - **Credential scope:** a token for one cluster grants what its RoleBindings grant. Bind only
   the ClusterRole above; the preflight warning catches identities that can read Secrets.

@@ -4,6 +4,8 @@ import (
 	"context"
 	"crypto/tls"
 	"time"
+
+	"github.com/eighthlayerlabs/tidekeeper/internal/core"
 )
 
 // Endpoint is where a registry is reached, for network checks.
@@ -37,4 +39,11 @@ type Prober interface {
 	// DeletePermission checks, without side effects, whether the
 	// credentials may delete in repo; detail explains how it was decided.
 	DeletePermission(ctx context.Context, repo string) (p Permission, detail string, err error)
+}
+
+// TagResolver resolves a tag to the manifest digest it points to now
+// (HEAD, read-only). The usage collector uses it for references by tag
+// (ADR 0024).
+type TagResolver interface {
+	ResolveTag(ctx context.Context, repo, tag string) (core.Digest, error)
 }

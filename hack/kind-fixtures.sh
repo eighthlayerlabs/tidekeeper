@@ -14,6 +14,11 @@ export KUBECONFIG="$OUT/admin.kubeconfig"
 ctx="$(kubectl config current-context)"
 [[ "$ctx" == kind-* ]] || die "context '${ctx}' is not a kind context; refusing"
 kubectl apply -f test/usage/testdata/collector-rbac.yaml > /dev/null
+# Pod and Job templates are immutable: recreate them so manifest changes apply.
+if kubectl get namespace tidekeeper-usage > /dev/null 2>&1; then
+  kubectl -n tidekeeper-usage delete jobs,pods --all --wait=true > /dev/null
+fi
+kubectl apply -f test/usage/testdata/workloads.yaml > /dev/null
 for sa in collector no-permissions; do
   kubectl -n tidekeeper-test create token "$sa" --duration 1h > "$OUT/$sa.token"
   chmod 600 "$OUT/$sa.token"

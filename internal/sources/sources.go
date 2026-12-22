@@ -24,6 +24,9 @@ type Loader struct {
 	BaseDir string           // directory of the configuration file
 	Now     time.Time        // reference time for freshness
 	Extra   []usage.Snapshot // snapshots given on the command line, applied to every registry
+	// Collect returns one cluster's usage (the caller memoises it per run);
+	// nil leaves kubernetes sources unknown (fail-closed).
+	Collect func(cluster string) (usage.Snapshot, error)
 }
 
 // Result is the usage of one registry plus human-readable notes about sources
@@ -38,6 +41,14 @@ func (l Loader) ForRegistry(r *config.Registry) Result {
 	snaps := append([]usage.Snapshot(nil), l.Extra...)
 	var notes []string
 	for i, src := range r.UsageSources {
+		if src.Kubernetes != nil && l.Collect != nil {
+			ks, kn := l.loadClusters(src.Kubernetes.Clusters)
+			snaps = append(snaps, ks...)
+			for _, n := range kn {
+				notes = append(notes, fmt.Sprintf("usageSources[%d]: %s", i, n))
+			}
+			continue
+		}
 		s, note := l.load(src)
 		if note != "" {
 			notes = append(notes, fmt.Sprintf("usageSources[%d]: %s", i, note))
@@ -45,6 +56,22 @@ func (l Loader) ForRegistry(r *config.Registry) Result {
 		snaps = append(snaps, s)
 	}
 	return Result{Index: usage.NewIndex(snaps...), Notes: notes}
+}
+
+// loadClusters collects each cluster; a failed collection is an incomplete
+// snapshot, so every registry it feeds fails closed (unknown-usage).
+func (l Loader) loadClusters(clusters []string) ([]usage.Snapshot, []string) {
+	var snaps []usage.Snapshot
+	var notes []string
+	for _, name := range clusters {
+		s, err := l.Collect(name)
+		if err != nil {
+			s.Source, s.Complete = name, false
+			notes = append(notes, fmt.Sprintf("cluster %s: %v; usage unknown", name, err))
+		}
+		snaps = append(snaps, s)
+	}
+	return snaps, notes
 }
 
 // Check loads one snapshot or external source and returns why it cannot be
@@ -63,7 +90,7 @@ func (l Loader) load(src config.UsageSourceRef) (usage.Snapshot, string) {
 	case src.Snapshot != nil:
 		return incomplete("snapshot", "https and oci snapshot sources are not available yet (planned for F7); usage unknown")
 	case src.Kubernetes != nil:
-		return incomplete("kubernetes", "the Kubernetes collector is not available yet (planned for F7); usage unknown")
+		return incomplete("kubernetes", "no Kubernetes collector in this run; usage unknown")
 	default:
 		return l.loadExternal(src.External)
 	}
