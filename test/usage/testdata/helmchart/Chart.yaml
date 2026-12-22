@@ -1,0 +1,4 @@
+apiVersion: v2
+name: tidekeeper-test
+description: Test chart for the Helm release history source (never runs an image).
+version: 0.1.0

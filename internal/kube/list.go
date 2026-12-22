@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 )
 
 const (
@@ -64,13 +65,19 @@ func (c *Client) listOnce(ctx context.Context, path string, item func(json.RawMe
 	}
 }
 
+// getPage requests one page; path may carry its own query (labelSelector).
 func (c *Client) getPage(ctx context.Context, path, cont string, out any) error {
-	q := url.Values{"limit": {strconv.Itoa(pageSize)}}
+	p, rawQuery, _ := strings.Cut(path, "?")
+	q, err := url.ParseQuery(rawQuery)
+	if err != nil {
+		return fmt.Errorf("GET %s: %w", path, err)
+	}
+	q.Set("limit", strconv.Itoa(pageSize))
 	if cont != "" {
 		q.Set("continue", cont)
 	}
 	u := *c.cfg.Server
-	u.Path, u.RawQuery = path, q.Encode()
+	u.Path, u.RawQuery = p, q.Encode()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
 	if err != nil {
 		return err

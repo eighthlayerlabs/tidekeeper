@@ -1,0 +1,21 @@
+# Custom workload kinds, last snapshot reuse and Helm release history.
+version: 1
+provider: oci
+clusters:
+  - name: prod
+    inCluster: true
+    extraWorkloadKinds:
+      - group: argoproj.io
+        version: v1alpha1
+        resource: cronworkflows
+        kind: CronWorkflow
+        imagePaths: ["spec.workflowSpec.templates[*].container.image"]
+        allowEmpty: true
+      - {group: keda.sh, version: v1alpha1, resource: scaledjobs, kind: ScaledJob, podSpecPaths: ["spec.jobTargetRef.template.spec"]}
+    lastSnapshot: {oci: "registry.example.com/tidekeeper/usage:prod-last", maxAge: 2h}
+    helmReleases: {namespaces: [apps], revisions: 5, acknowledgeSecretAccess: {reason: Helm CLI rollbacks are part of our runbook}}
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: TK_TEST_PASSWORD}}}
+    usageSources: [{kubernetes: {clusters: [prod]}}]

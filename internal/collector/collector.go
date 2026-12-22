@@ -42,12 +42,23 @@ type Options struct {
 	// Relevant limits the snapshot to the registries that matter (normalised
 	// hosts); nil keeps every registry (exported snapshots).
 	Relevant func(registry string) bool
+	// Extra are the cluster's extraWorkloadKinds.
+	Extra []ExtraKind
 }
 
-// kind describes one listed resource and where its pod spec lives.
+// object is what one listed item contributes: pod specs (with container
+// statuses for pods) and plain image references.
+type object struct {
+	meta     meta
+	specs    []*podSpec
+	statuses []containerStatus
+	images   []string
+}
+
+// kind describes one listed resource and how to read its images.
 type kind struct {
 	name, path string
-	podSpec    func(json.RawMessage) (meta, *podSpec, []containerStatus, error)
+	decode     func(json.RawMessage) (object, error)
 }
 
 var kinds = []kind{
@@ -66,7 +77,8 @@ var kinds = []kind{
 func Collect(ctx context.Context, o Options) (usage.Snapshot, error) {
 	c := &collection{opts: o, cache: map[string]resolved{}}
 	snap := usage.Snapshot{Version: usage.SnapshotVersion, Source: o.Cluster, CollectedAt: o.Now.UTC(), Complete: true}
-	for _, k := range kinds {
+	all := append(slices.Clone(kinds), extraKinds(o.Extra)...)
+	for _, k := range all {
 		if err := c.listKind(ctx, k); err != nil {
 			snap.Complete = false
 			return finish(snap, c), fmt.Errorf("cluster %s: %s: %w", o.Cluster, k.name, err)
@@ -94,12 +106,12 @@ func (c *collection) listKind(ctx context.Context, k kind) error {
 	var batch []func()
 	reset := func() { batch = nil }
 	err := c.opts.Client.List(ctx, k.path, reset, func(raw json.RawMessage) error {
-		m, spec, statuses, err := k.podSpec(raw)
+		o, err := k.decode(raw)
 		if err != nil {
 			return err
 		}
-		w := core.UsageRef{Cluster: c.opts.Cluster, Namespace: m.Namespace, Kind: k.name, Name: m.Name}
-		batch = append(batch, func() { c.addPodSpec(ctx, w, spec, statuses) })
+		w := core.UsageRef{Cluster: c.opts.Cluster, Namespace: o.meta.Namespace, Kind: k.name, Name: o.meta.Name}
+		batch = append(batch, func() { c.addObject(ctx, w, o) })
 		return nil
 	})
 	if err != nil {
@@ -111,16 +123,22 @@ func (c *collection) listKind(ctx context.Context, k kind) error {
 	return nil
 }
 
-// addPodSpec records every container image of a pod spec.
-func (c *collection) addPodSpec(ctx context.Context, w core.UsageRef, spec *podSpec, statuses []containerStatus) {
+// addObject records every container image of an object's pod specs and its
+// plain image references.
+func (c *collection) addObject(ctx context.Context, w core.UsageRef, o object) {
 	ids := map[string]string{}
-	for _, s := range statuses {
+	for _, s := range o.statuses {
 		ids[s.Name] = s.ImageID
 	}
-	for _, ct := range spec.all() {
-		cw := w
-		cw.Container = ct.Name
-		c.addImage(ctx, cw, ct.Image, ids[ct.Name])
+	for _, spec := range o.specs {
+		for _, ct := range spec.all() {
+			cw := w
+			cw.Container = ct.Name
+			c.addImage(ctx, cw, ct.Image, ids[ct.Name])
+		}
+	}
+	for _, img := range o.images {
+		c.addImage(ctx, w, img, "")
 	}
 }
 

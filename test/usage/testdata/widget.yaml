@@ -1,0 +1,5 @@
+apiVersion: test.tidekeeper.dev/v1
+kind: Widget
+metadata: {name: gadget, namespace: tidekeeper-usage}
+spec:
+  runner: {image: "tidekeeper-registry:5000/kindusage/crd:v1"}

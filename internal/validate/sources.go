@@ -3,10 +3,13 @@ package validate
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/eighthlayerlabs/tidekeeper/internal/config"
 	"github.com/eighthlayerlabs/tidekeeper/internal/snapshots"
+	"github.com/eighthlayerlabs/tidekeeper/internal/x/fieldpath"
 	"github.com/eighthlayerlabs/tidekeeper/internal/x/units"
 )
 
@@ -34,8 +37,64 @@ func checkClusters(st *state, c *collector) map[string]bool {
 		}
 		names[cl.Name] = true
 		checkClusterAccess(cl, at, c)
+		checkExtraKinds(cl, at, c)
+		checkLastSnapshot(cl, at, c)
+		checkHelmReleases(cl, at, c)
 	}
 	return names
+}
+
+// checkExtraKinds: every custom kind has at least one valid path.
+func checkExtraKinds(cl config.Cluster, at string, c *collector) {
+	for i, k := range cl.ExtraWorkloadKinds {
+		kat := fmt.Sprintf("%s.extraWorkloadKinds[%d]", at, i)
+		if len(k.PodSpecPaths)+len(k.ImagePaths) == 0 {
+			c.fail("extra-workload-kinds", kat, "set podSpecPaths or imagePaths")
+		}
+		for j, p := range append(slices.Clone(k.PodSpecPaths), k.ImagePaths...) {
+			if _, err := fieldpath.Parse(p); err != nil {
+				c.fail("extra-workload-kinds", fmt.Sprintf("%s.paths[%d]", kat, j), err.Error())
+			}
+		}
+		if k.AllowEmpty {
+			c.warn("extra-workload-kinds", kat+".allowEmpty", fmt.Sprintf("%s objects without images are accepted: a wrong path would hide usage", k.Kind))
+		}
+	}
+}
+
+// checkLastSnapshot validates the reuse location and always warns (ADR 0003).
+func checkLastSnapshot(cl config.Cluster, at string, c *collector) {
+	ls := cl.LastSnapshot
+	if ls == nil {
+		return
+	}
+	if ls.OCI != "" {
+		if _, err := snapshots.ParseRef(ls.OCI); err != nil {
+			c.fail("last-snapshot", at+".lastSnapshot.oci", err.Error())
+		}
+	}
+	if ls.MaxAge != "" {
+		if _, err := units.ParseDuration(ls.MaxAge); err != nil {
+			c.fail("last-snapshot", at+".lastSnapshot.maxAge", err.Error())
+		}
+	}
+	c.warn("last-snapshot", at+".lastSnapshot", fmt.Sprintf("cluster %s: when it cannot be read, its last snapshot is reused within maxAge; deployments since then are not seen", cl.Name))
+}
+
+// checkHelmReleases: reading release Secrets needs an acknowledgement (ADR 0007).
+func checkHelmReleases(cl config.Cluster, at string, c *collector) {
+	h := cl.HelmReleases
+	if h == nil {
+		return
+	}
+	at += ".helmReleases"
+	switch {
+	case h.Driver != "configmap" && h.AcknowledgeSecretAccess == nil:
+		c.fail("helm-releases", at+".acknowledgeSecretAccess", "the secret driver needs get/list on every Secret of the namespaces; set acknowledgeSecretAccess with a reason (or driver: configmap)")
+	case h.Driver != "configmap":
+		c.warn("helm-releases", at, "tidekeeper collect --source helm reads Secrets in "+strings.Join(h.Namespaces, ", ")+": "+h.AcknowledgeSecretAccess.Reason)
+	}
+	c.warn("helm-releases", at, "helmReleases is read only by `collect --source helm`; publish that snapshot and add it as a snapshot usage source")
 }
 
 // checkClusterAccess: in-cluster and a remote endpoint are mutually exclusive.

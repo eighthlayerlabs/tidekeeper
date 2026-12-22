@@ -133,6 +133,49 @@ type Cluster struct {
 	InCluster bool    `json:"inCluster,omitempty"`
 	Auth      AuthRef `json:"auth,omitzero"`
 	CAFile    string  `json:"caFile,omitempty"`
+	// ExtraWorkloadKinds are custom resources that can run images (ADR 0005).
+	ExtraWorkloadKinds []WorkloadKind `json:"extraWorkloadKinds,omitempty"`
+	// LastSnapshot keeps the last complete collection and reuses it, within
+	// maxAge, when the cluster cannot be read (ADR 0003, opt-in).
+	LastSnapshot *LastSnapshot `json:"lastSnapshot,omitempty"`
+	// HelmReleases is read only by `collect --source helm` (ADR 0007).
+	HelmReleases *HelmReleases `json:"helmReleases,omitempty"`
+}
+
+// WorkloadKind describes a custom resource and where its images are.
+// Paths are dot-separated field names; "name[*]" walks every element of an
+// array (e.g. "spec.workflowSpec.templates[*].container.image").
+type WorkloadKind struct {
+	Group    string `json:"group"`
+	Version  string `json:"version"`
+	Resource string `json:"resource"`
+	Kind     string `json:"kind"`
+	// PodSpecPaths point to pod specs (every container kind is read).
+	PodSpecPaths []string `json:"podSpecPaths,omitempty"`
+	// ImagePaths point to image reference strings.
+	ImagePaths []string `json:"imagePaths,omitempty"`
+	// AllowEmpty accepts objects without any image; otherwise such an
+	// object makes the collection incomplete (a wrong path must not hide usage).
+	AllowEmpty bool `json:"allowEmpty,omitempty"`
+}
+
+// LastSnapshot is where the last complete snapshot of a cluster is kept.
+type LastSnapshot struct {
+	File   string `json:"file,omitempty"`
+	OCI    string `json:"oci,omitempty"`
+	MaxAge string `json:"maxAge,omitempty"`
+}
+
+// HelmReleases selects the Helm release history read by `collect --source helm`.
+type HelmReleases struct {
+	Namespaces []string `json:"namespaces"`
+	// Revisions limits the stored revisions read per release (0: all).
+	Revisions int `json:"revisions,omitempty"`
+	// Driver is Helm's storage driver: "secret" (default) or "configmap".
+	Driver string `json:"driver,omitempty"`
+	// AcknowledgeSecretAccess is required with the secret driver: reading
+	// release Secrets needs get/list on every Secret of those namespaces.
+	AcknowledgeSecretAccess *Acknowledgement `json:"acknowledgeSecretAccess,omitempty"`
 }
 
 // UsageSourceRef selects where a registry's usage comes from. Exactly one field is set.

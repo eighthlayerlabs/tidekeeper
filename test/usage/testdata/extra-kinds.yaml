@@ -1,0 +1,63 @@
+# A custom resource that can "run" an image, for extraWorkloadKinds tests,
+# plus the separate, namespaced access of the Helm collector (ADR 0007).
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: widgets.test.tidekeeper.dev
+spec:
+  group: test.tidekeeper.dev
+  scope: Namespaced
+  names: {plural: widgets, singular: widget, kind: Widget}
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          x-kubernetes-preserve-unknown-fields: true
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: tidekeeper-collector-widgets
+rules:
+  - apiGroups: [test.tidekeeper.dev]
+    resources: [widgets]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: tidekeeper-collector-widgets
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: tidekeeper-collector-widgets}
+subjects: [{kind: ServiceAccount, name: collector, namespace: tidekeeper-test}]
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: tidekeeper-helm
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: helm-collector
+  namespace: tidekeeper-test
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: tidekeeper-helm-releases
+  namespace: tidekeeper-helm
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: tidekeeper-helm-releases
+  namespace: tidekeeper-helm
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: tidekeeper-helm-releases}
+subjects: [{kind: ServiceAccount, name: helm-collector, namespace: tidekeeper-test}]

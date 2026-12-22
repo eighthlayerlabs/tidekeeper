@@ -52,6 +52,9 @@ type Options struct {
 	// builds a client for one of them.
 	Clusters []config.Cluster
 	Kube     func(config.Cluster) (*kube.Client, error)
+	// ReuseLast reports whether a cluster's lastSnapshot can be reused now
+	// (nil error); used when the cluster itself fails.
+	ReuseLast func(config.Cluster) error
 	// Sources checks snapshot and external usage sources (nil: skipped).
 	Sources interface {
 		Check(config.UsageSourceRef) string

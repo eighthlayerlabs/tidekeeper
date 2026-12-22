@@ -1,0 +1,15 @@
+# expect-exit: 30
+# expect-path: clusters[0].extraWorkloadKinds[0].paths[0]
+# expect-message: invalid segment
+version: 1
+provider: oci
+clusters:
+  - name: prod
+    inCluster: true
+    extraWorkloadKinds:
+      - {group: argoproj.io, version: v1alpha1, resource: cronworkflows, kind: CronWorkflow, imagePaths: ["spec.templates[0].image"]}
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: TK_TEST_PASSWORD}}}
+    usageSources: [{kubernetes: {clusters: [prod]}}]

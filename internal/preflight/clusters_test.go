@@ -185,3 +185,36 @@ func TestSnapshotSources(t *testing.T) {
 		t.Fatalf("%+v", reg.Checks)
 	}
 }
+
+func TestReusableLastSnapshotTurnsClusterFailureIntoWarning(t *testing.T) {
+	mut := func(reuse error) func(*Options, *config.Registry) {
+		return func(o *Options, _ *config.Registry) {
+			o.Clusters[0].LastSnapshot = &config.LastSnapshot{File: "last.json"}
+			o.ReuseLast = func(config.Cluster) error { return reuse }
+			k := o.Kube
+			o.Kube = func(cl config.Cluster) (*kube.Client, error) {
+				c, _ := k(cl)
+				_, cfg := c.Endpoint()
+				cfg.Server = &url.URL{Scheme: "https", Host: closedPort(t)}
+				return kube.NewClient(cfg, nil), nil
+			}
+		}
+	}
+	res := clusterRun(t, &apiServer{}, mut(nil))
+	if res.Registries[0].Failed() || !strings.Contains(codes(res.Registries[0], validate.StatusWarn), "usage-cluster") {
+		t.Fatalf("fresh last snapshot: %+v", res.Registries[0].Checks)
+	}
+	res = clusterRun(t, &apiServer{}, mut(errors.New("too old")))
+	if !res.Registries[0].Failed() {
+		t.Fatalf("stale last snapshot must block: %+v", res.Registries[0].Checks)
+	}
+}
+
+func TestExtraWorkloadKindsAreAccessReviewed(t *testing.T) {
+	res := clusterRun(t, &apiServer{denied: map[string]bool{"list scaledjobs": true}}, func(o *Options, _ *config.Registry) {
+		o.Clusters[0].ExtraWorkloadKinds = []config.WorkloadKind{{Group: "keda.sh", Version: "v1alpha1", Resource: "scaledjobs", Kind: "ScaledJob"}}
+	})
+	if clusterCodes(res, validate.StatusFail) != "access-review" || !strings.Contains(res.Clusters[0].Checks[len(res.Clusters[0].Checks)-1].Message, "scaledjobs.keda.sh") {
+		t.Fatalf("%+v", res.Clusters[0].Checks)
+	}
+}

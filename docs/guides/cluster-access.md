@@ -142,6 +142,34 @@ rollback targets), StatefulSets, DaemonSets, Jobs and CronJobs (even suspended).
 matched by registry, repository and digest; a tag is resolved to its current digest, and a tag
 that cannot be resolved blocks its whole repository. Node image caches are not usage.
 
+Opt-in extensions (ADR 0039):
+
+- **Custom resources** that run images (Argo, KEDA, Knative...), per cluster. Grant `get, list`
+  on each resource to the collector's ClusterRole; preflight checks it.
+
+  ```yaml
+  clusters:
+    - name: prod-eu
+      inCluster: true
+      extraWorkloadKinds:
+        - {group: argoproj.io, version: v1alpha1, resource: cronworkflows, kind: CronWorkflow,
+           imagePaths: ["spec.workflowSpec.templates[*].container.image"], allowEmpty: true}
+        - {group: keda.sh, version: v1alpha1, resource: scaledjobs, kind: ScaledJob,
+           podSpecPaths: ["spec.jobTargetRef.template.spec"]}
+  ```
+
+  An object where the paths find no image fails the collection unless `allowEmpty` is set.
+- **Helm release history** (rollback targets): `helmReleases: {namespaces: [apps], revisions: 5,
+  acknowledgeSecretAccess: {reason: ...}}`. Only `collect --source helm --publish
+  registry.example.com/tidekeeper/usage:prod-eu-helm` reads it, with a separate
+  ServiceAccount bound by namespaced Roles to `get, list` on `secrets` (or `configmaps` with
+  `driver: configmap`) in those namespaces. Add the published snapshot as a `snapshot` usage
+  source. Kubernetes cannot restrict Secret access by label: that identity can read every
+  Secret of those namespaces.
+- **Last snapshot reuse:** `lastSnapshot: {file: /var/lib/tidekeeper/prod-eu.json, maxAge: 1h}`
+  (or `oci:`) keeps each complete collection and reuses it, warned, while the cluster is
+  unreachable and the snapshot is younger than `maxAge`.
+
 ## 7. Risks
 
 - **Credential scope:** a token for one cluster grants what its RoleBindings grant. Bind only

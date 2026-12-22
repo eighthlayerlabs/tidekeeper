@@ -75,6 +75,10 @@ func runPhase6(ctx context.Context, b Binary, c common, rt Runtime, f *config.Fi
 			return kube.NewClient(cfg, nil), nil
 		},
 		Sources: remoteSources(ctx, b, c, rt, f, now, log),
+		ReuseLast: func(cl config.Cluster) error {
+			_, _, err := newUsageCollector(ctx, b, c, rt, f, now, log).loadLast(cl)
+			return err
+		},
 		Open: func(r *config.Registry) (providers.Provider, error) {
 			if ferr != nil {
 				return nil, ferr
