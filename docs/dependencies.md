@@ -205,5 +205,6 @@ markdownlint-cli2 is installed with `npm ci` from `build/markdownlint/package-lo
 
 Documentation recordings (`make demos`, `docs/demos/README.md`) run
 [VHS](https://github.com/charmbracelet/vhs) v2.0.1 (MIT) from its container image, pinned by
-digest in `hack/demos.sh`. It only renders GIFs from the scripts in `docs/demos/`; nothing it
-produces is executed or linked.
+digest in `hack/lib.sh`. It renders the terminal GIFs from `docs/demos/` and, through its
+`ffmpeg` with librsvg, the animated diagrams of `docs/illustrations/`; nothing it produces is
+executed or linked. The diagrams themselves are drawn by Python 3 standard library code.

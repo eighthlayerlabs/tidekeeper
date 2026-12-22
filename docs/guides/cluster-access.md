@@ -18,7 +18,7 @@ cluster (the Lease used for locking lives in tidekeeper's own namespace, ADR 001
 | Freshness | read at plan time | as old as the last snapshot (`maxAge`, default 1 h) | per source |
 | Configuration | `usageSources: [{kubernetes: {clusters: [prod-eu]}}]` | `usageSources: [{snapshot: {oci: "registry.example.com/tidekeeper/usage:prod-eu", maxAge: 30m}}]` | both |
 
-![Pull reads each API server; push publishes usage into the registry](../assets/illustrations/topology.svg)
+![Pull reads each API server; push publishes usage into the registry](../assets/illustrations/topology.gif)
 
 Choose push when API servers are private or restricted by authorized IP ranges (AKS
 [authorized IP ranges][aks-ip] or [private clusters][aks-private], EKS
@@ -36,7 +36,7 @@ tidekeeper-oci collect --config collect.yaml --cluster prod-eu \
   --publish registry.example.com/tidekeeper/usage:prod-eu
 ```
 
-![collect writes the snapshot as blobs, then a manifest with its artifactType, tagged per cluster](../assets/illustrations/oci-write.svg)
+![collect writes the snapshot as blobs, then a manifest with its artifactType, tagged per cluster](../assets/illustrations/oci-write.gif)
 
 Run it every few minutes and plan right after: images deployed after a snapshot are not seen
 until the next one. The snapshot repository needs push permission for the collector and pull
@@ -148,6 +148,10 @@ rollback targets), StatefulSets, DaemonSets, Jobs and CronJobs (even suspended).
 matched by registry, repository and digest; a tag is resolved to its current digest, and a tag
 that cannot be resolved blocks its whole repository. Node image caches are not usage.
 
+![Workload templates, custom kinds and opt-in Helm history count as usage; node caches do not](../assets/illustrations/usage.gif)
+
+![A tag moves to a new digest; the resolved tag and a running pod's imageID are both protected](../assets/illustrations/tags.gif)
+
 Opt-in extensions (ADR 0039):
 
 - **Custom resources** that run images (Argo, KEDA, Knative...), per cluster. Grant `get, list`
@@ -175,6 +179,8 @@ Opt-in extensions (ADR 0039):
 - **Last snapshot reuse:** `lastSnapshot: {file: /var/lib/tidekeeper/prod-eu.json, maxAge: 1h}`
   (or `oci:`) keeps each complete collection and reuses it, warned, while the cluster is
   unreachable and the snapshot is younger than `maxAge`.
+
+![The last snapshot is reused while fresh; past maxAge usage is unknown](../assets/illustrations/lastsnapshot.gif)
 
 ## 7. Risks
 

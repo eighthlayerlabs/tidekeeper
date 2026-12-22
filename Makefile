@@ -117,8 +117,8 @@ kind-down: ## Delete the kind cluster "tidekeeper"
 
 ## --- Docs and release --------------------------------------------------------
 .PHONY: docs demos illustrations release-dry-run clean
-illustrations: ## Regenerate the isometric diagrams (docs/illustrations/README.md)
-	$(DEV) python3 docs/illustrations/build.py
+illustrations: ## Draw the isometric diagrams, SVG and animated GIF (SCENE=name for one)
+	$(DEV) env SCENE=$(SCENE) hack/illustrations.sh
 demos: DEV_NETWORK = $(REGISTRY_NET)
 demos: ## Record the documentation GIFs with VHS (needs registry-up; DEMO=name for one)
 	$(DEV) env DEMO=$(DEMO) hack/demos.sh

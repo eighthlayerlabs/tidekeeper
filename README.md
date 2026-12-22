@@ -38,7 +38,7 @@ which to delete.
 - **Small and auditable:** one static binary per provider, minimal dependencies, distroless
   nonroot images.
 
-![Rules vote, protections veto, safeguards limit: an old image in use stays](docs/assets/illustrations/decide.svg)
+![Rules vote, protections veto, safeguards limit: an old image in use stays](docs/assets/illustrations/decide.gif)
 
 More in [how tidekeeper works](docs/guides/concepts.md).
 
