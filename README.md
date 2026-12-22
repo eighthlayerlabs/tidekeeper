@@ -65,17 +65,24 @@ make registry-down
 
 ## Providers
 
-| Provider | Binary | Preferred authentication |
-|---|---|---|
-| Azure Container Registry | `tidekeeper-acr` | Microsoft Entra Workload ID |
-| Amazon ECR | `tidekeeper-ecr` | IRSA / EKS Pod Identity |
-| Google Artifact Registry (incl. `gcr.io`) | `tidekeeper-gar` | Workload Identity Federation |
-| GitHub Container Registry | `tidekeeper-ghcr` | Personal access token (classic) |
-| Docker Hub | `tidekeeper-dockerhub` | Organization access token |
-| DigitalOcean Container Registry | `tidekeeper-do` | Personal access token with custom scopes |
-| Harbor and OVHcloud Managed Private Registry | `tidekeeper-harbor` | Project robot account |
-| Any OCI Distribution registry | `tidekeeper-oci` | Basic, bearer token or mTLS |
-| All of the above | `tidekeeper` | — |
+| Provider | Binary | Preferred authentication | Status |
+|---|---|---|---|
+| Azure Container Registry | `tidekeeper-acr` | Microsoft Entra Workload ID | experimental¹ |
+| Amazon ECR | `tidekeeper-ecr` | IRSA / EKS Pod Identity | planned |
+| Google Artifact Registry (incl. `gcr.io`) | `tidekeeper-gar` | Workload Identity Federation | planned |
+| GitHub Container Registry | `tidekeeper-ghcr` | Personal access token (classic) | planned |
+| Docker Hub | `tidekeeper-dockerhub` | Organization access token | planned |
+| DigitalOcean Container Registry | `tidekeeper-do` | Personal access token with custom scopes | planned |
+| Harbor and OVHcloud Managed Private Registry | `tidekeeper-harbor` | Project robot account | planned |
+| Any OCI Distribution registry | `tidekeeper-oci` | Basic, bearer token or mTLS | tested against `registry:3` |
+| All of the above | `tidekeeper` | — | per provider |
+
+¹ **Experimental: not validated against the real service.** Contract tests use fixtures built
+from the provider's published API specification; no live registry has been contacted yet.
+Unclear provider behaviours are handled conservatively (locked or ambiguous artifacts are not
+touched), but listing or authentication may still fail against the real service. Run `plan`
+first and report problems. Each cloud adapter loses this label once validated in a sandbox
+account (`docs/status.md`).
 
 Every authentication method: [`docs/auth/`](docs/auth/README.md). Provider details and sources:
 [`docs/providers/`](docs/providers/README.md).
