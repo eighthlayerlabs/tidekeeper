@@ -16,7 +16,7 @@ import (
 
 // checkRegistry runs the registry checks in order; a failed network or
 // authentication step stops the rest, which could only fail too.
-func checkRegistry(ctx context.Context, o Options, i int) RegistryResult {
+func checkRegistry(ctx context.Context, o Options, i int, failedClusters map[string]bool) RegistryResult {
 	r := &o.File.Registries[i]
 	c := &checks{name: r.Name, path: fmt.Sprintf("registries[%d]", i)}
 	res := RegistryResult{Name: r.Name, Path: c.path}
@@ -26,6 +26,8 @@ func checkRegistry(ctx context.Context, o Options, i int) RegistryResult {
 		repos := checkRepositories(ctx, r, p, prober, c)
 		checkDeletePermission(ctx, o, r, prober, repos, c)
 	}
+	clusterEffects(r, failedClusters, c)
+	checkSnapshotSources(o, r, c)
 	res.Checks = c.list
 	return res
 }
@@ -115,7 +117,7 @@ func checkAPI(ctx context.Context, o Options, p providers.Prober, c *checks) boo
 // checkClock compares the registry's Date header with the reference time.
 func checkClock(now, server time.Time, c *checks) {
 	if server.IsZero() {
-		c.add(validate.StatusWarn, "clock", "the registry sent no Date header; clock skew not checked")
+		c.add(validate.StatusWarn, "clock", "the %s sent no Date header; clock skew not checked", c.server())
 		return
 	}
 	skew := now.Sub(server)
@@ -123,7 +125,7 @@ func checkClock(now, server time.Time, c *checks) {
 		skew = -skew
 	}
 	if skew > MaxClockSkew {
-		c.add(validate.StatusFail, "clock", "local clock differs from the registry by %s (max %s): age rules would be wrong", skew.Round(time.Second), MaxClockSkew)
+		c.add(validate.StatusFail, "clock", "local clock differs from the %s by %s (max %s): age rules would be wrong", c.server(), skew.Round(time.Second), MaxClockSkew)
 		return
 	}
 	c.add(validate.StatusOK, "clock", "clock skew within %s", MaxClockSkew)

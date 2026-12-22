@@ -20,7 +20,8 @@ Start a new session in the repository root with:
 | F4 generic OCI adapter + integration tests against `registry:3` | done (ADR 0033, 0034) |
 | F5 ACR adapter, multi-registry, auth types; nested modules | done (ADR 0035), against spec-shaped fixtures only |
 | F6a registry preflight (phase 6), `preflight` command, `plan` integration | done (ADR 0036) |
-| F6b cluster and external source checks in phase 6 (minimal Kubernetes client, kind) | **next** |
+| F6b cluster and usage source checks in phase 6 (minimal Kubernetes client, kind) | done (ADR 0036) |
+| F7 usage collector, external sources, cross decision with fail-closed | **next** |
 | F7-F12 | pending (spec phases; `docs/design.md` §11) |
 
 Repository: <https://github.com/eighthlayerlabs/tidekeeper>, **public since 2026-12-22**
@@ -40,7 +41,9 @@ contract tests and the `acr` image scan to `ci`.
 - `hack/dev.sh <cmd>` runs any command in the container (no Docker socket); `hack/tk <args>`
   runs the all-in-one binary preserving its exit code.
 - Local registry: `make registry-up`, `make test-integration`, `make run-local`,
-  `make registry-down`. Targets that need it join the registry container's network namespace,
+  `make preflight`, `make registry-down`. kind: `make kind-up`, `make test-usage` (creates
+  ServiceAccounts and tokens in `tmp/kind/` through `hack/kind-fixtures.sh`, refuses non-kind
+  contexts), `make kind-down`. Targets that need it join the registry container's network namespace,
   so `localhost:5000` works the same in the container, on the host and in CI.
 - Verify before claiming: run the commands and show real output. Test shell recipes in zsh with
   a simulated terminal (`script -q /dev/null zsh -c '...'`); quote jq filters for zsh.

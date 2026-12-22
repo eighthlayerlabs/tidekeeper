@@ -1,0 +1,47 @@
+# Read-only access for the tidekeeper usage collector (spec 4.1, ADR 0005):
+# get and list on the workload kinds and namespaces, never Secrets. The Helm
+# chart (F11) renders the same rules.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: tidekeeper-collector
+rules:
+  - apiGroups: [""]
+    resources: [namespaces, pods]
+    verbs: [get, list]
+  - apiGroups: [apps]
+    resources: [deployments, replicasets, statefulsets, daemonsets]
+    verbs: [get, list]
+  - apiGroups: [batch]
+    resources: [jobs, cronjobs]
+    verbs: [get, list]
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: tidekeeper-test
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: collector
+  namespace: tidekeeper-test
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: no-permissions
+  namespace: tidekeeper-test
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: tidekeeper-collector-test
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: tidekeeper-collector
+subjects:
+  - kind: ServiceAccount
+    name: collector
+    namespace: tidekeeper-test

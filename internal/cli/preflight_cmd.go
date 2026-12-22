@@ -9,8 +9,10 @@ import (
 	"github.com/eighthlayerlabs/tidekeeper/internal/buildinfo"
 	"github.com/eighthlayerlabs/tidekeeper/internal/clock"
 	"github.com/eighthlayerlabs/tidekeeper/internal/config"
+	"github.com/eighthlayerlabs/tidekeeper/internal/kube"
 	"github.com/eighthlayerlabs/tidekeeper/internal/preflight"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers"
+	"github.com/eighthlayerlabs/tidekeeper/internal/sources"
 	"github.com/eighthlayerlabs/tidekeeper/internal/validate"
 )
 
@@ -56,10 +58,22 @@ func runPreflight(b Binary, args []string, rt Runtime) int {
 // warning and failure.
 func runPhase6(ctx context.Context, b Binary, c common, rt Runtime, f *config.File, registry string, log *slog.Logger) preflight.Result {
 	factory, ferr := adapterFor(b, f.Provider)
-	env := providers.Env{Secrets: auth.NewResolver(rt.LookupEnv, filepath.Dir(c.config)), Logger: log, UserAgent: "tidekeeper/" + buildinfo.Get().Version}
+	baseDir := filepath.Dir(c.config)
+	secrets := auth.NewResolver(rt.LookupEnv, baseDir)
+	env := providers.Env{Secrets: secrets, Logger: log, UserAgent: "tidekeeper/" + buildinfo.Get().Version}
 	envSettings, _ := config.EnvOverrides(rt.LookupEnv)
+	now := clock.ReferenceTime(rt.Clock)
 	res := preflight.Run(ctx, preflight.Options{
-		File: f, Registry: registry, Now: clock.ReferenceTime(rt.Clock), Concurrency: maxConcurrentRegistries(f),
+		File: f, Registry: registry, Now: now, Concurrency: maxConcurrentRegistries(f),
+		Clusters: clustersOf(f, baseDir),
+		Kube: func(cl config.Cluster) (*kube.Client, error) {
+			cfg, err := kube.ConfigFor(cl, kube.Env{Secrets: secrets, LookupEnv: rt.LookupEnv})
+			if err != nil {
+				return nil, err
+			}
+			return kube.NewClient(cfg, nil), nil
+		},
+		Sources: sources.Loader{File: f, BaseDir: baseDir, Now: now},
 		Open: func(r *config.Registry) (providers.Provider, error) {
 			if ferr != nil {
 				return nil, ferr
@@ -72,6 +86,21 @@ func runPhase6(ctx context.Context, b Binary, c common, rt Runtime, f *config.Fi
 	return res
 }
 
+// clustersOf returns the allowlist, inline or from clustersFrom (already
+// validated in phase 3; a read error here leaves the list empty, so any
+// cluster reference fails closed as "not found").
+func clustersOf(f *config.File, baseDir string) []config.Cluster {
+	if f.ClustersFrom == "" {
+		return f.Clusters
+	}
+	path := f.ClustersFrom
+	if !filepath.IsAbs(path) {
+		path = filepath.Join(baseDir, path)
+	}
+	cls, _ := config.LoadClusters(path)
+	return cls
+}
+
 // dryRun resolves the registry-level dryRun (the config apply key).
 func dryRun(f *config.File, r *config.Registry, env config.Settings) bool {
 	eff, err := config.Resolve(f, r, "", env)
@@ -79,14 +108,21 @@ func dryRun(f *config.File, r *config.Registry, env config.Settings) bool {
 }
 
 func logPhase6(log *slog.Logger, res preflight.Result) {
+	for _, cl := range res.Clusters {
+		logChecks(log, "cluster", cl.Name, cl.Checks)
+	}
 	for _, reg := range res.Registries {
-		for _, ch := range reg.Checks {
-			switch ch.Status {
-			case validate.StatusFail:
-				log.Error("preflight check failed; apply blocked for this registry", "registry", reg.Name, "check", ch.Code, "error.message", ch.Message)
-			case validate.StatusWarn:
-				log.Warn("preflight warning", "registry", reg.Name, "check", ch.Code, "detail", ch.Message)
-			}
+		logChecks(log, "registry", reg.Name, reg.Checks)
+	}
+}
+
+func logChecks(log *slog.Logger, kind, name string, checks []validate.Check) {
+	for _, ch := range checks {
+		switch ch.Status {
+		case validate.StatusFail:
+			log.Error("preflight check failed", kind, name, "check", ch.Code, "error.message", ch.Message)
+		case validate.StatusWarn:
+			log.Warn("preflight warning", kind, name, "check", ch.Code, "detail", ch.Message)
 		}
 	}
 }
