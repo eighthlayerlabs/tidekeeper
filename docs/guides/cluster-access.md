@@ -24,6 +24,8 @@ Choose push when API servers are private or restricted by authorized IP ranges (
 only its own snapshot; no leader is needed. Exactly one configuration and one scheduled cleaner
 must own each registry (ADR 0038).
 
+![A cluster publishes its usage; a cleaner with no cluster access protects what it runs](../assets/demos/push.gif)
+
 Push setup, in every cluster:
 
 ```sh
