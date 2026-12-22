@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -34,6 +35,7 @@ import (
 var (
 	endpoint = envOr("TK_REGISTRY", "localhost:5000")
 	runID    = fmt.Sprintf("it%d", time.Now().UnixNano())
+	repoSeq  atomic.Int64
 	refTime  = time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 	amd64    = seed.Platform{OS: "linux", Arch: "amd64"}
 	arm64    = seed.Platform{OS: "linux", Arch: "arm64"}
@@ -61,8 +63,10 @@ func TestMain(m *testing.M) {
 
 func daysAgo(n int) time.Time { return refTime.Add(-time.Duration(n) * 24 * time.Hour) }
 
+// repoName is unique per call, so repeated runs (-count) never share state.
 func repoName(t *testing.T, suffix string) string {
-	return runID + "/" + strings.ToLower(strings.ReplaceAll(t.Name(), "/", "-")) + "-" + suffix
+	n := repoSeq.Add(1)
+	return fmt.Sprintf("%s/%s-%s-%d", runID, strings.ToLower(strings.ReplaceAll(t.Name(), "/", "-")), suffix, n)
 }
 
 func adapter(t *testing.T) *oci.Adapter {

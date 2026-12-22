@@ -1,0 +1,10 @@
+# expect-exit: 30
+# expect-path: planMaxAge
+# expect-message: at most 7d
+version: 1
+provider: oci
+planMaxAge: 30d
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: TK_TEST_PASSWORD}}}

@@ -142,12 +142,48 @@ func decode(resp *http.Response, method, path string, out any) error {
 	case resp.StatusCode == http.StatusUnauthorized:
 		return fmt.Errorf("%s %s: %w", method, path, ErrUnauthorized)
 	case resp.StatusCode < 200 || resp.StatusCode > 299:
-		return fmt.Errorf("%s %s: HTTP %d: %s", method, path, resp.StatusCode, apiMessage(b))
+		return &StatusError{Method: method, Path: path, Code: resp.StatusCode, Message: apiMessage(b)}
 	}
 	if err := json.Unmarshal(b, out); err != nil {
 		return fmt.Errorf("%s %s: decode: %w", method, path, err)
 	}
 	return nil
+}
+
+// StatusError is a non-2xx answer of the API server.
+type StatusError struct {
+	Method, Path string
+	Code         int
+	Message      string
+}
+
+func (e *StatusError) Error() string {
+	return fmt.Sprintf("%s %s: HTTP %d: %s", e.Method, e.Path, e.Code, e.Message)
+}
+
+// IsStatus reports whether err is a StatusError with the given code.
+func IsStatus(err error, code int) bool {
+	var se *StatusError
+	return errors.As(err, &se) && se.Code == code
+}
+
+// Get reads one object (JSON) at path.
+func (c *Client) Get(ctx context.Context, path string, out any) error {
+	_, err := c.do(ctx, http.MethodGet, path, nil, out)
+	return err
+}
+
+// Create POSTs obj to the collection path.
+func (c *Client) Create(ctx context.Context, path string, obj, out any) error {
+	_, err := c.do(ctx, http.MethodPost, path, obj, out)
+	return err
+}
+
+// Update PUTs obj; with metadata.resourceVersion set, a concurrent change
+// yields HTTP 409 (optimistic concurrency).
+func (c *Client) Update(ctx context.Context, path string, obj, out any) error {
+	_, err := c.do(ctx, http.MethodPut, path, obj, out)
+	return err
 }
 
 // apiMessage extracts the message of a Kubernetes Status object.

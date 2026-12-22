@@ -68,6 +68,10 @@
       "minimum": 1,
       "description": "Registries processed concurrently. Default 2."
     },
+    "planMaxAge": {
+      "type": "string",
+      "description": "Maximum age of a reviewed plan in apply --plan-file. Default 24h."
+    },
     "strictSecretFilePermissions": {
       "type": "boolean",
       "description": "Fail instead of warn on group/world-readable secret files."
