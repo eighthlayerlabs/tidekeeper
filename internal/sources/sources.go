@@ -47,6 +47,14 @@ func (l Loader) ForRegistry(r *config.Registry) Result {
 	return Result{Index: usage.NewIndex(snaps...), Notes: notes}
 }
 
+// Check loads one snapshot or external source and returns why it cannot be
+// used ("" when it is readable and fresh). Kubernetes sources are checked by
+// preflight against the clusters themselves.
+func (l Loader) Check(src config.UsageSourceRef) string {
+	_, note := l.load(src)
+	return note
+}
+
 // load reads one source; failures become an incomplete snapshot.
 func (l Loader) load(src config.UsageSourceRef) (usage.Snapshot, string) {
 	switch {

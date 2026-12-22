@@ -75,7 +75,8 @@ test-contract: ## Provider contract tests against recorded/spec-shaped HTTP fixt
 test-integration: DEV_NETWORK = $(REGISTRY_NET)
 test-integration: ## Tests against the local OCI registry (needs registry-up)
 	$(DEV) hack/test.sh integration
-test-usage: ## Usage collector tests against kind (F7; needs kind-up)
+test-usage: DEV_NETWORK = kind
+test-usage: ## Cluster tests against kind: preflight now, the collector in F7 (needs kind-up; registry-up optional)
 	$(DEV) hack/test.sh usage
 test-e2e: ## Chart end-to-end tests in kind (F11)
 	$(DEV) hack/test.sh e2e

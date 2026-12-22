@@ -37,7 +37,7 @@
 | [0033](0033-oci-adapter-and-discovery.md) | Generic OCI adapter: discovery, transport, listing | accepted |
 | [0034](0034-unknown-dates-fail-closed.md) | Unknown dates never make a manifest deletable | accepted |
 | [0035](0035-provider-modules-in-practice.md) | Provider modules in practice: replaces, all-in-one, contract tests | accepted |
-| [0036](0036-registry-preflight.md) | Registry preflight (phase 6) | accepted |
+| [0036](0036-registry-preflight.md) | Preflight (phase 6): registries, clusters, usage sources | accepted |
 
 ADRs decided by the owner during the grilling are binding; ADRs delegated to the implementer
 can be reverted by the owner with a superseding ADR.

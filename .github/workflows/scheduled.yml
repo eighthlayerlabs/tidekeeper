@@ -1,7 +1,8 @@
 name: scheduled
 
 # Long-running checks on main and nightly: integration tests against
-# registry:3 (F4); usage and E2E suites are added as their phases land (F7, F11).
+# registry:3 (F4), cluster tests against kind (F6); the collector and E2E suites
+# are added as their phases land (F7, F11).
 on:
   push:
     branches: [main]
@@ -26,6 +27,10 @@ jobs:
           make registry-up
           make test-integration
           make run-local
+      - name: Cluster tests (kind)
+        run: |
+          make kind-up
+          make test-usage
       - name: Long fuzzing
         run: make test-fuzz FUZZTIME=5m
       - name: Vulnerabilities

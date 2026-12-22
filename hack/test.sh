@@ -51,7 +51,7 @@ case "${1:?suite required}" in
   security)    security ;;
   contract)    go_test -count=1 -run '^TestContract' ;;
   integration) integration ;;
-  usage)       exec "$(dirname "$0")/pending.sh" F7 test-usage ;;
+  usage)       "$(dirname "$0")/kind-fixtures.sh" && TK_KIND_DIR="$PWD/tmp/kind" go test -count=1 -tags usage ./test/usage/... ;;
   e2e)         exec "$(dirname "$0")/pending.sh" F11 test-e2e ;;
   chart)       exec "$(dirname "$0")/pending.sh" F11 test-chart ;;
   wizard)      exec "$(dirname "$0")/pending.sh" F10 test-wizard ;;

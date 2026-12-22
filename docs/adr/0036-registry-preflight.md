@@ -1,4 +1,4 @@
-# 0036. Registry preflight (phase 6)
+# 0036. Preflight (phase 6): registries, clusters and usage sources
 
 - Status: accepted
 - Date: 2026-12-22
@@ -36,13 +36,24 @@ and clock skew. A failure blocks apply for the affected registry only.
 5. A plan from `--inventory-file` is offline: phase 6 cannot run, so every registry carries the
    blocker "preflight not run" and can never be applied.
 6. Adapters opt in through `providers.Prober`; an adapter without it fails phase 6 (fail-closed).
+7. Clusters (F6b): every allowlisted cluster used by the selected registries is checked once
+   with the minimal client of ADR 0005 (`internal/kube`, standard library only): client
+   configuration, DNS, TCP, TLS with the cluster CA, `GET /version`, clock skew, and
+   SelfSubjectAccessReview for `get`/`list` on each collector resource; an identity that can
+   list Secrets gets a warning. A failed cluster fails phase 6 for every registry reading usage
+   from it, unless `acknowledgeUnmonitoredClusters` turns it into a warning. Supported cluster
+   authentication: in-cluster ServiceAccount, `token`, `client-cert`, `kubeconfig` with embedded
+   credentials (exec plugins, auth providers and `insecure-skip-tls-verify` refused; the server
+   must equal the allowlisted endpoint). `workload-identity` fails closed until F7.
+8. Snapshot and external usage sources must be readable and fresher than `maxAge`.
 
 ## Consequences
 
 - Against `registry:3` (anonymous, plain HTTP) phase 6 passes with warnings: no TLS, delete
   permission not verifiable.
-- Cluster checks (connectivity, API version, SelfSubjectAccessReview) and external usage source
-  checks join phase 6 in a second step (F6b).
+- Verified against kind (`make kind-up test-usage`): the collector role passes, an identity
+  without permissions blocks apply, the admin kubeconfig passes with the Secrets warning, an
+  untrusted CA fails TLS.
 - `--skip-preflight` (spec 5.9, dev mode only) is not implemented yet.
 
 ## Alternatives considered

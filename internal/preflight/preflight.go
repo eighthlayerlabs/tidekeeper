@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/eighthlayerlabs/tidekeeper/internal/config"
+	"github.com/eighthlayerlabs/tidekeeper/internal/kube"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers"
 	"github.com/eighthlayerlabs/tidekeeper/internal/validate"
 	"github.com/eighthlayerlabs/tidekeeper/internal/x/par"
@@ -47,6 +48,14 @@ type Options struct {
 	Net            Net           // default: net.DefaultResolver and a 10 s dialer
 	StepTimeout    time.Duration // per network step (default 10 s)
 	Concurrency    int           // registries checked in parallel (default 2)
+	// Clusters is the resolved allowlist (inline or clustersFrom); Kube
+	// builds a client for one of them.
+	Clusters []config.Cluster
+	Kube     func(config.Cluster) (*kube.Client, error)
+	// Sources checks snapshot and external usage sources (nil: skipped).
+	Sources interface {
+		Check(config.UsageSourceRef) string
+	}
 }
 
 // RegistryResult is the preflight of one registry.
@@ -82,12 +91,24 @@ func (r RegistryResult) Blockers() []string {
 
 // Result of a run, in configuration order.
 type Result struct {
+	Clusters   []ClusterResult
 	Registries []RegistryResult
 }
 
-// Run checks every selected registry; registries are independent.
+// Run checks the clusters the selected registries read usage from, then
+// every selected registry; registries are independent of each other.
 func Run(ctx context.Context, o Options) Result {
 	o = withDefaults(o)
+	cidx := usedClusters(o)
+	clusters := make([]ClusterResult, len(cidx))
+	_ = par.Each(ctx, len(cidx), o.Concurrency, func(ctx context.Context, k int) error {
+		clusters[k] = checkCluster(ctx, o, cidx[k])
+		return nil
+	})
+	failed := map[string]bool{}
+	for _, cr := range clusters {
+		failed[cr.Name] = cr.Failed()
+	}
 	var idx []int
 	for i := range o.File.Registries {
 		if o.Registry == "" || o.File.Registries[i].Name == o.Registry {
@@ -96,10 +117,10 @@ func Run(ctx context.Context, o Options) Result {
 	}
 	out := make([]RegistryResult, len(idx))
 	_ = par.Each(ctx, len(idx), o.Concurrency, func(ctx context.Context, k int) error {
-		out[k] = checkRegistry(ctx, o, idx[k])
+		out[k] = checkRegistry(ctx, o, idx[k], failed)
 		return nil
 	})
-	return Result{Registries: out}
+	return Result{Clusters: clusters, Registries: out}
 }
 
 func withDefaults(o Options) Options {
@@ -115,6 +136,15 @@ func withDefaults(o Options) Options {
 	if o.ApplyRequested == nil {
 		o.ApplyRequested = func(*config.Registry) bool { return false }
 	}
+	if o.Kube == nil {
+		o.Kube = func(cl config.Cluster) (*kube.Client, error) {
+			cfg, err := kube.ConfigFor(cl, kube.Env{})
+			if err != nil {
+				return nil, err
+			}
+			return kube.NewClient(cfg, nil), nil
+		}
+	}
 	return o
 }
 
@@ -129,18 +159,22 @@ func (n realNet) DialContext(ctx context.Context, network, addr string) (net.Con
 	return n.dialer.DialContext(ctx, network, addr)
 }
 
-// Phase renders the result as validation phase 6.
+// Phase renders the result as validation phase 6: cluster checks first,
+// then registry checks.
 func (r Result) Phase() validate.Phase {
 	ph := validate.Phase{Number: PhaseNumber, Name: PhaseName, Status: validate.StatusOK, Checks: []validate.Check{}}
+	for _, cl := range r.Clusters {
+		ph.Checks = append(ph.Checks, cl.Checks...)
+	}
 	for _, reg := range r.Registries {
-		for _, c := range reg.Checks {
-			ph.Checks = append(ph.Checks, c)
-			switch {
-			case c.Status == validate.StatusFail:
-				ph.Status = validate.StatusFail
-			case c.Status == validate.StatusWarn && ph.Status == validate.StatusOK:
-				ph.Status = validate.StatusWarn
-			}
+		ph.Checks = append(ph.Checks, reg.Checks...)
+	}
+	for _, c := range ph.Checks {
+		switch {
+		case c.Status == validate.StatusFail:
+			ph.Status = validate.StatusFail
+		case c.Status == validate.StatusWarn && ph.Status == validate.StatusOK:
+			ph.Status = validate.StatusWarn
 		}
 	}
 	return ph
@@ -173,12 +207,24 @@ func (r Result) ByName() map[string]RegistryResult {
 	return out
 }
 
-// checks accumulates one registry's checks with its path prefix.
+// checks accumulates one registry's or cluster's checks with its path prefix.
 type checks struct {
-	name, path string
-	list       []validate.Check
+	kind, name, path string // kind: "registry" (default) or "cluster"
+	list             []validate.Check
+}
+
+// server names what is on the other side of the checks.
+func (c *checks) server() string {
+	if c.kind == "cluster" {
+		return "API server"
+	}
+	return "registry"
 }
 
 func (c *checks) add(s validate.Status, code, format string, args ...any) {
-	c.list = append(c.list, validate.Check{Status: s, Code: code, Path: c.path, Message: "registry " + c.name + ": " + fmt.Sprintf(format, args...)})
+	kind := c.kind
+	if kind == "" {
+		kind = "registry"
+	}
+	c.list = append(c.list, validate.Check{Status: s, Code: code, Path: c.path, Message: kind + " " + c.name + ": " + fmt.Sprintf(format, args...)})
 }
