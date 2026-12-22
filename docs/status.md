@@ -46,7 +46,9 @@ contract tests and the `acr` image scan to `ci`.
 - Keep commits bisectable: check every new commit builds and tests in a git worktree.
 - Never touch real registries or clusters: only `registry:3` in a container and kind
   (`kind-*` contexts). No real identifiers in the repo; run gitleaks on history before pushing.
-- Push only after showing the owner what goes out.
+- Push only after showing the owner what goes out. `main` is protected: work on a branch, open
+  a pull request with `gh pr create`, wait for the required checks and merge it (squash or
+  rebase, keeping the DCO sign-off).
 
 ## Owner decisions not yet in ADRs
 
@@ -68,9 +70,12 @@ contract tests and the `acr` image scan to `ci`.
   optional domain, optional Codecov. Details in `docs/grilling-log.md`, "Owner action items".
 - Optional: a sandbox ACR (and permission to run read-only, then delete tests against it) to
   replace the synthetic fixtures with sanitized recordings.
-- Repository settings still to configure: branch protection, required DCO check, secret
-  scanning with push protection, private vulnerability reporting, `@eighthlayerlabs/maintainers`
-  team for CODEOWNERS.
+- Repository settings configured on 2026-12-22: secret scanning with push protection, private
+  vulnerability reporting, Dependabot alerts and security updates, and protection of `main`
+  (pull request required, 0 approvals since there is one maintainer, required checks `lint,
+  test, build, deps, vuln`, `DCO sign-off`, `dependency review`, `analyze`, branch up to date,
+  admins included, no force pushes or deletions). Still missing: the
+  `@eighthlayerlabs/maintainers` team for CODEOWNERS.
 
 ## Known pending items
 
