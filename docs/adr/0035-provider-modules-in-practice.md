@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-22
-- Deciders: implementer (F5; ADR 0029 asked to check `go mod tidy` and `go install` then)
+- Deciders: implementer, reviewed and accepted by the owner on 2026-12-22 (F5; ADR 0029 asked to check `go mod tidy` and `go install` then)
 - Related: ADR 0004, 0028, 0029, 0033
 
 ## Context

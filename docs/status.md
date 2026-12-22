@@ -6,9 +6,8 @@ Last update: 2026-12-22. Read this first when resuming work in a new session.
 
 Start a new session in the repository root with:
 
-> Read `docs/status.md`, then the original specification at
-> `/Users/gustavo/Documents/work/gus/prompt-rr.md` (local, not in the repo). Check the CI runs
-> of the F5 push on GitHub, then continue with F6.
+> Read `docs/status.md`, then the original specification (the owner's local file, not in the
+> repo; ask for its path). Check the CI runs of the latest push on GitHub, then continue with F6.
 
 ## Where we are
 
@@ -23,15 +22,15 @@ Start a new session in the repository root with:
 | F6 preflight (phase 6): registry and cluster connectivity, permissions, repositories | **next** |
 | F7-F12 | pending (spec phases; `docs/design.md` §11) |
 
-Repository: <https://github.com/eighthlayerlabs/tidekeeper>, **private**, branch `main`, pushed
-2026-12-21. Commits are signed off (DCO) as `Gustavo Esteban Borragán <eighthlayerlabs@proton.me>`
+Repository: <https://github.com/eighthlayerlabs/tidekeeper>, **public since 2026-12-22**
+(private before), branch `main`. Commits are signed off (DCO) as `Gustavo Esteban Borragán <eighthlayerlabs@proton.me>`
 (owner choice: real full name). `gh` is authenticated on the owner's machine.
 
 ## First thing to check
 
-`gh run list --limit 10` after the F5 push. CodeQL analyses without uploading while the
-repository is private (artifact + fail on findings); Scorecard is skipped while private.
-F5 adds the contract tests and the `acr` image scan to `ci`.
+`gh run list --limit 10`. Now that the repository is public, CodeQL uploads to code scanning
+and Scorecard publishes results (both workflows check visibility on every run). F5 added the
+contract tests and the `acr` image scan to `ci`.
 
 ## How to work
 
@@ -67,7 +66,6 @@ F5 adds the contract tests and the `acr` image scan to `ci`.
 
 - Accounts to open (owner said "wait"): GitHub Sponsors, Buy Me a Coffee, Artifact Hub (F12),
   optional domain, optional Codecov. Details in `docs/grilling-log.md`, "Owner action items".
-- When to make the repository public (recommended now that F5 is done).
 - Optional: a sandbox ACR (and permission to run read-only, then delete tests against it) to
   replace the synthetic fixtures with sanitized recordings.
 - Repository settings still to configure: branch protection, required DCO check, secret
