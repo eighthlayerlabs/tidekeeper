@@ -30,6 +30,13 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /build/markdownlint
+    schedule:
+      interval: weekly
+    groups:
+      toolchain-npm:
+        patterns: ["*"]
   - package-ecosystem: docker
     directory: /build
     schedule:

@@ -8,6 +8,11 @@ for m in $(modules); do
   (cd "$m" && golangci-lint run ./...)
 done
 
+info "no compiled binaries tracked by git"
+bins="$(git ls-files -z | xargs -0 file --mime-type | grep -E 'application/(x-executable|x-mach-binary|x-sharedlib|x-pie-executable)' || true)"
+[[ -z "$bins" ]] || die "binaries must not be committed (OpenSSF Scorecard: Binary-Artifacts):
+${bins}"
+
 info "hadolint"
 hadolint build/Dockerfile build/Dockerfile.dev
 

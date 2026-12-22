@@ -1,6 +1,11 @@
 # Build output
 /bin/
 /dist/
+# Binaries written by `go build` inside a module with a single main package
+/tidekeeper
+/tidekeeper-*
+/allinone/tidekeeper
+/providers/*/tidekeeper-*
 *.test
 *.out
 coverage.*

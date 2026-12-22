@@ -199,4 +199,6 @@ OSV).
 Pinned by version and verified by checksum or signature in `build/Dockerfile.dev` and the
 workflows (F1): Go, golangci-lint, govulncheck, trivy or grype, gitleaks, hadolint, helm,
 helm-unittest, helm-docs, kubeconform, kind, kubectl, cosign, syft, actionlint, yamllint,
-markdownlint, release-please.
+markdownlint, release-please. The Docker CLI and yamllint come from Debian's signed packages;
+markdownlint-cli2 is installed with `npm ci` from `build/markdownlint/package-lock.json`
+(integrity hashes; 4 low-severity advisories in its `katex` dependency on 2026-12-22, dev-only).
