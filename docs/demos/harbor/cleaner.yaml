@@ -1,0 +1,21 @@
+# The cleaner's file: no clusters at all. Usage comes from the snapshot each
+# cluster publishes into the registry (push topology, ADR 0038).
+version: 1
+provider: oci
+defaults:
+  safeguards: {minKeep: 2, minAge: 7d, maxDeletePercent: 60}
+registries:
+  - name: harbor
+    endpoint: tidekeeper-registry:5000
+    authRef: {authType: anonymous, allowDiscouragedAuth: {reason: local demo registry}}
+    transport: {plainHTTP: {reason: local demo registry without TLS}}
+    discovery: {repositories: [demo/web, demo/api]}
+    usageSources:
+      - snapshot: {oci: "tidekeeper-registry:5000/tidekeeper/usage:prod-eu", maxAge: 30m}
+    rules:
+      - id: old
+        delete: {olderThanDays: 30}
+      - id: stable
+        keep: {tags: [stable, latest]}
+      - id: releases
+        keep: {tagPrefix: release-}

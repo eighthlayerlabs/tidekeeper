@@ -23,7 +23,7 @@ DEV = docker run --rm $(if $(DEV_NETWORK),--network $(DEV_NETWORK)) \
 	-v tidekeeper-gomod:/go/pkg/mod -v tidekeeper-gocache:/root/.cache/go-build \
 	-v tidekeeper-trivy:/root/.cache/trivy \
 	-v /var/run/docker.sock:/var/run/docker.sock \
-	-e TK_DEV=1 -e PROVIDER=$(PROVIDER) -e FUZZTIME=$(FUZZTIME) \
+	-e TK_DEV=1 -e PROVIDER=$(PROVIDER) -e FUZZTIME=$(FUZZTIME) -e TK_HOST_SRC="$(CURDIR)" \
 	$(DEV_IMAGE)
 endif
 
@@ -116,7 +116,10 @@ kind-down: ## Delete the kind cluster "tidekeeper"
 	$(DEV) hack/kind.sh down
 
 ## --- Docs and release --------------------------------------------------------
-.PHONY: docs release-dry-run clean
+.PHONY: docs demos release-dry-run clean
+demos: DEV_NETWORK = $(REGISTRY_NET)
+demos: ## Record the documentation GIFs with VHS (needs registry-up; DEMO=name for one)
+	$(DEV) env DEMO=$(DEMO) hack/demos.sh
 docs: ## Regenerate reference docs (F12)
 	$(DEV) hack/pending.sh F12 docs
 release-dry-run: ## Build, checksum, SBOM, sign with a test key (F12)

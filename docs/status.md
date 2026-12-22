@@ -97,7 +97,7 @@ local file outside the repository (e.g. `~/.config/tidekeeper/sandbox.env`, mode
 ## Known pending items
 
 - `explain --schedules` and Go/Helm validation parity: F11.
-- Cron expressions in config: F8.
+- Cron expressions in config: F8b.
 - Text log colors: not implemented (plain text).
 - Provider modules use `replace` to the working tree (ADR 0035): `go install …@version` works
   only for `tidekeeper-oci`.
@@ -106,7 +106,9 @@ local file outside the repository (e.g. `~/.config/tidekeeper/sandbox.env`, mode
   owner's explicit permission (spec 11.3).
 - golangci-lint reports one issue per line: a depguard finding can hide behind another linter's
   finding on the same import line.
-- OCI adapter: no referrers listing yet (`orphanReferrers`), no `Preflight` (F6), no
-  revalidation read (F8). The integration test's delete loop stands in for apply until F8.
+- OCI adapter: no referrers listing yet (`orphanReferrers`).
+- Documentation GIFs (owner request, 2026-12-22): done for README, getting started, apply and
+  cluster access (`docs/demos/README.md`, `make demos`). New guides with examples get a
+  recording in the same style; re-record when command output changes.
 - `tidekeeper-oci` grew from 5.1 MB to 9.3 MB by linking `net/http` + TLS (oras-go itself
   ≈ 65 KB of code).

@@ -7,6 +7,8 @@
 
 Without either key, `apply` reports `not-authorized` with the missing key and deletes nothing.
 
+![A reviewed plan applied with two keys; an image rolled back to during the review is skipped](../assets/demos/apply.gif)
+
 ## Reviewed flow (recommended)
 
 ```sh

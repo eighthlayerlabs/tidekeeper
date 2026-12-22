@@ -48,7 +48,9 @@ which to delete.
 
 ## Quick start (plan mode)
 
-Planned interface, available from the first release:
+![An image 120 days old survives a 30-day rule because production still runs it](docs/assets/demos/quickstart.gif)
+
+Nothing is released yet; build from source or use the development container:
 
 ```sh
 tidekeeper-oci validate --config tidekeeper.yaml   # offline validation
@@ -90,7 +92,9 @@ Every authentication method: [`docs/auth/`](docs/auth/README.md). Provider detai
 ## Documentation
 
 - [Design](docs/design.md) and [architecture decisions](docs/adr/README.md)
-- Guides: [applying a plan](docs/guides/apply.md), [cluster access and topology](docs/guides/cluster-access.md)
+- Guides: [getting started](docs/guides/getting-started.md), [applying a plan](docs/guides/apply.md),
+  [cluster access and topology](docs/guides/cluster-access.md)
+- [How the documentation GIFs are recorded](docs/demos/README.md)
 - [Dependencies](docs/dependencies.md) and the generated [dependency report](docs/deps-report.md)
 - [Contributing](CONTRIBUTING.md), [security policy](SECURITY.md),
   [code of conduct](CODE_OF_CONDUCT.md)

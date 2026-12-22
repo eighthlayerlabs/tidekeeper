@@ -1,0 +1,16 @@
+# The collector's file in prod-eu (push topology, ADR 0038). In production it
+# runs in a CronJob inside the cluster with inCluster: true; the recording
+# reads kind with the read-only collector ServiceAccount instead.
+version: 1
+provider: oci
+clusters:
+  - name: prod-eu
+    endpoint: https://tidekeeper-control-plane:6443
+    caFile: kind/ca.pem
+    auth: {authType: token, secretRefs: {token: {file: kind/collector.token}}}
+registries:
+  - name: harbor
+    endpoint: tidekeeper-registry:5000
+    authRef: {authType: anonymous, allowDiscouragedAuth: {reason: local demo registry}}
+    transport: {plainHTTP: {reason: local demo registry without TLS}}
+    usageSources: [{kubernetes: {clusters: [prod-eu]}}]

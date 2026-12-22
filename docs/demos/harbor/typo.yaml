@@ -1,0 +1,24 @@
+# The demo harbor: the local registry of `make registry-up`, seeded by
+# tk-seed. Recordings run against it (docs/demos/README.md).
+# Never use anonymous access or plain HTTP for a real registry.
+version: 1
+provider: oci
+defaults:
+  safeguards: {minKeep: 2, minAge: 7d, maxDeletePercent: 60}
+registries:
+  - name: harbor
+    endpoint: localhost:5000
+    authRef: {authType: anonymous, allowDiscouragedAuth: {reason: local demo registry}}
+    transport: {plainHTTP: {reason: local demo registry without TLS}}
+    discovery: {repositories: [demo/web, demo/api]}
+    # What production runs, published by `collect` in each cluster.
+    usageSources: [{snapshot: {file: prod-usage.json, maxAge: 1h}}]
+    # The policy key: this file allows deletions; apply still needs --apply.
+    dryRun: false
+    rules:
+      - id: old
+        delete: {olderThanDayz: 30}
+      - id: stable
+        keep: {tags: [stable, latest]}
+      - id: releases
+        keep: {tagPrefix: release-}

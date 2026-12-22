@@ -202,3 +202,8 @@ helm-unittest, helm-docs, kubeconform, kind, kubectl, cosign, syft, actionlint, 
 markdownlint, release-please. The Docker CLI and yamllint come from Debian's signed packages;
 markdownlint-cli2 is installed with `npm ci` from `build/markdownlint/package-lock.json`
 (integrity hashes; 4 low-severity advisories in its `katex` dependency on 2026-12-22, dev-only).
+
+Documentation recordings (`make demos`, `docs/demos/README.md`) run
+[VHS](https://github.com/charmbracelet/vhs) v2.0.1 (MIT) from its container image, pinned by
+digest in `hack/demos.sh`. It only renders GIFs from the scripts in `docs/demos/`; nothing it
+produces is executed or linked.
