@@ -84,6 +84,9 @@ func renderTable(w io.Writer, p plan.Plan, verbose bool) error {
 		if r.Reason != nil {
 			fmt.Fprintf(&b, "  %s: %s\n", r.Reason.Ref, r.Reason.Message)
 		}
+		for _, bl := range r.Apply.BlockedBy {
+			fmt.Fprintf(&b, "  apply blocked: %s\n", bl)
+		}
 		b.WriteString("  REPOSITORY\tDIGEST\tTAGS\tDECISION\tREASON\n")
 		for _, x := range rows(r, verbose) {
 			fmt.Fprintf(&b, "  %s\t%s\t%s\t%s\t%s\n", x.repo, x.digest, x.tags, x.decision, x.reason)
@@ -105,6 +108,9 @@ func renderMarkdown(w io.Writer, p plan.Plan, verbose bool) error {
 		fmt.Fprintf(&b, "\n## Registry `%s`\n\n- Endpoint: `%s`\n- Status: **%s**\n- Apply authorized: %v\n", r.Name, r.Endpoint, r.Status, r.Apply.Authorized)
 		for _, k := range r.Apply.MissingKeys {
 			fmt.Fprintf(&b, "  - missing key: %s\n", k)
+		}
+		for _, bl := range r.Apply.BlockedBy {
+			fmt.Fprintf(&b, "  - blocked by: %s\n", escapeCell(bl))
 		}
 		b.WriteString("\n| Repository | Digest | Tags | Decision | Reason |\n|---|---|---|---|---|\n")
 		for _, x := range rows(r, verbose) {

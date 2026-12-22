@@ -2,7 +2,9 @@ package acr
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
+	"fmt"
 	"net/http/httptest"
 	"net/netip"
 	"strings"
@@ -193,4 +195,38 @@ func TestContractDeleteAndUntag(t *testing.T) {
 	if _, err := a.ListManifests(ctx, "team/missing"); !errors.Is(err, providers.ErrRepositoryNotFound) {
 		t.Fatalf("unknown repository listing: %v", err)
 	}
+}
+
+func TestContractPreflightProbes(t *testing.T) {
+	f := newFakeACR(t)
+	a := staticAdapter(t, f, f.start())
+	ctx := context.Background()
+	if _, err := a.Ping(ctx); err != nil {
+		t.Fatalf("ping: %v", err)
+	}
+	if ok, err := a.RepositoryExists(ctx, "team/web"); !ok || err != nil {
+		t.Fatalf("exists: %v %v", ok, err)
+	}
+	if ok, err := a.RepositoryExists(ctx, "team/missing"); ok || err != nil {
+		t.Fatalf("missing: %v %v", ok, err)
+	}
+	if p, _, err := a.DeletePermission(ctx, "team/web"); p != providers.PermissionUnverifiable || err != nil {
+		t.Fatalf("opaque token: %v %v", p, err)
+	}
+	if a.Endpoint().Host == "" {
+		t.Fatal("endpoint")
+	}
+
+	// ACR access tokens are JWTs with an access claim.
+	g := newFakeACR(t)
+	g.access = jwtWithAccess("team/web", "pull", "delete")
+	if p, _, err := staticAdapter(t, g, g.start()).DeletePermission(ctx, "team/web"); p != providers.PermissionGranted || err != nil {
+		t.Fatalf("jwt: %v %v", p, err)
+	}
+}
+
+func jwtWithAccess(repo string, actions ...string) string {
+	enc := base64.RawURLEncoding.EncodeToString
+	claims := fmt.Sprintf(`{"access":[{"type":"repository","name":%q,"actions":[%s]}]}`, repo, `"`+strings.Join(actions, `","`)+`"`)
+	return enc([]byte(`{"alg":"none"}`)) + "." + enc([]byte(claims)) + ".sig"
 }

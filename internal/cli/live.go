@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"slices"
 
 	"github.com/eighthlayerlabs/tidekeeper/internal/auth"
 	"github.com/eighthlayerlabs/tidekeeper/internal/buildinfo"
@@ -24,12 +25,17 @@ const defaultMaxConcurrentRegistries = 2
 type liveListing struct {
 	inventories map[string]core.Inventory
 	errors      map[string]error
+	blockers    map[string][]string // apply blockers per registry (phase 6)
 }
 
 // listRegistries lists every registry of f (or only the selected one)
-// through this binary's adapter for the file's provider.
-func listRegistries(ctx context.Context, b Binary, rt Runtime, f *config.File, baseDir, only string, log *slog.Logger) liveListing {
+// through this binary's adapter for the file's provider. include, when not
+// nil, skips registries for which it returns false (listed by the caller).
+func listRegistries(ctx context.Context, b Binary, rt Runtime, f *config.File, baseDir, only string, log *slog.Logger, include func(*config.Registry) bool) liveListing {
 	regs := selectedRegistries(f, only)
+	if include != nil {
+		regs = slices.DeleteFunc(regs, func(r *config.Registry) bool { return !include(r) })
+	}
 	out := liveListing{inventories: map[string]core.Inventory{}, errors: map[string]error{}}
 	invs := make([]core.Inventory, len(regs))
 	errs := make([]error, len(regs))

@@ -1,0 +1,40 @@
+package providers
+
+import (
+	"context"
+	"crypto/tls"
+	"time"
+)
+
+// Endpoint is where a registry is reached, for network checks.
+type Endpoint struct {
+	Host      string // host[:port]
+	PlainHTTP bool
+	TLS       *tls.Config // nil: system roots
+}
+
+// Permission is the outcome of a side-effect-free delete permission check
+// (ADR 0013).
+type Permission string
+
+// Permission outcomes.
+const (
+	PermissionGranted      Permission = "granted"
+	PermissionDenied       Permission = "denied"
+	PermissionUnverifiable Permission = "unverifiable"
+)
+
+// Prober is implemented by adapters that support preflight (phase 6). Every
+// method is read-only on the registry.
+type Prober interface {
+	// Endpoint returns the address and TLS settings used by the adapter.
+	Endpoint() Endpoint
+	// Ping checks credentials against the registry API and returns the
+	// server's Date header (zero if absent) for the clock skew check.
+	Ping(ctx context.Context) (time.Time, error)
+	// RepositoryExists reports whether repo exists (and can be read).
+	RepositoryExists(ctx context.Context, repo string) (bool, error)
+	// DeletePermission checks, without side effects, whether the
+	// credentials may delete in repo; detail explains how it was decided.
+	DeletePermission(ctx context.Context, repo string) (p Permission, detail string, err error)
+}

@@ -19,7 +19,8 @@ Start a new session in the repository root with:
 | F3 validation phases 1-5, `validate`, `explain` | done |
 | F4 generic OCI adapter + integration tests against `registry:3` | done (ADR 0033, 0034) |
 | F5 ACR adapter, multi-registry, auth types; nested modules | done (ADR 0035), against spec-shaped fixtures only |
-| F6 preflight (phase 6): registry and cluster connectivity, permissions, repositories | **next** |
+| F6a registry preflight (phase 6), `preflight` command, `plan` integration | done (ADR 0036) |
+| F6b cluster and external source checks in phase 6 (minimal Kubernetes client, kind) | **next** |
 | F7-F12 | pending (spec phases; `docs/design.md` §11) |
 
 Repository: <https://github.com/eighthlayerlabs/tidekeeper>, **public since 2026-12-22**

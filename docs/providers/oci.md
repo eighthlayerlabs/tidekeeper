@@ -199,6 +199,9 @@ registries:
     **UNVERIFIED**.
 - **Permission needed for the check:** the same credentials as normal operation.
 
+**Implemented (F6, ADR 0036):** the token-claim check, through a `HEAD` request so no mutating
+verb is sent. The opt-in `DELETE` probe above is not implemented.
+
 ## 8. Authentication
 
 | tidekeeper type | How it works | Status | Source |

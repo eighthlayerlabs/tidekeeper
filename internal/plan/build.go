@@ -26,6 +26,9 @@ type Options struct {
 	ApplyFlag bool
 	Env       config.Settings
 	Registry  string // when set, only this registry is planned
+	// ApplyBlockers per registry name: reasons apply is not allowed even
+	// with both keys (phase 6 failures, preflight not run).
+	ApplyBlockers map[string][]string
 }
 
 // Build computes the plan. A registry that cannot be planned is reported as
@@ -62,7 +65,9 @@ func fixedWarnings() []Warning {
 }
 
 func buildRegistry(o Options, idx int, r *config.Registry) Registry {
-	reg := Registry{Name: r.Name, Endpoint: r.Endpoint, Status: StatusOK}
+	// Blockers are recorded even when the registry then fails, so the report
+	// always says why apply is not allowed.
+	reg := Registry{Name: r.Name, Endpoint: r.Endpoint, Status: StatusOK, Apply: Authorization{BlockedBy: o.ApplyBlockers[r.Name]}}
 	inv, ok := o.Inventories[r.Name]
 	if err := o.InventoryErrors[r.Name]; err != nil || !ok {
 		reg.Status = StatusFailed
@@ -73,7 +78,7 @@ func buildRegistry(o Options, idx int, r *config.Registry) Registry {
 	if err != nil {
 		return failed(reg, err)
 	}
-	reg.Apply = authorize(*regEff.Settings.DryRun, o.ApplyFlag)
+	reg.Apply = authorize(*regEff.Settings.DryRun, o.ApplyFlag, o.ApplyBlockers[r.Name])
 	reg.Warnings = registryWarnings(regEff, idx)
 	idxUsage, notes := usageFor(o, r)
 	for _, n := range notes {
@@ -129,8 +134,9 @@ func usageFor(o Options, r *config.Registry) (*usage.Index, []string) {
 	return o.Usage, nil
 }
 
-// authorize evaluates the two independent apply keys (ADR 0010).
-func authorize(dryRun, applyFlag bool) Authorization {
+// authorize evaluates the two independent apply keys (ADR 0010) and the
+// blockers; any of them prevents apply.
+func authorize(dryRun, applyFlag bool, blockers []string) Authorization {
 	var missing []string
 	if dryRun {
 		missing = append(missing, KeyConfig)
@@ -138,5 +144,5 @@ func authorize(dryRun, applyFlag bool) Authorization {
 	if !applyFlag {
 		missing = append(missing, KeyDeployment)
 	}
-	return Authorization{Authorized: len(missing) == 0, MissingKeys: missing}
+	return Authorization{Authorized: len(missing) == 0 && len(blockers) == 0, MissingKeys: missing, BlockedBy: blockers}
 }

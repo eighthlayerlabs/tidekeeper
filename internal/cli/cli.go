@@ -81,6 +81,8 @@ func RunWith(b Binary, args []string, rt Runtime) int {
 		return runPlan(b, args[1:], rt)
 	case "inventory":
 		return runInventory(b, args[1:], rt)
+	case "preflight":
+		return runPreflight(b, args[1:], rt)
 	default:
 		writeLine(rt.Stderr, fmt.Sprintf("%s: unknown or not yet implemented subcommand %q", b.Name, args[0]))
 		printUsage(b, rt.Stderr)
@@ -102,6 +104,7 @@ func printUsage(b Binary, w io.Writer) {
 	writeLine(w, fmt.Sprintf("Usage: %s <subcommand> [flags]\n\nProviders: %s\n\nSubcommands:\n"+
 		"  validate  validation phases 1-5, offline\n"+
 		"  explain   effective configuration and why a manifest gets its decision\n"+
+		"  preflight phases 1-6: connectivity, credentials, repositories, permissions\n"+
 		"  inventory list the registries and write the inventory (JSON)\n"+
 		"  plan      compute a plan (never deletes)\n"+
 		"  version   print build information\n", b.Name, strings.Join(b.Providers, ", ")))

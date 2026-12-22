@@ -273,3 +273,16 @@ func writeErr(w http.ResponseWriter, status int, code string) {
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(map[string]any{"errors": []any{map[string]string{"code": code, "message": strings.ToLower(code)}}})
 }
+
+// deletedRequests lists the DELETE requests received.
+func (f *fakeRegistry) deletedRequests() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var out []string
+	for _, r := range f.requests {
+		if strings.HasPrefix(r, "DELETE ") {
+			out = append(out, r)
+		}
+	}
+	return out
+}

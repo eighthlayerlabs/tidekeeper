@@ -43,7 +43,18 @@ type Registry struct {
 	Repositories                   []RepositoryOverride `json:"repositories,omitempty"`
 	Discovery                      *Discovery           `json:"discovery,omitempty"`
 	Transport                      *Transport           `json:"transport,omitempty"`
+	Preflight                      *PreflightSettings   `json:"preflight,omitempty"`
 	Settings
+}
+
+// PreflightSettings tune phase 6 for one registry (spec 5.9, ADR 0013).
+type PreflightSettings struct {
+	// MissingRepositories is "fail" (default) or "warn" for repositories in
+	// discovery.repositories that do not exist.
+	MissingRepositories string `json:"missingRepositories,omitempty"`
+	// RequireVerifiedDeletePermission turns "delete permission not
+	// verifiable" into a failure that blocks apply.
+	RequireVerifiedDeletePermission bool `json:"requireVerifiedDeletePermission,omitempty"`
 }
 
 // Discovery selects which repositories are listed. Without it the provider's

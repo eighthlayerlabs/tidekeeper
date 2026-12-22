@@ -355,3 +355,47 @@ func TestPlanAndApplyAgainstRegistry(t *testing.T) {
 		}
 	}
 }
+
+func runCLI(t *testing.T, args ...string) (string, string, int) {
+	t.Helper()
+	var out, errb bytes.Buffer
+	b := cli.Binary{Name: "tidekeeper-oci", Providers: []string{"oci"}, Adapters: map[string]providers.Factory{"oci": oci.Factory}}
+	rt := cli.Runtime{Stdout: &out, Stderr: &errb, LookupEnv: os.LookupEnv, Clock: clock.Real{}}
+	code := cli.RunWith(b, args, rt)
+	return out.String(), errb.String(), code
+}
+
+// TestPreflightAgainstRegistry: phase 6 passes against registry:3 (with the
+// expected warnings: plain HTTP, delete permission not verifiable without a
+// token flow) and fails, blocking apply, for a missing repository.
+func TestPreflightAgainstRegistry(t *testing.T) {
+	ctx := context.Background()
+	repo := repoName(t, "web")
+	if _, err := (seed.Pusher{Endpoint: endpoint}).Image(ctx, repo, daysAgo(1), amd64, "x", "v1"); err != nil {
+		t.Fatal(err)
+	}
+	cfg := writePlanConfig(t, repo, core.Digest("sha256:"+strings.Repeat("0", 64)))
+	out, stderr, code := runCLI(t, "preflight", "--config", cfg)
+	if code != cli.ExitOK || !strings.Contains(out, `"number":6`) || !strings.Contains(out, `"status":"warn"`) {
+		t.Fatalf("exit %d\n%s\n%s", code, out, stderr)
+	}
+	for _, want := range []string{`"status":"ok","code":"dns"`, `"status":"warn","code":"delete-permission"`, "1 of 1 declared repositories exist"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in\n%s", want, out)
+		}
+	}
+
+	missing := writePlanConfig(t, repo+"-missing", core.Digest("sha256:"+strings.Repeat("0", 64)))
+	out, _, code = runCLI(t, "preflight", "--config", missing)
+	if code != 60 || !strings.Contains(out, "does not exist") {
+		t.Fatalf("missing repository: exit %d\n%s", code, out)
+	}
+	out, _, _ = runCLI(t, "plan", "--config", missing, "--apply")
+	var p plan.Plan
+	if err := json.Unmarshal([]byte(out), &p); err != nil {
+		t.Fatal(err)
+	}
+	if p.Registries[0].Apply.Authorized || len(p.Registries[0].Apply.BlockedBy) == 0 {
+		t.Fatalf("a failed preflight must block apply: %+v", p.Registries[0].Apply)
+	}
+}
