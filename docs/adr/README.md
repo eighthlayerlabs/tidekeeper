@@ -39,6 +39,7 @@
 | [0035](0035-provider-modules-in-practice.md) | Provider modules in practice: replaces, all-in-one, contract tests | accepted |
 | [0036](0036-registry-preflight.md) | Preflight (phase 6): registries, clusters, usage sources | accepted |
 | [0037](0037-kubernetes-usage-collector.md) | Kubernetes usage collector | accepted |
+| [0038](0038-push-topology-and-registry-ownership.md) | Push topology, snapshot freshness, one owner per registry | accepted |
 
 ADRs decided by the owner during the grilling are binding; ADRs delegated to the implementer
 can be reverted by the owner with a superseding ADR.

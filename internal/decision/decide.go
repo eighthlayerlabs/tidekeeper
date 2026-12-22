@@ -67,6 +67,9 @@ func usageOf(in Input, d core.Digest) []core.UsageRef {
 
 // inScope reports whether a manifest is evaluated by rules (ADR 0003).
 func inScope(m core.Manifest, allowed []string) bool {
+	if m.ArtifactType == core.UsageSnapshotArtifactType {
+		return false
+	}
 	if m.IsImage() {
 		return true
 	}

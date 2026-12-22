@@ -15,6 +15,8 @@ import (
 	"github.com/eighthlayerlabs/tidekeeper/internal/core"
 	"github.com/eighthlayerlabs/tidekeeper/internal/kube"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers"
+	ociadapter "github.com/eighthlayerlabs/tidekeeper/internal/providers/oci"
+	"github.com/eighthlayerlabs/tidekeeper/internal/snapshots"
 	"github.com/eighthlayerlabs/tidekeeper/internal/usage"
 )
 
@@ -53,6 +55,24 @@ func newUsageCollector(ctx context.Context, b Binary, c common, rt Runtime, f *c
 	}
 }
 
+// FetchOCI implements sources.Loader.FetchOCI.
+func (u *usageCollector) FetchOCI(ref string) (usage.Snapshot, error) {
+	r, err := snapshots.ParseRef(ref)
+	if err != nil {
+		return usage.Snapshot{}, err
+	}
+	store, err := u.resolver.store(r.Host)
+	if err != nil {
+		return usage.Snapshot{}, err
+	}
+	return snapshots.FetchOCI(u.ctx, store, r)
+}
+
+// FetchHTTPS implements sources.Loader.FetchHTTPS.
+func (u *usageCollector) FetchHTTPS(url string) (usage.Snapshot, error) {
+	return snapshots.FetchHTTPS(u.ctx, snapshots.HTTPClient(), url)
+}
+
 // Collect implements sources.Loader.Collect.
 func (u *usageCollector) Collect(cluster string) (usage.Snapshot, error) {
 	u.mu.Lock()
@@ -89,13 +109,15 @@ type registryResolver struct {
 	byHost map[string]*config.Registry
 	open   func(*config.Registry) (providers.Provider, error)
 
+	userAgent string
+
 	mu       sync.Mutex
-	adapters map[string]providers.TagResolver
+	adapters map[string]providers.Provider
 }
 
 func newRegistryResolver(b Binary, f *config.File, env providers.Env) *registryResolver {
 	factory, ferr := adapterFor(b, f.Provider)
-	r := &registryResolver{byHost: map[string]*config.Registry{}, adapters: map[string]providers.TagResolver{}}
+	r := &registryResolver{byHost: map[string]*config.Registry{}, adapters: map[string]providers.Provider{}, userAgent: env.UserAgent}
 	for i := range f.Registries {
 		r.byHost[usage.NormalizeRegistry(f.Registries[i].Endpoint)] = &f.Registries[i]
 	}
@@ -123,10 +145,23 @@ func (r *registryResolver) ResolveTag(ctx context.Context, registry, repo, tag s
 }
 
 func (r *registryResolver) adapter(host string) (providers.TagResolver, error) {
+	p, err := r.provider(host)
+	if err != nil {
+		return nil, err
+	}
+	a, ok := p.(providers.TagResolver)
+	if !ok {
+		return nil, fmt.Errorf("the adapter for %s cannot resolve tags", host)
+	}
+	return a, nil
+}
+
+// provider returns (and caches) the adapter of the configured registry host.
+func (r *registryResolver) provider(host string) (providers.Provider, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if a, ok := r.adapters[host]; ok {
-		return a, nil
+	if p, ok := r.adapters[host]; ok {
+		return p, nil
 	}
 	reg, ok := r.byHost[host]
 	if !ok {
@@ -136,10 +171,29 @@ func (r *registryResolver) adapter(host string) (providers.TagResolver, error) {
 	if err != nil {
 		return nil, err
 	}
-	a, ok := p.(providers.TagResolver)
-	if !ok {
-		return nil, fmt.Errorf("the %s adapter cannot resolve tags", reg.Name)
+	r.adapters[host] = p
+	return p, nil
+}
+
+// store returns the artifact store for host: the configured registry's
+// adapter (its credentials), or anonymous TLS access for other hosts.
+func (r *registryResolver) store(host string) (providers.ArtifactStore, error) {
+	var p providers.Provider
+	if _, ok := r.byHost[host]; ok {
+		var err error
+		if p, err = r.provider(host); err != nil {
+			return nil, err
+		}
+	} else {
+		a, err := ociadapter.New(ociadapter.Options{Endpoint: host, UserAgent: r.userAgent})
+		if err != nil {
+			return nil, err
+		}
+		p = a
 	}
-	r.adapters[host] = a
-	return a, nil
+	s, ok := p.(providers.ArtifactStore)
+	if !ok {
+		return nil, fmt.Errorf("the adapter for %s cannot store artifacts", host)
+	}
+	return s, nil
 }

@@ -179,3 +179,15 @@ func TestPreflightCommand(t *testing.T) {
 		t.Fatalf("missing --config: exit %d", code)
 	}
 }
+
+func TestCollectUnknownClusterWritesIncompleteSnapshot(t *testing.T) {
+	out, _, code := runWith(t, liveBinary(t), "collect", "--config", fixtures+"config.yaml", "--cluster", "nope")
+	if code != ExitRegistry || !strings.Contains(out, `"complete": false`) || !strings.Contains(out, `"source": "nope"`) {
+		t.Fatalf("exit %d\n%s", code, out)
+	}
+	for _, args := range [][]string{{"collect"}, {"collect", "--config", "x", "--cluster", "a", "--publish", "no-host:tag"}} {
+		if _, _, code := runWith(t, liveBinary(t), args...); code != ExitUsage {
+			t.Fatalf("%v: exit %d", args, code)
+		}
+	}
+}

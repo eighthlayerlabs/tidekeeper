@@ -3,8 +3,11 @@ package validate
 import (
 	"fmt"
 	"path/filepath"
+	"time"
 
 	"github.com/eighthlayerlabs/tidekeeper/internal/config"
+	"github.com/eighthlayerlabs/tidekeeper/internal/snapshots"
+	"github.com/eighthlayerlabs/tidekeeper/internal/x/units"
 )
 
 // checkClusters validates the cluster allowlist (inline or clustersFrom) and
@@ -53,6 +56,7 @@ func checkExternalSources(f *config.File, c *collector) map[string]bool {
 			c.fail("external-sources", fmt.Sprintf("externalUsageSources[%d].name", i), fmt.Sprintf("duplicate source name %q", e.Name))
 		}
 		names[e.Name] = true
+		checkSnapshotSource(e.SnapshotSource, fmt.Sprintf("externalUsageSources[%d]", i), c)
 	}
 	return names
 }
@@ -84,6 +88,29 @@ func checkSourceRefs(u config.UsageSourceRef, at string, clusters, externals map
 	}
 	if u.External != "" && !externals[u.External] {
 		c.fail("usage-sources", at+".external", fmt.Sprintf("external source %q is not declared in externalUsageSources", u.External))
+	}
+	if u.Snapshot != nil {
+		checkSnapshotSource(*u.Snapshot, at+".snapshot", c)
+	}
+}
+
+// longMaxAge is the snapshot age above which validation warns: deployments
+// made after a snapshot (e.g. a rollback to an old image) are invisible until
+// the next one (ADR 0038).
+const longMaxAge = 6 * time.Hour
+
+// checkSnapshotSource validates an OCI reference and warns about long maxAge.
+func checkSnapshotSource(s config.SnapshotSource, at string, c *collector) {
+	if s.OCI != "" {
+		if _, err := snapshots.ParseRef(s.OCI); err != nil {
+			c.fail("usage-sources", at+".oci", err.Error())
+		}
+	}
+	if s.MaxAge == "" {
+		return
+	}
+	if d, err := units.ParseDuration(s.MaxAge); err == nil && d > longMaxAge {
+		c.warn("usage-sources", at+".maxAge", fmt.Sprintf("maxAge %s: images deployed after a snapshot are unprotected for up to that long; collect every few minutes and keep maxAge at or below %s", s.MaxAge, longMaxAge))
 	}
 }
 
