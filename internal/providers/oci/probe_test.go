@@ -128,3 +128,34 @@ func TestContractResolveTag(t *testing.T) {
 		t.Fatal("invalid tag must fail")
 	}
 }
+
+func TestContractFetchArtifact(t *testing.T) {
+	const mt = "application/vnd.example.test+json"
+	f := newFakeRegistry()
+	ld, ls := f.addBlob([]byte(`{"hello":"world"}`))
+	cd, cs := f.addBlob([]byte(`{}`))
+	f.addManifest("usage", mtImage, map[string]any{
+		"schemaVersion": 2, "mediaType": mtImage, "artifactType": mt,
+		"config": map[string]any{"mediaType": "application/vnd.oci.empty.v1+json", "digest": cd, "size": cs},
+		"layers": []any{map[string]any{"mediaType": mt, "digest": ld, "size": ls}},
+	}, "prod")
+	f.addImage("usage", "", 1, "image")
+	a := adapter(t, f.start(t), orasauth.EmptyCredential)
+	ctx := context.Background()
+	data, d, err := a.FetchArtifact(ctx, "usage", "prod", mt, 1024)
+	if err != nil || string(data) != `{"hello":"world"}` || d == "" {
+		t.Fatalf("%s %s %v", data, d, err)
+	}
+	if _, _, err := a.FetchArtifact(ctx, "usage", "prod", mt, 4); err == nil {
+		t.Fatal("size limit")
+	}
+	if _, _, err := a.FetchArtifact(ctx, "usage", "image", mt, 1024); err == nil {
+		t.Fatal("an image is not the requested artifact type")
+	}
+	if _, _, err := a.FetchArtifact(ctx, "usage", "missing", mt, 1024); err == nil {
+		t.Fatal("missing tag")
+	}
+	if _, err := a.PushArtifact(ctx, "usage", "../x", mt, nil); err == nil {
+		t.Fatal("invalid tag")
+	}
+}

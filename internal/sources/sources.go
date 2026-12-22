@@ -15,8 +15,10 @@ import (
 	"github.com/eighthlayerlabs/tidekeeper/internal/x/units"
 )
 
-// DefaultMaxAge applies to snapshot sources without maxAge.
-const DefaultMaxAge = 24 * time.Hour
+// DefaultMaxAge applies to snapshot sources without maxAge. Deployments made
+// after a snapshot are invisible until the next one, so the default is
+// short (ADR 0038); collect every few minutes.
+const DefaultMaxAge = time.Hour
 
 // Loader resolves usage per registry.
 type Loader struct {
@@ -27,6 +29,10 @@ type Loader struct {
 	// Collect returns one cluster's usage (the caller memoises it per run);
 	// nil leaves kubernetes sources unknown (fail-closed).
 	Collect func(cluster string) (usage.Snapshot, error)
+	// FetchOCI and FetchHTTPS read remote snapshots (push topology); nil in
+	// offline runs, which makes those sources unknown (fail-closed).
+	FetchOCI   func(ref string) (usage.Snapshot, error)
+	FetchHTTPS func(url string) (usage.Snapshot, error)
 }
 
 // Result is the usage of one registry plus human-readable notes about sources
@@ -87,8 +93,10 @@ func (l Loader) load(src config.UsageSourceRef) (usage.Snapshot, string) {
 	switch {
 	case src.Snapshot != nil && src.Snapshot.File != "":
 		return l.loadFile(*src.Snapshot)
-	case src.Snapshot != nil:
-		return incomplete("snapshot", "https and oci snapshot sources are not available yet (planned for F7); usage unknown")
+	case src.Snapshot != nil && src.Snapshot.OCI != "":
+		return l.loadRemote(src.Snapshot.OCI, src.Snapshot.MaxAge, l.FetchOCI)
+	case src.Snapshot != nil && src.Snapshot.HTTPS != "":
+		return l.loadRemote(src.Snapshot.HTTPS, src.Snapshot.MaxAge, l.FetchHTTPS)
 	case src.Kubernetes != nil:
 		return incomplete("kubernetes", "no Kubernetes collector in this run; usage unknown")
 	default:
@@ -122,6 +130,21 @@ func (l Loader) loadFile(s config.SnapshotSource) (usage.Snapshot, string) {
 	}
 	if note := stale(snap, s.MaxAge, l.Now); note != "" {
 		return incomplete(s.File, note)
+	}
+	return snap, ""
+}
+
+// loadRemote fetches an OCI or HTTPS snapshot and checks its freshness.
+func (l Loader) loadRemote(loc, maxAge string, fetch func(string) (usage.Snapshot, error)) (usage.Snapshot, string) {
+	if fetch == nil {
+		return incomplete(loc, "remote snapshot "+loc+" not fetched in this run (offline); usage unknown")
+	}
+	snap, err := fetch(loc)
+	if err != nil {
+		return incomplete(loc, fmt.Sprintf("cannot fetch %s: %v; usage unknown", loc, err))
+	}
+	if note := stale(snap, maxAge, l.Now); note != "" {
+		return incomplete(loc, note)
 	}
 	return snap, ""
 }

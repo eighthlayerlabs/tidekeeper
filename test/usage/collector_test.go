@@ -126,3 +126,61 @@ func TestPlanProtectsEveryUsageKind(t *testing.T) {
 		t.Logf("plan:\n%s\nlogs:\n%s", out, stderr)
 	}
 }
+
+func planDecisions(t *testing.T, cfg string) map[core.Digest]core.Decision {
+	t.Helper()
+	out, stderr, code := run(t, "plan", "--config", cfg)
+	if code != 0 {
+		t.Fatalf("plan exit %d\n%s", code, stderr)
+	}
+	var p plan.Plan
+	if err := json.Unmarshal([]byte(out), &p); err != nil {
+		t.Fatal(err)
+	}
+	got := map[core.Digest]core.Decision{}
+	for _, repo := range p.Registries[0].Repositories {
+		for _, it := range repo.Items {
+			got[it.Digest] = it.Decision
+		}
+	}
+	return got
+}
+
+// TestPushTopologyMatchesPull: `collect --publish` stores the cluster's
+// usage in the registry; a plan whose only usage source is that snapshot
+// (no cluster access at all) decides exactly like the plan that reads the
+// cluster directly (ADR 0003, 0038).
+func TestPushTopologyMatchesPull(t *testing.T) {
+	seedUsageRepos(t)
+	pull := usageConfig(t)
+	const ref = registry + "/tidekeeper/usage:kind"
+	if _, stderr, code := run(t, "collect", "--config", pull, "--cluster", "kind", "--publish", ref); code != 0 {
+		t.Fatalf("collect exit %d\n%s", code, stderr)
+	}
+	consumer := fmt.Sprintf(`version: 1
+provider: oci
+defaults:
+  safeguards: {minKeep: 0, minAge: 1d, maxDeletePercent: 100}
+registries:
+  - name: local
+    endpoint: %s
+    authRef: {authType: anonymous, allowDiscouragedAuth: {reason: test registry}}
+    transport: {plainHTTP: {reason: test registry without TLS}}
+    discovery:
+      repositories: [kindusage/web, kindusage/db, kindusage/agent, kindusage/job, kindusage/pod, kindusage/ghost]
+    usageSources: [{snapshot: {oci: "%s", maxAge: 10m}}]
+    rules: [{id: old, delete: {olderThanDays: 30}}]
+`, registry, ref)
+	cfg := filepath.Join(t.TempDir(), "consumer.yaml")
+	if err := os.WriteFile(cfg, []byte(consumer), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	fromPull, fromPush := planDecisions(t, pull), planDecisions(t, cfg)
+	if len(fromPush) == 0 || fmt.Sprint(fromPull) != fmt.Sprint(fromPush) {
+		t.Fatalf("pull %v\npush %v", fromPull, fromPush)
+	}
+	out, _, code := run(t, "preflight", "--config", cfg)
+	if code != 0 {
+		t.Fatalf("preflight of the consumer: exit %d\n%s", code, out)
+	}
+}

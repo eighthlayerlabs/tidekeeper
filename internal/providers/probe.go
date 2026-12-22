@@ -47,3 +47,13 @@ type Prober interface {
 type TagResolver interface {
 	ResolveTag(ctx context.Context, repo, tag string) (core.Digest, error)
 }
+
+// ArtifactStore stores small artifacts (usage snapshots) in a repository of
+// the registry: one blob with a media type, tagged. Pushing needs push
+// permission on that repository only.
+type ArtifactStore interface {
+	PushArtifact(ctx context.Context, repo, tag, mediaType string, data []byte) (core.Digest, error)
+	// FetchArtifact returns the blob of repo:tag; it fails when the artifact
+	// type differs or the blob is larger than maxBytes.
+	FetchArtifact(ctx context.Context, repo, tag, mediaType string, maxBytes int64) ([]byte, core.Digest, error)
+}

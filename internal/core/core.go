@@ -65,6 +65,11 @@ type Inventory struct {
 	Repositories []Repository `json:"repositories"`
 }
 
+// UsageSnapshotArtifactType is the artifact type of the usage snapshots that
+// `collect --publish` stores in a registry. They are never evaluated by
+// rules, whatever artifactTypes says: deleting them would remove usage data.
+const UsageSnapshotArtifactType = "application/vnd.tidekeeper.usage.snapshot.v1+json"
+
 // imageMediaTypes are the manifest media types evaluated by default (ADR 0003).
 var imageMediaTypes = []string{
 	"application/vnd.oci.image.manifest.v1+json",

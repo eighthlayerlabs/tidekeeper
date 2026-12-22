@@ -130,6 +130,15 @@ func TestArtifactTypeOptIn(t *testing.T) {
 	}
 }
 
+func TestUsageSnapshotsAreNeverInScope(t *testing.T) {
+	snap := img("snap", 400, "prod-eu")
+	snap.ArtifactType = core.UsageSnapshotArtifactType
+	s := Settings{Rules: rules(t, deleteAll), ArtifactTypes: []string{core.UsageSnapshotArtifactType}}
+	if d := decisions(DecideRepository(base(t, []core.Manifest{snap}, s))); d["snap"] == core.DecisionDelete {
+		t.Fatalf("usage snapshots must never be deleted, even when opted in: %v", d)
+	}
+}
+
 func TestProtectedTagsAreDroppedFromUntag(t *testing.T) {
 	m := img("a", 40, "prod-1", "feature-x", "feature-y")
 	s := Settings{Rules: rules(t, policy.RuleSpec{Delete: &policy.SelectorSpec{TagRegex: "^(prod|feature)"}}), UntagSurplusTags: true, ProtectedTags: []string{"prod-*"}}

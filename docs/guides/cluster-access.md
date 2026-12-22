@@ -8,6 +8,41 @@ tidekeeper only **reads**: `get` and `list` on namespaces, pods, deployments, re
 statefulsets, daemonsets, jobs and cronjobs. It never reads Secrets and never writes to a
 cluster (the Lease used for locking lives in tidekeeper's own namespace, ADR 0015).
 
+## 0. Choose a topology
+
+| | Pull (hub) | Push (`collect`) | Mixed |
+|---|---|---|---|
+| Who reads the cluster | the cleaning run, over the network | a CronJob in each cluster, with its own ServiceAccount | per cluster |
+| Network | the run must reach every API server | each cluster only reaches its own API server and the registry | per cluster |
+| Credentials | one per remote cluster, held by the run | none across clusters; push permission on one repository | per cluster |
+| Freshness | read at plan time | as old as the last snapshot (`maxAge`, default 1 h) | per source |
+| Configuration | `usageSources: [{kubernetes: {clusters: [prod-eu]}}]` | `usageSources: [{snapshot: {oci: "registry.example.com/tidekeeper/usage:prod-eu", maxAge: 30m}}]` | both |
+
+Choose push when API servers are private or restricted by authorized IP ranges (AKS
+[authorized IP ranges][aks-ip] or [private clusters][aks-private], EKS
+[endpoint access control][eks-endpoint], GKE [network isolation][gke-net]). Every collector writes
+only its own snapshot; no leader is needed. Exactly one configuration and one scheduled cleaner
+must own each registry (ADR 0038).
+
+Push setup, in every cluster:
+
+```sh
+# config: clusters: [{name: prod-eu, inCluster: true}] plus the registries to protect
+tidekeeper-oci collect --config collect.yaml --cluster prod-eu \
+  --publish registry.example.com/tidekeeper/usage:prod-eu
+```
+
+Run it every few minutes and plan right after: images deployed after a snapshot are not seen
+until the next one. The snapshot repository needs push permission for the collector and pull
+permission for the cleaner; snapshots are never deleted by tidekeeper rules.
+
+[aks-ip]: <https://learn.microsoft.com/en-us/azure/aks/api-server-authorized-ip-ranges>
+[aks-private]: <https://learn.microsoft.com/en-us/azure/aks/private-clusters>
+[eks-endpoint]: <https://docs.aws.amazon.com/eks/latest/userguide/cluster-endpoint.html>
+[gke-net]: <https://cloud.google.com/kubernetes-engine/docs/how-to/authorized-networks>
+
+(Sources consulted 2026-12-22.)
+
 ## 1. Allowlist
 
 Every cluster is declared, by name and endpoint, in `clusters` (or a shared `clustersFrom`

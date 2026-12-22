@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"path/filepath"
+	"time"
 
 	"github.com/eighthlayerlabs/tidekeeper/internal/auth"
 	"github.com/eighthlayerlabs/tidekeeper/internal/buildinfo"
@@ -73,7 +74,7 @@ func runPhase6(ctx context.Context, b Binary, c common, rt Runtime, f *config.Fi
 			}
 			return kube.NewClient(cfg, nil), nil
 		},
-		Sources: sources.Loader{File: f, BaseDir: baseDir, Now: now},
+		Sources: remoteSources(ctx, b, c, rt, f, now, log),
 		Open: func(r *config.Registry) (providers.Provider, error) {
 			if ferr != nil {
 				return nil, ferr
@@ -84,6 +85,12 @@ func runPhase6(ctx context.Context, b Binary, c common, rt Runtime, f *config.Fi
 	})
 	logPhase6(log, res)
 	return res
+}
+
+// remoteSources is a loader able to read file, OCI and HTTPS snapshots.
+func remoteSources(ctx context.Context, b Binary, c common, rt Runtime, f *config.File, now time.Time, log *slog.Logger) sources.Loader {
+	uc := newUsageCollector(ctx, b, c, rt, f, now, log)
+	return sources.Loader{File: f, BaseDir: filepath.Dir(c.config), Now: now, FetchOCI: uc.FetchOCI, FetchHTTPS: uc.FetchHTTPS}
 }
 
 // clustersOf returns the allowlist, inline or from clustersFrom (already

@@ -60,7 +60,8 @@ func (p planInputs) load(ctx context.Context, b Binary, c common, rt Runtime, f 
 	}
 	loader := sources.Loader{File: f, BaseDir: baseDir, Now: now, Extra: extra}
 	if p.inventory == "" { // live run: collect cluster usage; offline plans do not touch the network
-		loader.Collect = newUsageCollector(ctx, b, c, rt, f, now, log).Collect
+		uc := newUsageCollector(ctx, b, c, rt, f, now, log)
+		loader.Collect, loader.FetchOCI, loader.FetchHTTPS = uc.Collect, uc.FetchOCI, uc.FetchHTTPS
 	}
 	return plan.Options{
 		Binary: b.Name, Version: buildinfo.Get().Version, File: f, Inventories: listing.inventories,

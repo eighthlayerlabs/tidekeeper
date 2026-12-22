@@ -38,3 +38,15 @@ var _ providers.TagResolver = (*Adapter)(nil)
 func (a *Adapter) ResolveTag(ctx context.Context, repo, tag string) (core.Digest, error) {
 	return a.reg.ResolveTag(ctx, repo, tag)
 }
+
+var _ providers.ArtifactStore = (*Adapter)(nil)
+
+// PushArtifact implements providers.ArtifactStore through the Distribution API.
+func (a *Adapter) PushArtifact(ctx context.Context, repo, tag, mediaType string, data []byte) (core.Digest, error) {
+	return a.reg.PushArtifact(ctx, repo, tag, mediaType, data)
+}
+
+// FetchArtifact implements providers.ArtifactStore through the Distribution API.
+func (a *Adapter) FetchArtifact(ctx context.Context, repo, tag, mediaType string, maxBytes int64) ([]byte, core.Digest, error) {
+	return a.reg.FetchArtifact(ctx, repo, tag, mediaType, maxBytes)
+}

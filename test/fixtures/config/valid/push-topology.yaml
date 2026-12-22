@@ -1,0 +1,11 @@
+# Push topology: each cluster publishes its usage with `collect --publish`;
+# this run reads the snapshots and contacts no cluster.
+version: 1
+provider: oci
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: TK_TEST_PASSWORD}}}
+    usageSources:
+      - snapshot: {oci: "registry.example.com/tidekeeper/usage:prod-eu", maxAge: 30m}
+      - snapshot: {oci: "registry.example.com/tidekeeper/usage:prod-us", maxAge: 30m}

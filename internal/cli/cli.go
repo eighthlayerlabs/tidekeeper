@@ -83,6 +83,8 @@ func RunWith(b Binary, args []string, rt Runtime) int {
 		return runInventory(b, args[1:], rt)
 	case "preflight":
 		return runPreflight(b, args[1:], rt)
+	case "collect":
+		return runCollect(b, args[1:], rt)
 	default:
 		writeLine(rt.Stderr, fmt.Sprintf("%s: unknown or not yet implemented subcommand %q", b.Name, args[0]))
 		printUsage(b, rt.Stderr)
@@ -106,6 +108,7 @@ func printUsage(b Binary, w io.Writer) {
 		"  explain   effective configuration and why a manifest gets its decision\n"+
 		"  preflight phases 1-6: connectivity, credentials, repositories, permissions\n"+
 		"  inventory list the registries and write the inventory (JSON)\n"+
+		"  collect   read one cluster's usage; write or publish the snapshot\n"+
 		"  plan      compute a plan (never deletes)\n"+
 		"  version   print build information\n", b.Name, strings.Join(b.Providers, ", ")))
 	writeLine(w, "tidekeeper is provided \"AS IS\", without warranties (Apache-2.0 sections 7 and 8).")
