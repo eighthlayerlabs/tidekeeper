@@ -3,6 +3,7 @@ package output
 import (
 	"fmt"
 	"io"
+	"regexp"
 	"sort"
 	"strings"
 	"text/tabwriter"
@@ -55,10 +56,14 @@ func reasonText(it decision.Item) string {
 		s += fmt.Sprintf(" (%s/%s/%s %s)", u.Cluster, u.Namespace, strings.ToLower(u.Kind), u.Name)
 	}
 	if it.Reason.Message != "" {
-		s += " — " + it.Reason.Message
+		s += " — " + longDigest.ReplaceAllStringFunc(it.Reason.Message, func(d string) string { return shortDigest(core.Digest(d)) })
 	}
 	return s
 }
+
+// longDigest matches full digests inside messages; tables abbreviate them
+// like the DIGEST column (JSON keeps them whole).
+var longDigest = regexp.MustCompile(`sha256:[0-9a-f]{64}`)
 
 // counts renders decision counts in a stable order.
 func counts(m map[core.Decision]int) string {

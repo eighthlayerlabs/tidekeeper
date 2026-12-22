@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/eighthlayerlabs/tidekeeper/internal/apply"
+	"github.com/eighthlayerlabs/tidekeeper/internal/core"
 )
 
 // RenderApply writes an apply report: JSON (default), or a short table or
@@ -24,16 +25,16 @@ func RenderApply(w io.Writer, r apply.Report, o Options) error {
 
 func applySummary(w io.Writer, r apply.Report, verbose bool) error {
 	var b strings.Builder
-	fmt.Fprintf(&b, "apply  plan %s", r.PlanHash)
+	fmt.Fprintf(&b, "apply  plan %s", shortDigest(core.Digest(r.PlanHash)))
 	if r.ReviewedPlanHash != "" {
-		fmt.Fprintf(&b, "  reviewed %s", r.ReviewedPlanHash)
+		fmt.Fprintf(&b, "  reviewed plan %s", shortDigest(core.Digest(r.ReviewedPlanHash)))
 	}
 	if r.Interrupted {
 		b.WriteString("  INTERRUPTED")
 	}
 	b.WriteString("\n")
 	for _, reg := range r.Registries {
-		fmt.Fprintf(&b, "\n%s: %s %s\n", reg.Name, reg.Status, outcomeCounts(reg.Counts))
+		fmt.Fprintf(&b, "\n%s: %s%s\n", reg.Name, reg.Status, outcomeCounts(reg.Counts))
 		if reg.Message != "" {
 			fmt.Fprintf(&b, "  %s\n", reg.Message)
 		}
@@ -41,19 +42,30 @@ func applySummary(w io.Writer, r apply.Report, verbose bool) error {
 			if !verbose && (res.Outcome == apply.OutcomeDeleted || res.Outcome == apply.OutcomeUntag) {
 				continue
 			}
-			fmt.Fprintf(&b, "  %-20s %-7s %s@%s %s\n", res.Outcome, res.Kind, res.Repository, res.Digest, res.Message)
+			fmt.Fprintf(&b, "  %-20s %-7s %-12s %-20s %-20s %s\n", res.Outcome, res.Kind, res.Repository, tagsOf(res), shortDigest(res.Digest), res.Message)
 		}
 	}
-	b.WriteString("\n" + r.Disclaimer + "\n")
+	b.WriteString("\n" + strings.Replace(r.Disclaimer, ". ", ".\n", 1) + "\n")
 	_, err := io.WriteString(w, b.String())
 	return err
 }
 
+// tagsOf names an action by its tags (what people recognise).
+func tagsOf(r apply.Result) string {
+	if len(r.Tags) == 0 {
+		return "<untagged>"
+	}
+	return strings.Join(r.Tags, ",")
+}
+
 func outcomeCounts(c map[apply.Outcome]int) string {
+	if len(c) == 0 {
+		return ""
+	}
 	keys := make([]string, 0, len(c))
 	for k, n := range c {
 		keys = append(keys, fmt.Sprintf("%s=%d", k, n))
 	}
 	slices.Sort(keys)
-	return "(" + strings.Join(keys, " ") + ")"
+	return " (" + strings.Join(keys, " ") + ")"
 }
