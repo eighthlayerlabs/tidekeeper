@@ -38,6 +38,10 @@ which to delete.
 - **Small and auditable:** one static binary per provider, minimal dependencies, distroless
   nonroot images.
 
+![Rules vote, protections veto, safeguards limit: an old image in use stays](docs/assets/illustrations/decide.svg)
+
+More in [how tidekeeper works](docs/guides/concepts.md).
+
 ## What it does not do
 
 - It does not watch events; it is a batch job (CronJob, Job, local CLI or internal scheduler).
@@ -92,9 +96,11 @@ Every authentication method: [`docs/auth/`](docs/auth/README.md). Provider detai
 ## Documentation
 
 - [Design](docs/design.md) and [architecture decisions](docs/adr/README.md)
-- Guides: [getting started](docs/guides/getting-started.md), [applying a plan](docs/guides/apply.md),
+- Guides: [how it works](docs/guides/concepts.md), [getting started](docs/guides/getting-started.md),
+  [applying a plan](docs/guides/apply.md),
   [cluster access and topology](docs/guides/cluster-access.md)
-- [How the documentation GIFs are recorded](docs/demos/README.md)
+- How the documentation [GIFs](docs/demos/README.md) and [diagrams](docs/illustrations/README.md)
+  are made
 - [Dependencies](docs/dependencies.md) and the generated [dependency report](docs/deps-report.md)
 - [Contributing](CONTRIBUTING.md), [security policy](SECURITY.md),
   [code of conduct](CODE_OF_CONDUCT.md)

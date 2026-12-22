@@ -116,7 +116,9 @@ kind-down: ## Delete the kind cluster "tidekeeper"
 	$(DEV) hack/kind.sh down
 
 ## --- Docs and release --------------------------------------------------------
-.PHONY: docs demos release-dry-run clean
+.PHONY: docs demos illustrations release-dry-run clean
+illustrations: ## Regenerate the isometric diagrams (docs/illustrations/README.md)
+	$(DEV) python3 docs/illustrations/build.py
 demos: DEV_NETWORK = $(REGISTRY_NET)
 demos: ## Record the documentation GIFs with VHS (needs registry-up; DEMO=name for one)
 	$(DEV) env DEMO=$(DEMO) hack/demos.sh

@@ -20,6 +20,8 @@ tidekeeper-oci apply --config tidekeeper.yaml --apply --plan-file plan.json
 `apply` always computes a fresh plan with the current inventory and usage, and deletes only
 what **both** plans delete on the same tags (ADR 0040):
 
+![Two keys, a reviewed plan and a fresh plan: only the overlap is deleted](../assets/illustrations/two-keys.svg)
+
 | Situation since the review | Outcome |
 |---|---|
 | Unchanged | `deleted` / `untagged` |
@@ -40,6 +42,9 @@ runs whose policy was reviewed in advance.
 - The first permission error stops that registry; other registries continue.
 - One run per registry: a local file lock, or a Kubernetes Lease when running in a pod. A busy
   lock gives `skipped-locked` (exit 90 if every registry was skipped).
+
+![One Lease per registry: the holder deletes, a second run is skipped](../assets/illustrations/lease.svg)
+
 - SIGINT/SIGTERM: no new deletion starts, the current request gets 10 s, the report is written
   with `interrupted: true`, exit 91. The next run simply recomputes.
 

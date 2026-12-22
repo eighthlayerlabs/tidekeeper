@@ -110,5 +110,8 @@ local file outside the repository (e.g. `~/.config/tidekeeper/sandbox.env`, mode
 - Documentation GIFs (owner request, 2026-12-22): done for README, getting started, apply and
   cluster access (`docs/demos/README.md`, `make demos`). New guides with examples get a
   recording in the same style; re-record when command output changes.
+- Isometric diagrams (owner request, 2026-12-22, sober style): nine behaviour diagrams in
+  `docs/assets/illustrations/`, drawn by `docs/illustrations/build.py` (`make illustrations`).
+  Change the scene when the behaviour it shows changes.
 - `tidekeeper-oci` grew from 5.1 MB to 9.3 MB by linking `net/http` + TLS (oras-go itself
   ≈ 65 KB of code).

@@ -18,6 +18,8 @@ cluster (the Lease used for locking lives in tidekeeper's own namespace, ADR 001
 | Freshness | read at plan time | as old as the last snapshot (`maxAge`, default 1 h) | per source |
 | Configuration | `usageSources: [{kubernetes: {clusters: [prod-eu]}}]` | `usageSources: [{snapshot: {oci: "registry.example.com/tidekeeper/usage:prod-eu", maxAge: 30m}}]` | both |
 
+![Pull reads each API server; push publishes usage into the registry](../assets/illustrations/topology.svg)
+
 Choose push when API servers are private or restricted by authorized IP ranges (AKS
 [authorized IP ranges][aks-ip] or [private clusters][aks-private], EKS
 [endpoint access control][eks-endpoint], GKE [network isolation][gke-net]). Every collector writes
@@ -33,6 +35,8 @@ Push setup, in every cluster:
 tidekeeper-oci collect --config collect.yaml --cluster prod-eu \
   --publish registry.example.com/tidekeeper/usage:prod-eu
 ```
+
+![collect writes the snapshot as blobs, then a manifest with its artifactType, tagged per cluster](../assets/illustrations/oci-write.svg)
 
 Run it every few minutes and plan right after: images deployed after a snapshot are not seen
 until the next one. The snapshot repository needs push permission for the collector and pull
