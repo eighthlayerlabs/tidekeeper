@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/eighthlayerlabs/tidekeeper/internal/config"
 	"github.com/eighthlayerlabs/tidekeeper/internal/core"
 	"github.com/eighthlayerlabs/tidekeeper/internal/explain"
 	"github.com/eighthlayerlabs/tidekeeper/internal/output"
@@ -42,7 +43,12 @@ func runExplain(b Binary, args []string, rt Runtime) int {
 		_ = writeReport(f.common, rt, res.Report)
 		return res.Report.ExitCode
 	}
-	ex := explain.Build(f.config, res.File, explain.Options{Registry: f.registry, Repository: f.repository})
+	env, err := config.EnvOverrides(rt.LookupEnv)
+	if err != nil {
+		writeLine(rt.Stderr, "invalid environment override: "+err.Error())
+		return ExitInput
+	}
+	ex := explain.Build(f.config, res.File, explain.Options{Registry: f.registry, Repository: f.repository, Env: env})
 	if f.digest != "" {
 		if code := addDecision(b, &f, rt, res, &ex); code != ExitOK {
 			return code
