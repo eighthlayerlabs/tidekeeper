@@ -95,15 +95,80 @@ const falseSchema = "false schema"
 // dropCollateral removes "false schema" errors on a property that has more
 // specific errors below it: unevaluatedProperties reports a property as
 // unknown when its own subschema failed, which would mislead the user.
+//
+// The same happens to siblings: when one property of an allOf branch fails
+// (e.g. rules in settingsProperties), the whole branch yields no
+// annotations, so its valid properties (e.g. dryRun) look unknown too. Such
+// an error is dropped when the name is declared in the schema and the same
+// object has a real error. Validation still fails on that real error, so no
+// invalid file passes; a truly unknown field shows up once it is fixed.
 func dropCollateral(in []SchemaError) []SchemaError {
 	var out []SchemaError
 	for _, e := range in {
-		if e.Message == falseSchema && hasErrorsBelow(in, e.Path) {
+		if e.Message == falseSchema && (hasErrorsBelow(in, e.Path) || (declaredProperty(e.Path) && siblingFailed(in, e.Path))) {
 			continue
 		}
 		out = append(out, e)
 	}
 	return out
+}
+
+// siblingFailed reports a real (not "unknown field") error elsewhere in the
+// object that holds path.
+func siblingFailed(errs []SchemaError, path string) bool {
+	parent, _ := splitPath(path)
+	for _, e := range errs {
+		if e.Message != falseSchema && e.Path != path && (strings.HasPrefix(e.Path, parent+".") || parent == "") {
+			return true
+		}
+	}
+	return false
+}
+
+// splitPath returns the parent path and the last property name.
+func splitPath(path string) (string, string) {
+	i := strings.LastIndexByte(path, '.')
+	if i < 0 {
+		return "", path
+	}
+	return path[:i], path[i+1:]
+}
+
+var (
+	declaredOnce  sync.Once
+	declaredNames map[string]bool
+)
+
+// declaredProperty reports whether the last name of path is a property
+// declared anywhere in the schema.
+func declaredProperty(path string) bool {
+	declaredOnce.Do(func() {
+		declaredNames = map[string]bool{}
+		var doc any
+		if json.Unmarshal(schema.ConfigV1, &doc) == nil {
+			collectProperties(doc, declaredNames)
+		}
+	})
+	_, name := splitPath(path)
+	return declaredNames[name]
+}
+
+func collectProperties(v any, names map[string]bool) {
+	switch t := v.(type) {
+	case map[string]any:
+		if props, ok := t["properties"].(map[string]any); ok {
+			for k := range props {
+				names[k] = true
+			}
+		}
+		for _, c := range t {
+			collectProperties(c, names)
+		}
+	case []any:
+		for _, c := range t {
+			collectProperties(c, names)
+		}
+	}
 }
 
 func hasErrorsBelow(errs []SchemaError, path string) bool {

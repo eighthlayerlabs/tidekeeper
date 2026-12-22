@@ -55,6 +55,22 @@ func TestSchemaErrorsAreLocatedAndReadable(t *testing.T) {
 	}
 }
 
+// TestFailingSiblingDoesNotMakeValidFieldsUnknown: a typo inside rules
+// fails the settings branch of the registry; dryRun, declared in the same
+// branch, must not be reported as unknown (found by the docs recordings).
+func TestFailingSiblingDoesNotMakeValidFieldsUnknown(t *testing.T) {
+	errs := schemaErrors(t, "version: 1\nprovider: oci\nregistries:\n  - name: main\n    endpoint: r.example.com\n    authRef: {authType: basic}\n    dryRun: false\n    rules:\n      - id: old\n        delete: {olderThanDayz: 30}\n")
+	if len(errs) != 1 || !strings.Contains(errs[0].Message, "olderThanDayz") {
+		t.Fatalf("want only the typo, got %+v", errs)
+	}
+	// A truly unknown field next to a real error is still reported once the
+	// real error is fixed; alone it is reported directly.
+	errs = schemaErrors(t, "version: 1\nprovider: oci\nregistries:\n  - name: main\n    endpoint: r.example.com\n    authRef: {authType: basic}\n    dryRunn: false\n")
+	if len(errs) != 1 || errs[0].Path != "registries[0].dryRunn" || errs[0].Message != "unknown field" {
+		t.Fatalf("%+v", errs)
+	}
+}
+
 // TestSchemaMatchesGoStructs keeps the schema and the Go model in sync: every
 // JSON field of the config structs is in the schema and vice versa.
 func TestSchemaMatchesGoStructs(t *testing.T) {
