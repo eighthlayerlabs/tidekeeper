@@ -63,10 +63,12 @@ type Registry struct {
 	Warnings     []Warning        `json:"warnings,omitempty"`
 }
 
-// Authorization records the two apply keys (ADR 0010).
+// Authorization records the two apply keys (ADR 0010) and anything else
+// that blocks apply for the registry (failed or skipped preflight).
 type Authorization struct {
 	Authorized  bool     `json:"authorized"`
 	MissingKeys []string `json:"missingKeys,omitempty"`
+	BlockedBy   []string `json:"blockedBy,omitempty"`
 }
 
 // Missing apply keys.

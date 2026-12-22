@@ -109,6 +109,10 @@ func (f *fakeACR) serveToken(w http.ResponseWriter, r *http.Request) {
 func (f *fakeACR) serveData(w http.ResponseWriter, r *http.Request) {
 	p := r.URL.Path
 	switch {
+	case p == "/v2/":
+		w.WriteHeader(http.StatusOK)
+	case p == "/v2/team/web/tags/list":
+		_ = json.NewEncoder(w).Encode(map[string]any{"name": "team/web", "tags": []string{"v1.0.0"}})
 	case p == "/acr/v1/_catalog" && f.noCatalog:
 		f.fixture(w, http.StatusUnauthorized, "error-denied.json")
 	case p == "/acr/v1/_catalog" && r.URL.Query().Get("last") == "":

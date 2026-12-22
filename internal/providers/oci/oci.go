@@ -50,6 +50,7 @@ type Options struct {
 type Adapter struct {
 	endpoint    string
 	plainHTTP   bool
+	tls         *tls.Config
 	client      *orasauth.Client
 	log         *slog.Logger
 	concurrency int
@@ -95,7 +96,7 @@ func New(o Options) (*Adapter, error) {
 
 		BlockedRealmPrefixes: o.BlockedRealmPrefixes,
 	}
-	return &Adapter{endpoint: o.Endpoint, plainHTTP: o.PlainHTTP, client: client, log: log, concurrency: conc}, nil
+	return &Adapter{endpoint: o.Endpoint, plainHTTP: o.PlainHTTP, tls: o.TLS, client: client, log: log, concurrency: conc}, nil
 }
 
 // Factory builds the adapter for a configured registry (providers.Factory).

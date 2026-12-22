@@ -94,11 +94,12 @@ demo: ## Offline plan of the samples (FORMAT=table|markdown|json DEMO_CONFIG=fil
 	@$(DEV) env DEMO_CONFIG=$(DEMO_CONFIG) DEMO_REGISTRY=$(DEMO_REGISTRY) hack/demo.sh $(or $(FORMAT),table) $(DEMO_ARGS)
 validate-config: ## Validate every example with the built binaries
 	$(DEV) hack/validate-examples.sh
-preflight: ## Preflight against the local registry and kind (F6)
-	$(DEV) hack/pending.sh F6 preflight
+preflight: DEV_NETWORK = $(REGISTRY_NET)
+preflight: ## Seed the local registry and run preflight (phases 1-6) against it
+	$(DEV) env FORMAT=$(FORMAT) hack/run-local.sh preflight
 run-local: DEV_NETWORK = $(REGISTRY_NET)
 run-local: ## Seed the local registry and plan against it (needs registry-up)
-	$(DEV) hack/run-local.sh
+	$(DEV) env FORMAT=$(FORMAT) hack/run-local.sh plan
 run-in-kind: ## Install the chart in kind and run it (F11)
 	$(DEV) hack/pending.sh F11 run-in-kind
 

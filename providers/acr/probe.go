@@ -1,0 +1,32 @@
+package acr
+
+import (
+	"context"
+	"time"
+
+	"github.com/eighthlayerlabs/tidekeeper/internal/providers"
+)
+
+var _ providers.Prober = (*Adapter)(nil)
+
+// Preflight checks go through the Distribution API, which ACR implements.
+// The delete permission is read from the ACR access token's access claim;
+// whether ACR returns the intersection of requested and granted actions is
+// unverified (docs/providers/acr.md §7), so a denial is reported as such but
+// a grant is only as reliable as that claim.
+
+// Endpoint implements providers.Prober.
+func (a *Adapter) Endpoint() providers.Endpoint { return a.reg.Endpoint() }
+
+// Ping implements providers.Prober.
+func (a *Adapter) Ping(ctx context.Context) (time.Time, error) { return a.reg.Ping(ctx) }
+
+// RepositoryExists implements providers.Prober.
+func (a *Adapter) RepositoryExists(ctx context.Context, repo string) (bool, error) {
+	return a.reg.RepositoryExists(ctx, repo)
+}
+
+// DeletePermission implements providers.Prober.
+func (a *Adapter) DeletePermission(ctx context.Context, repo string) (providers.Permission, string, error) {
+	return a.reg.DeletePermission(ctx, repo)
+}

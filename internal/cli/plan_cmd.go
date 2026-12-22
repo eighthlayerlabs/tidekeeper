@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/eighthlayerlabs/tidekeeper/internal/buildinfo"
@@ -53,14 +54,14 @@ func (p planInputs) load(ctx context.Context, b Binary, c common, rt Runtime, f 
 		writeLine(rt.Stderr, "invalid environment override: "+err.Error())
 		return plan.Options{}, ExitInput
 	}
-	listing, code := p.inventories(ctx, b, rt, f, baseDir, registry, log)
+	listing, code := p.inventories(ctx, b, c, rt, f, baseDir, registry, log)
 	if code != ExitOK {
 		return plan.Options{}, code
 	}
 	loader := sources.Loader{File: f, BaseDir: baseDir, Now: now, Extra: extra}
 	return plan.Options{
 		Binary: b.Name, Version: buildinfo.Get().Version, File: f, Inventories: listing.inventories,
-		InventoryErrors: listing.errors, Now: now, ApplyFlag: c.apply, Env: env, Registry: registry,
+		InventoryErrors: listing.errors, Now: now, ApplyFlag: c.apply, Env: env, Registry: registry, ApplyBlockers: listing.blockers,
 		UsageFor: func(r *config.Registry) (*usage.Index, []string) {
 			res := loader.ForRegistry(r)
 			return res.Index, res.Notes
@@ -68,17 +69,37 @@ func (p planInputs) load(ctx context.Context, b Binary, c common, rt Runtime, f 
 	}, ExitOK
 }
 
-// inventories reads --inventory-file, or lists the registries live.
-func (p planInputs) inventories(ctx context.Context, b Binary, rt Runtime, f *config.File, baseDir, registry string, log *slog.Logger) (liveListing, int) {
+// inventories reads --inventory-file (offline: apply is blocked because
+// phase 6 cannot run), or runs phase 6 and lists the reachable registries.
+func (p planInputs) inventories(ctx context.Context, b Binary, c common, rt Runtime, f *config.File, baseDir, registry string, log *slog.Logger) (liveListing, int) {
 	if p.inventory == "" {
-		return listRegistries(ctx, b, rt, f, baseDir, registry, log), ExitOK
+		return livePlanListing(ctx, b, c, rt, f, baseDir, registry, log), ExitOK
 	}
 	inv, err := file.Load(p.inventory)
 	if err != nil {
 		writeLine(rt.Stderr, "invalid inventory: "+err.Error())
 		return liveListing{}, ExitInput
 	}
-	return liveListing{inventories: inv}, ExitOK
+	blockers := map[string][]string{}
+	for _, r := range f.Registries {
+		blockers[r.Name] = []string{offlineBlocker}
+	}
+	return liveListing{inventories: inv, blockers: blockers}, ExitOK
+}
+
+// livePlanListing runs phase 6, then lists only the registries that were
+// reachable; the others fail with their preflight reasons.
+func livePlanListing(ctx context.Context, b Binary, c common, rt Runtime, f *config.File, baseDir, registry string, log *slog.Logger) liveListing {
+	pf := runPhase6(ctx, b, c, rt, f, registry, log)
+	byName := pf.ByName()
+	l := listRegistries(ctx, b, rt, f, baseDir, registry, log, func(r *config.Registry) bool { return byName[r.Name].Reachable })
+	for _, reg := range pf.Registries {
+		if !reg.Reachable {
+			l.errors[reg.Name] = fmt.Errorf("%s", strings.Join(reg.Blockers(), "; "))
+		}
+	}
+	l.blockers = blockersOf(pf)
+	return l
 }
 
 // runPlan: validation phases 1-5, registry listing (or --inventory-file), then

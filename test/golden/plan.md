@@ -1,6 +1,6 @@
 # tidekeeper plan
 
-- Plan: `sha256:33d44a5e35274dbeb3cd1012e2717f0bae003b838c2fd4fc61e504eee9e6ee1d`
+- Plan: `sha256:e1da8393336683eb3c5429be36e371f3c046bc2467fef0d41647c81cc6edb7fb`
 - Provider: `oci`
 - Reference time: `2026-12-17T12:00:00Z`
 - Totals: blocked-in-use=1 delete=3 keep=2 protected=5 skipped-safeguard=1 untag=1
@@ -11,6 +11,7 @@
 - Status: **ok**
 - Apply authorized: false
   - missing key: deployment: --apply / TIDEKEEPER_APPLY=true not set
+  - blocked by: preflight not run: offline plan from --inventory-file
 
 | Repository | Digest | Tags | Decision | Reason |
 |---|---|---|---|---|
@@ -31,6 +32,7 @@
 - Endpoint: `mirror.example.com`
 - Status: **failed**
 - Apply authorized: false
+  - blocked by: preflight not run: offline plan from --inventory-file
 
 | Repository | Digest | Tags | Decision | Reason |
 |---|---|---|---|---|

@@ -1,6 +1,7 @@
-plan sha256:33d44a5e35274dbeb3cd1012e2717f0bae003b838c2fd4fc61e504eee9e6ee1d  provider=oci  referenceTime=2026-12-17T12:00:00Z
+plan sha256:e1da8393336683eb3c5429be36e371f3c046bc2467fef0d41647c81cc6edb7fb  provider=oci  referenceTime=2026-12-17T12:00:00Z
 
 registry main (registry.example.com)  status=ok  apply=false  blocked-in-use=1 delete=3 keep=2 protected=5 skipped-safeguard=1 untag=1
+  apply blocked: preflight not run: offline plan from --inventory-file
   REPOSITORY    DIGEST       TAGS                               DECISION           REASON
   apps/web      sha256:a008  <untagged>                         skipped-safeguard  safeguard:minAge — younger than 3d
   apps/web      sha256:a007  main-41,main-42 (remove: main-41)  untag              rule:dedupe
@@ -16,6 +17,7 @@ registry main (registry.example.com)  status=ok  apply=false  blocked-in-use=1 d
 
 registry mirror (mirror.example.com)  status=failed  apply=false  
   inventory: no inventory available for this registry
+  apply blocked: preflight not run: offline plan from --inventory-file
   REPOSITORY  DIGEST  TAGS  DECISION  REASON
 
 total: blocked-in-use=1 delete=3 keep=2 protected=5 skipped-safeguard=1 untag=1  reclaim<=8000 bytes

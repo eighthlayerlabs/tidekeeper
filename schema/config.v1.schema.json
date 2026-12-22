@@ -791,6 +791,21 @@
             }
           }
         },
+        "preflight": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Phase 6 (preflight) settings for this registry.",
+          "properties": {
+            "missingRepositories": {
+              "enum": ["fail", "warn"],
+              "description": "Outcome when a repository in discovery.repositories does not exist (default fail)."
+            },
+            "requireVerifiedDeletePermission": {
+              "type": "boolean",
+              "description": "Fail (block apply) when the delete permission cannot be verified without side effects (default false: warn)."
+            }
+          }
+        },
         "transport": {
           "type": "object",
           "additionalProperties": false,

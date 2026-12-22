@@ -123,14 +123,16 @@ func TestPlanDecisions(t *testing.T) {
 	}
 }
 
-// Regression for rr/ bug 5: dry_run was validated but never used.
+// Regression for rr/ bug 5: dry_run was validated but never used. Both keys
+// present leave no missing key; an offline plan is still blocked because
+// phase 6 could not run.
 func TestPlanRegressionRR5DryRunIsHonoured(t *testing.T) {
 	out, _, _ := runPlanCmd(t, map[string]string{"TIDEKEEPER_APPLY": "true"})
-	if !strings.Contains(out, `"apply":{"authorized":true}`) {
-		t.Fatalf("main: dryRun false + apply key must authorize:\n%s", out)
+	if !strings.Contains(out, `"apply":{"authorized":false,"blockedBy":["preflight not run: offline plan from --inventory-file"]}`) {
+		t.Fatalf("main: dryRun false + apply key leave no missing key; offline plans stay blocked:\n%s", out)
 	}
 	out, _, _ = runPlanCmd(t, map[string]string{"TIDEKEEPER_APPLY": "true"}, "--registry", "mirror")
-	if strings.Contains(out, `"authorized":true`) {
+	if strings.Contains(out, `"authorized":true`) || strings.Contains(out, `"missingKeys":null`) {
 		t.Fatal("mirror has no dryRun: false and must never be authorized")
 	}
 }
