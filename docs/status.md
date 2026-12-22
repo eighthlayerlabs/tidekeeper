@@ -74,8 +74,9 @@ contract tests and the `acr` image scan to `ci`.
   vulnerability reporting, Dependabot alerts and security updates, and protection of `main`
   (pull request required, 0 approvals since there is one maintainer, required checks `lint,
   test, build, deps, vuln`, `DCO sign-off`, `dependency review`, `analyze`, branch up to date,
-  admins included, no force pushes or deletions). Still missing: the
-  `@eighthlayerlabs/maintainers` team for CODEOWNERS.
+  admins included, no force pushes or deletions). CODEOWNERS names the owner's user account;
+  an `@eighthlayerlabs` team can replace it when there are more maintainers (creating teams
+  needs `gh auth refresh -s admin:org`).
 
 ## Known pending items
 
