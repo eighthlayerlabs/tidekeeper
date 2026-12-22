@@ -120,12 +120,14 @@ func checkClock(now, server time.Time, c *checks) {
 		c.add(validate.StatusWarn, "clock", "the %s sent no Date header; clock skew not checked", c.server())
 		return
 	}
-	skew := now.Sub(server)
+	skew, direction := now.Sub(server), "ahead of"
 	if skew < 0 {
-		skew = -skew
+		skew, direction = -skew, "behind"
 	}
 	if skew > MaxClockSkew {
-		c.add(validate.StatusFail, "clock", "local clock differs from the %s by %s (max %s): age rules would be wrong", c.server(), skew.Round(time.Second), MaxClockSkew)
+		// The measured skew is not in the message: it changes every second
+		// and would make two plans of the same state differ (plan hash).
+		c.add(validate.StatusFail, "clock", "the reference time is %s the %s clock by more than %s (compare `date -u` with its Date header): age rules would be wrong", direction, c.server(), MaxClockSkew)
 		return
 	}
 	c.add(validate.StatusOK, "clock", "clock skew within %s", MaxClockSkew)
