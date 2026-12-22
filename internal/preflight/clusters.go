@@ -82,7 +82,7 @@ func checkCluster(ctx context.Context, o Options, i int) ClusterResult {
 	}
 	host, cfg := client.Endpoint()
 	if checkNetwork(ctx, o, providers.Endpoint{Host: host, TLS: cfg.TLS}, c) && checkKubeAPI(ctx, o, client, c) {
-		checkAccess(ctx, client, c)
+		checkAccess(ctx, client, accessFor(cl), c)
 	}
 	return ClusterResult{Name: cl.Name, Path: c.path, Checks: c.list}
 }
@@ -102,9 +102,18 @@ func checkKubeAPI(ctx context.Context, o Options, client *kube.Client, c *checks
 	return true
 }
 
-func checkAccess(ctx context.Context, client *kube.Client, c *checks) {
+// accessFor is CollectorAccess plus the cluster's extraWorkloadKinds.
+func accessFor(cl config.Cluster) []kube.Access {
+	out := slices.Clone(CollectorAccess)
+	for _, k := range cl.ExtraWorkloadKinds {
+		out = append(out, kube.Access{Group: k.Group, Resource: k.Resource})
+	}
+	return out
+}
+
+func checkAccess(ctx context.Context, client *kube.Client, resources []kube.Access, c *checks) {
 	var denied []string
-	for _, res := range CollectorAccess {
+	for _, res := range resources {
 		for _, verb := range []string{"get", "list"} {
 			a := res
 			a.Verb = verb
@@ -137,16 +146,28 @@ func resourceName(a kube.Access) string {
 
 // clusterEffects turns failed clusters into registry checks: apply is
 // blocked unless the registry acknowledges unmonitored clusters.
-func clusterEffects(r *config.Registry, failed map[string]bool, c *checks) {
+func clusterEffects(o Options, r *config.Registry, failed map[string]bool, c *checks) {
 	for _, n := range usageClusters(r) {
 		switch {
 		case !failed[n]:
+		case reusable(o, n) == nil:
+			c.add(validate.StatusWarn, "usage-cluster", "cluster %s failed preflight; its last snapshot is fresh and will be reused (lastSnapshot)", n)
 		case r.AcknowledgeUnmonitoredClusters != nil:
 			c.add(validate.StatusWarn, "usage-cluster", "cluster %s failed preflight; continuing because unmonitored clusters are acknowledged", n)
 		default:
 			c.add(validate.StatusFail, "usage-cluster", "cluster %s failed preflight: usage would be incomplete", n)
 		}
 	}
+}
+
+// reusable reports whether the named cluster has a reusable last snapshot.
+func reusable(o Options, name string) error {
+	for _, cl := range o.Clusters {
+		if cl.Name == name && cl.LastSnapshot != nil && o.ReuseLast != nil {
+			return o.ReuseLast(cl)
+		}
+	}
+	return errors.New("no lastSnapshot")
 }
 
 // checkSnapshotSources verifies snapshot and external usage sources:

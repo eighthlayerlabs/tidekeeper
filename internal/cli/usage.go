@@ -24,6 +24,7 @@ import (
 // (spec 5.1: usage is computed once and shared by every registry).
 type usageCollector struct {
 	ctx      context.Context
+	baseDir  string
 	clusters map[string]config.Cluster
 	kubeEnv  kube.Env
 	resolver *registryResolver
@@ -49,7 +50,7 @@ func newUsageCollector(ctx context.Context, b Binary, c common, rt Runtime, f *c
 	}
 	env := providers.Env{Secrets: secrets, Logger: log, UserAgent: "tidekeeper/" + buildinfo.Get().Version}
 	return &usageCollector{
-		ctx: ctx, clusters: clusters, now: now, log: log, done: map[string]*collected{},
+		ctx: ctx, baseDir: baseDir, clusters: clusters, now: now, log: log, done: map[string]*collected{},
 		kubeEnv:  kube.Env{Secrets: secrets, LookupEnv: rt.LookupEnv},
 		resolver: newRegistryResolver(b, f, env),
 	}
@@ -86,21 +87,61 @@ func (u *usageCollector) Collect(cluster string) (usage.Snapshot, error) {
 	return c.snap, c.err
 }
 
+// collect reads one cluster; with lastSnapshot it stores complete results
+// and, when reading fails, reuses a fresh stored one (ReusedError).
 func (u *usageCollector) collect(name string) (usage.Snapshot, error) {
 	cl, ok := u.clusters[name]
 	if !ok {
 		return usage.Snapshot{}, fmt.Errorf("cluster %s is not in the allowlist", name)
 	}
-	cfg, err := kube.ConfigFor(cl, u.kubeEnv)
-	if err != nil {
-		return usage.Snapshot{}, err
-	}
-	snap, err := collector.Collect(u.ctx, collector.Options{
-		Cluster: name, Client: kube.NewClient(cfg, nil), Resolver: u.resolver, Now: u.now, Relevant: u.resolver.relevant,
-	})
+	snap, err := u.read(cl)
 	u.log.Info("cluster usage collected", "cluster", name, "complete", snap.Complete,
 		"references", len(snap.References), "unresolved", len(snap.Unresolved))
-	return snap, err
+	if err == nil {
+		u.saveLast(cl, snap)
+		return snap, nil
+	}
+	if cl.LastSnapshot == nil {
+		return snap, err
+	}
+	last, maxAge, lerr := u.loadLast(cl)
+	if lerr != nil {
+		return snap, fmt.Errorf("%w; %w", err, lerr)
+	}
+	u.log.Warn("cluster unreadable; reusing its last snapshot", "cluster", name, "collectedAt", last.CollectedAt, "error.message", err.Error())
+	return last, &ReusedError{Cause: err, CollectedAt: last.CollectedAt, MaxAge: maxAge}
+}
+
+// readHelm reads the cluster's Helm release history (collect --source helm).
+func (u *usageCollector) readHelm(cl config.Cluster) (usage.Snapshot, error) {
+	failed := usage.Snapshot{Version: usage.SnapshotVersion, Source: cl.Name + "/helm", CollectedAt: u.now}
+	h := cl.HelmReleases
+	if h == nil {
+		return failed, fmt.Errorf("cluster %s has no helmReleases", cl.Name)
+	}
+	cfg, err := kube.ConfigFor(cl, u.kubeEnv)
+	if err != nil {
+		return failed, err
+	}
+	return collector.CollectHelm(u.ctx, collector.Options{
+		Cluster: cl.Name, Client: kube.NewClient(cfg, nil), Resolver: u.resolver, Now: u.now, Relevant: u.resolver.relevant,
+	}, collector.HelmOptions{Namespaces: h.Namespaces, Revisions: h.Revisions, Driver: h.Driver})
+}
+
+func (u *usageCollector) read(cl config.Cluster) (usage.Snapshot, error) {
+	failed := usage.Snapshot{Version: usage.SnapshotVersion, Source: cl.Name, CollectedAt: u.now}
+	extra, err := extraKinds(cl)
+	if err != nil {
+		return failed, err
+	}
+	cfg, err := kube.ConfigFor(cl, u.kubeEnv)
+	if err != nil {
+		return failed, err
+	}
+	return collector.Collect(u.ctx, collector.Options{
+		Cluster: cl.Name, Client: kube.NewClient(cfg, nil), Resolver: u.resolver, Now: u.now,
+		Relevant: u.resolver.relevant, Extra: extra,
+	})
 }
 
 // registryResolver resolves tags through the adapters of the registries in

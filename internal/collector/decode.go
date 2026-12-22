@@ -56,7 +56,7 @@ func validSpec(m meta, spec *podSpec) error {
 	return nil
 }
 
-func decodePod(raw json.RawMessage) (meta, *podSpec, []containerStatus, error) {
+func decodePod(raw json.RawMessage) (object, error) {
 	var p struct {
 		Metadata meta     `json:"metadata"`
 		Spec     *podSpec `json:"spec"`
@@ -67,18 +67,18 @@ func decodePod(raw json.RawMessage) (meta, *podSpec, []containerStatus, error) {
 		} `json:"status"`
 	}
 	if err := json.Unmarshal(raw, &p); err != nil {
-		return meta{}, nil, nil, err
+		return object{}, err
 	}
 	if err := validSpec(p.Metadata, p.Spec); err != nil {
-		return meta{}, nil, nil, err
+		return object{}, err
 	}
 	st := append(append(p.Status.ContainerStatuses, p.Status.InitContainerStatuses...), p.Status.EphemeralContainerStatuses...)
-	return p.Metadata, p.Spec, st, nil
+	return object{meta: p.Metadata, specs: []*podSpec{p.Spec}, statuses: st}, nil
 }
 
 // decodeTemplate reads spec.template.spec (Deployment, ReplicaSet,
 // StatefulSet, DaemonSet, Job).
-func decodeTemplate(raw json.RawMessage) (meta, *podSpec, []containerStatus, error) {
+func decodeTemplate(raw json.RawMessage) (object, error) {
 	var o struct {
 		Metadata meta `json:"metadata"`
 		Spec     struct {
@@ -86,16 +86,23 @@ func decodeTemplate(raw json.RawMessage) (meta, *podSpec, []containerStatus, err
 		} `json:"spec"`
 	}
 	if err := json.Unmarshal(raw, &o); err != nil {
-		return meta{}, nil, nil, err
+		return object{}, err
 	}
 	if o.Spec.Template == nil {
-		return meta{}, nil, nil, fmt.Errorf("%s/%s: no spec.template", o.Metadata.Namespace, o.Metadata.Name)
+		return object{}, fmt.Errorf("%s/%s: no spec.template", o.Metadata.Namespace, o.Metadata.Name)
 	}
-	return o.Metadata, o.Spec.Template.Spec, nil, validSpec(o.Metadata, o.Spec.Template.Spec)
+	return withSpec(o.Metadata, o.Spec.Template.Spec)
+}
+
+func withSpec(m meta, spec *podSpec) (object, error) {
+	if err := validSpec(m, spec); err != nil {
+		return object{}, err
+	}
+	return object{meta: m, specs: []*podSpec{spec}}, nil
 }
 
 // decodeCronJob reads spec.jobTemplate.spec.template.spec.
-func decodeCronJob(raw json.RawMessage) (meta, *podSpec, []containerStatus, error) {
+func decodeCronJob(raw json.RawMessage) (object, error) {
 	var o struct {
 		Metadata meta `json:"metadata"`
 		Spec     struct {
@@ -107,11 +114,10 @@ func decodeCronJob(raw json.RawMessage) (meta, *podSpec, []containerStatus, erro
 		} `json:"spec"`
 	}
 	if err := json.Unmarshal(raw, &o); err != nil {
-		return meta{}, nil, nil, err
+		return object{}, err
 	}
 	if o.Spec.JobTemplate == nil || o.Spec.JobTemplate.Spec.Template == nil {
-		return meta{}, nil, nil, fmt.Errorf("%s/%s: no spec.jobTemplate.spec.template", o.Metadata.Namespace, o.Metadata.Name)
+		return object{}, fmt.Errorf("%s/%s: no spec.jobTemplate.spec.template", o.Metadata.Namespace, o.Metadata.Name)
 	}
-	spec := o.Spec.JobTemplate.Spec.Template.Spec
-	return o.Metadata, spec, nil, validSpec(o.Metadata, spec)
+	return withSpec(o.Metadata, o.Spec.JobTemplate.Spec.Template.Spec)
 }

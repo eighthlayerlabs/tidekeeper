@@ -553,6 +553,47 @@
           "type": "string",
           "description": "CA bundle file.",
           "minLength": 1
+        },
+        "extraWorkloadKinds": {
+          "type": "array",
+          "description": "Custom resources that can run images (opt-in).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["group", "version", "resource", "kind"],
+            "properties": {
+              "group": {"type": "string", "description": "API group (empty for the core group)."},
+              "version": {"type": "string", "minLength": 1, "description": "API version."},
+              "resource": {"type": "string", "pattern": "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$", "description": "Plural resource name."},
+              "kind": {"type": "string", "minLength": 1, "description": "Kind shown in usage reports."},
+              "podSpecPaths": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "Paths to pod specs."},
+              "imagePaths": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "Paths to image references."},
+              "allowEmpty": {"type": "boolean", "description": "Accept objects without images (default false: fail closed)."}
+            }
+          }
+        },
+        "lastSnapshot": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Keep the last complete snapshot and reuse it within maxAge when the cluster cannot be read (opt-in, always warned).",
+          "properties": {
+            "file": {"type": "string", "minLength": 1, "description": "Local file."},
+            "oci": {"type": "string", "minLength": 1, "description": "OCI artifact host/repository:tag."},
+            "maxAge": {"type": "string", "description": "Maximum age of a reused snapshot (default 1h)."}
+          },
+          "oneOf": [{"required": ["file"]}, {"required": ["oci"]}]
+        },
+        "helmReleases": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["namespaces"],
+          "description": "Helm release history read by collect --source helm (ADR 0007).",
+          "properties": {
+            "namespaces": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+            "revisions": {"type": "integer", "minimum": 0, "description": "Stored revisions read per release (0: all)."},
+            "driver": {"enum": ["secret", "configmap"], "description": "Helm storage driver (default secret)."},
+            "acknowledgeSecretAccess": {"$ref": "#/$defs/acknowledgement", "description": "Required with the secret driver."}
+          }
         }
       }
     },

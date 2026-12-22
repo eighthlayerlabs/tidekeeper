@@ -71,7 +71,11 @@ func (l Loader) loadClusters(clusters []string) ([]usage.Snapshot, []string) {
 	var notes []string
 	for _, name := range clusters {
 		s, err := l.Collect(name)
-		if err != nil {
+		switch {
+		case err != nil && s.Complete:
+			// A reused last snapshot (ADR 0003): usage known, always warned.
+			notes = append(notes, fmt.Sprintf("cluster %s: %v", name, err))
+		case err != nil:
 			s.Source, s.Complete = name, false
 			notes = append(notes, fmt.Sprintf("cluster %s: %v; usage unknown", name, err))
 		}

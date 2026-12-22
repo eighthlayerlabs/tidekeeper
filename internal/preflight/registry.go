@@ -26,7 +26,7 @@ func checkRegistry(ctx context.Context, o Options, i int, failedClusters map[str
 		repos := checkRepositories(ctx, r, p, prober, c)
 		checkDeletePermission(ctx, o, r, prober, repos, c)
 	}
-	clusterEffects(r, failedClusters, c)
+	clusterEffects(o, r, failedClusters, c)
 	checkSnapshotSources(o, r, c)
 	res.Checks = c.list
 	return res

@@ -1,14 +1,13 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
 	"os"
 
 	"github.com/eighthlayerlabs/tidekeeper/internal/clock"
-	"github.com/eighthlayerlabs/tidekeeper/internal/collector"
-	"github.com/eighthlayerlabs/tidekeeper/internal/kube"
 	"github.com/eighthlayerlabs/tidekeeper/internal/logging"
 	"github.com/eighthlayerlabs/tidekeeper/internal/snapshots"
 	"github.com/eighthlayerlabs/tidekeeper/internal/usage"
@@ -23,25 +22,19 @@ import (
 // is still written, so consumers fail closed instead of using an old one).
 func runCollect(b Binary, args []string, rt Runtime) int {
 	var c common
-	var cluster, publish string
+	var cluster, publish, source string
 	fs := newFlagSet("collect", rt)
 	c.register(fs, rt)
 	fs.StringVar(&cluster, "cluster", "", "allowlisted cluster to read (usually inCluster: true)")
 	fs.StringVar(&publish, "publish", "", "push the snapshot as an OCI artifact to host/repository:tag")
+	fs.StringVar(&source, "source", "kubernetes", "kubernetes (workloads) or helm (release history, ADR 0007)")
 	if err := fs.Parse(args); err != nil {
 		return ExitUsage
 	}
-	if c.config == "" || cluster == "" {
-		writeLine(rt.Stderr, "collect: --config and --cluster are required")
+	ref, err := collectArgs(c, cluster, publish, source)
+	if err != nil {
+		writeLine(rt.Stderr, "collect: "+err.Error())
 		return ExitUsage
-	}
-	var ref snapshots.Ref
-	if publish != "" {
-		var err error
-		if ref, err = snapshots.ParseRef(publish); err != nil {
-			writeLine(rt.Stderr, "collect: --publish: "+err.Error())
-			return ExitUsage
-		}
 	}
 	log, err := newLogger(c, rt)
 	if err != nil {
@@ -54,7 +47,7 @@ func runCollect(b Binary, args []string, rt Runtime) int {
 		return res.Report.ExitCode
 	}
 	uc := newUsageCollector(rt.context(), b, c, rt, res.File, clock.ReferenceTime(rt.Clock), log)
-	snap, cerr := collectCluster(uc, cluster, log)
+	snap, cerr := collectCluster(uc, cluster, source, log)
 	if code := emitSnapshot(c, rt, uc, ref, snap, log); code != ExitOK {
 		return code
 	}
@@ -65,20 +58,33 @@ func runCollect(b Binary, args []string, rt Runtime) int {
 	return ExitOK
 }
 
-// collectCluster collects one cluster; on failure the snapshot is incomplete.
-func collectCluster(uc *usageCollector, name string, log *slog.Logger) (usage.Snapshot, error) {
-	failed := usage.Snapshot{Version: usage.SnapshotVersion, Source: name, CollectedAt: uc.now}
+// collectArgs checks the flags; ref is zero without --publish.
+func collectArgs(c common, cluster, publish, source string) (snapshots.Ref, error) {
+	if c.config == "" || cluster == "" || (source != "kubernetes" && source != "helm") {
+		return snapshots.Ref{}, errors.New("--config and --cluster are required; --source is kubernetes or helm")
+	}
+	if publish == "" {
+		return snapshots.Ref{}, nil
+	}
+	ref, err := snapshots.ParseRef(publish)
+	if err != nil {
+		return snapshots.Ref{}, fmt.Errorf("--publish: %w", err)
+	}
+	return ref, nil
+}
+
+// collectCluster reads one cluster for `collect` (no last-snapshot reuse:
+// an exported snapshot always reflects this run).
+func collectCluster(uc *usageCollector, name, source string, log *slog.Logger) (usage.Snapshot, error) {
 	cl, ok := uc.clusters[name]
 	if !ok {
-		return failed, fmt.Errorf("cluster %s is not in the allowlist", name)
+		return usage.Snapshot{Version: usage.SnapshotVersion, Source: name, CollectedAt: uc.now}, fmt.Errorf("cluster %s is not in the allowlist", name)
 	}
-	cfg, err := kube.ConfigFor(cl, uc.kubeEnv)
-	if err != nil {
-		return failed, err
+	read := uc.read
+	if source == "helm" {
+		read = uc.readHelm
 	}
-	snap, err := collector.Collect(uc.ctx, collector.Options{
-		Cluster: name, Client: kube.NewClient(cfg, nil), Resolver: uc.resolver, Now: uc.now, Relevant: uc.resolver.relevant,
-	})
+	snap, err := read(cl)
 	log.Info("cluster usage collected", "cluster", name, "complete", snap.Complete, "references", len(snap.References), "unresolved", len(snap.Unresolved))
 	return snap, err
 }

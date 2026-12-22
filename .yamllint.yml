@@ -3,6 +3,7 @@ ignore: |
   bin/
   dist/
   charts/*/templates/
+  test/usage/testdata/helmchart/templates/
   # Intentionally malformed inputs for validation phase 1.
   test/fixtures/config/invalid/p1-*.yaml
 rules:

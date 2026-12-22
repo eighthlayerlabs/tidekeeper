@@ -1,0 +1,19 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: helm-web
+spec:
+  replicas: 0
+  # No old ReplicaSets: after an upgrade only the Helm history references v1.
+  revisionHistoryLimit: 0
+  selector:
+    matchLabels: {app: helm-web}
+  template:
+    metadata:
+      labels: {app: helm-web}
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 65532, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: web
+          image: {{ .Values.image | quote }}
+          securityContext: {readOnlyRootFilesystem: true, allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
