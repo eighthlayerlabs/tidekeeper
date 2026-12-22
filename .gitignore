@@ -23,4 +23,6 @@ coverage.*
 .env
 .env.*
 kubeconfig*
+# ...but not source files named after the format (internal/kube/kubeconfig.go).
+!kubeconfig*.go
 tmp/
