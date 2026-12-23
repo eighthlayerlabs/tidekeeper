@@ -17,6 +17,35 @@ make dev-shell      # interactive shell with the full toolchain
 Useful targets: `make lint`, `make vuln`, `make deps`, `make cover`, `make build PROVIDER=oci`,
 `make registry-up`, `make kind-up`. Run `make help` for the full list.
 
+### The local test registry
+
+`make registry-up` starts `registry:3` in the container `tidekeeper-registry` on
+`127.0.0.1:5000` (plain HTTP, no authentication, deletes enabled). Its images are synthetic:
+tiny layers with a creation date set in the image config, made by `tk-seed` (`make run-local`)
+and by the tests. They cannot run; they exist to be listed, planned and deleted.
+
+| Repositories | Made by |
+|---|---|
+| `demo/web`, `demo/api` | `make run-local`, `make demos`: ages, shared digests, an undated image, a multi-arch index |
+| `kindusage/*` | `make test-usage`: images referenced by the kind workloads |
+| `tidekeeper/usage` | usage snapshots published as OCI artifacts (one tag per cluster) |
+| `it…/*`, `usage…/*` | integration tests; unique names per run, they accumulate |
+
+To look inside:
+
+```sh
+make registry-ls                  # repository, tag, digest, kind, creation date
+make registry-ls REPO=demo        # only repositories starting with demo
+
+curl -s http://127.0.0.1:5000/v2/_catalog            # use 127.0.0.1: on macOS localhost is IPv6
+curl -s http://127.0.0.1:5000/v2/demo/web/tags/list
+curl -s -H "Accept: application/vnd.oci.image.manifest.v1+json" \
+  http://127.0.0.1:5000/v2/demo/web/manifests/v1.0.0
+
+docker exec -it tidekeeper-registry sh             # the storage as files
+ls /var/lib/registry/docker/registry/v2/repositories/demo/web/_manifests/tags/
+```
+
 ## Code style
 
 - Small functions with a single responsibility, pure where possible, each with its own test.

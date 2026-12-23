@@ -105,9 +105,12 @@ run-in-kind: ## Install the chart in kind and run it (F11)
 	$(DEV) hack/pending.sh F11 run-in-kind
 
 ## --- Local infrastructure ----------------------------------------------------
-.PHONY: registry-up registry-down kind-up kind-down
+.PHONY: registry-up registry-ls registry-down kind-up kind-down
 registry-up: ## Start distribution/distribution on localhost:5000 (deletes enabled)
 	$(DEV) hack/registry.sh up
+registry-ls: DEV_NETWORK = $(REGISTRY_NET)
+registry-ls: ## List the local registry: repository, tag, digest, kind, created (REPO=prefix)
+	$(DEV) env REPO=$(REPO) hack/registry-ls.sh
 registry-down: ## Stop the local registry
 	$(DEV) hack/registry.sh down
 kind-up: ## Create the kind cluster "tidekeeper"
