@@ -2,6 +2,7 @@ extends: default
 ignore: |
   bin/
   dist/
+  tmp/
   charts/*/templates/
   test/usage/testdata/helmchart/templates/
   # Intentionally malformed inputs for validation phase 1.

@@ -63,7 +63,7 @@ cover: ## Coverage with thresholds (ADR 0019)
 	$(DEV) hack/cover.sh
 
 ## --- Tests ------------------------------------------------------------------
-.PHONY: test-unit test-race test-fuzz test-contract test-integration test-usage test-e2e test-chart test-security test-wizard test-all
+.PHONY: test-unit test-race test-fuzz test-contract test-integration test-harbor test-usage test-e2e test-chart test-security test-wizard test-all
 test-unit: ## Unit tests for every module
 	$(DEV) hack/test.sh unit
 test-race: ## Unit tests with the race detector
@@ -75,6 +75,9 @@ test-contract: ## Provider contract tests against recorded/spec-shaped HTTP fixt
 test-integration: DEV_NETWORK = $(REGISTRY_NET)
 test-integration: ## Tests against the local OCI registry (needs registry-up)
 	$(DEV) hack/test.sh integration
+test-harbor: DEV_NETWORK = container:nginx
+test-harbor: ## Harbor adapter tests against the local Harbor (needs harbor-up)
+	$(DEV) env TK_HARBOR_ADMIN_PASSWORD="$$(cat tmp/harbor/admin.password 2>/dev/null)" hack/test.sh harbor
 test-usage: DEV_NETWORK = kind
 test-usage: ## Cluster tests against kind: preflight now, the collector in F7 (needs kind-up; registry-up optional)
 	$(DEV) hack/test.sh usage
@@ -105,7 +108,7 @@ run-in-kind: ## Install the chart in kind and run it (F11)
 	$(DEV) hack/pending.sh F11 run-in-kind
 
 ## --- Local infrastructure ----------------------------------------------------
-.PHONY: registry-up registry-ls registry-down kind-up kind-down
+.PHONY: registry-up registry-ls registry-down harbor-up harbor-down kind-up kind-down
 registry-up: ## Start distribution/distribution on localhost:5000 (deletes enabled)
 	$(DEV) hack/registry.sh up
 registry-ls: DEV_NETWORK = $(REGISTRY_NET)
@@ -113,6 +116,10 @@ registry-ls: ## List the local registry: repository, tag, digest, kind, created 
 	$(DEV) env REPO=$(REPO) hack/registry-ls.sh
 registry-down: ## Stop the local registry
 	$(DEV) hack/registry.sh down
+harbor-up: ## Start a throwaway local Harbor on :8090 for the Harbor adapter (host; amd64 images)
+	hack/harbor.sh up
+harbor-down: ## Stop the local Harbor
+	hack/harbor.sh down
 kind-up: ## Create the kind cluster "tidekeeper"
 	$(DEV) hack/kind.sh up
 kind-down: ## Delete the kind cluster "tidekeeper"
