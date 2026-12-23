@@ -28,6 +28,7 @@ hack/contact.sh                    # review: six frames per GIF in tmp/sheets/
 | `tags` | tags move, digests do not; unresolvable tags block | `docs/guides/cluster-access.md` |
 | `lastsnapshot` | reuse of the last snapshot within maxAge | `docs/guides/cluster-access.md` |
 | `aks` | cluster read access, Workload ID and ACR tokens | `docs/auth/acr/workload-identity.md` |
+| `schedule` | `run --schedule`: one run at a time, fresh configuration | `docs/guides/scheduling.md` |
 
 ## Style
 

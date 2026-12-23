@@ -42,6 +42,7 @@
 | [0038](0038-push-topology-and-registry-ownership.md) | Push topology, snapshot freshness, one owner per registry | accepted |
 | [0039](0039-custom-kinds-helm-history-last-snapshot.md) | Custom workload kinds, Helm release history, last snapshot reuse | accepted |
 | [0040](0040-apply-execution.md) | Apply execution: fresh plan, intersection, sequential deletion | accepted |
+| [0041](0041-internal-scheduler.md) | Internal scheduler: `run --schedule` | accepted |
 
 ADRs decided by the owner during the grilling are binding; ADRs delegated to the implementer
 can be reverted by the owner with a superseding ADR.

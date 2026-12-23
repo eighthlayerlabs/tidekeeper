@@ -97,7 +97,7 @@ Every authentication method: [`docs/auth/`](docs/auth/README.md). Provider detai
 
 - [Design](docs/design.md) and [architecture decisions](docs/adr/README.md)
 - Guides: [how it works](docs/guides/concepts.md), [getting started](docs/guides/getting-started.md),
-  [applying a plan](docs/guides/apply.md),
+  [applying a plan](docs/guides/apply.md), [scheduling](docs/guides/scheduling.md),
   [cluster access and topology](docs/guides/cluster-access.md)
 - How the documentation [GIFs](docs/demos/README.md) and [diagrams](docs/illustrations/README.md)
   are made
