@@ -46,6 +46,29 @@ docker exec -it tidekeeper-registry sh             # the storage as files
 ls /var/lib/registry/docker/registry/v2/repositories/demo/web/_manifests/tags/
 ```
 
+### The local Harbor
+
+The Harbor adapter is tested against a real Harbor (v2.16.0, the official installer; its amd64
+images run emulated on Apple silicon). It runs on the host, not in the development container,
+and keeps everything under `tmp/harbor/`:
+
+```sh
+make harbor-up      # first run pulls ~1.5 GB; http://localhost:8090, user admin
+make test-harbor    # fresh project, robots and immutability rule per run
+make harbor-down    # data kept; rm -rf tmp/harbor to start clean
+```
+
+`make harbor-up` also creates the private project `demo`, the robot account
+`robot$demo+tidekeeper` (secret in `tmp/harbor/robot.secret`) and seeds the demo scenario.
+Tidekeeper reaches Harbor as `localhost:8080` from the network of Harbor's `nginx` container,
+because credentials over plain HTTP are only allowed to loopback endpoints:
+
+```sh
+docker run --rm --network container:nginx -e REGISTRY_PASSWORD="$(cat tmp/harbor/robot.secret)" \
+  -v "$PWD":/src -w /src tidekeeper-dev:local \
+  go run ./cmd/tidekeeper-harbor plan --config examples/harbor/valid/local-harbor.yaml --output-format table
+```
+
 ## Code style
 
 - Small functions with a single responsibility, pure where possible, each with its own test.
