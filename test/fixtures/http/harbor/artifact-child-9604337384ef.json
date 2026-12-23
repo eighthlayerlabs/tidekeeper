@@ -1,0 +1,32 @@
+{
+  "accessories": null,
+  "addition_links": {
+    "build_history": {
+      "absolute": false,
+      "href": "/api/v2.0/projects/demo/repositories/api/artifacts/sha256:9604337384ef24b49f2f027f4f560c34d7ed7dafaf1168ec35a0e4e5f7813098/additions/build_history"
+    }
+  },
+  "artifact_type": "application/vnd.oci.image.config.v1+json",
+  "digest": "sha256:9604337384ef24b49f2f027f4f560c34d7ed7dafaf1168ec35a0e4e5f7813098",
+  "extra_attrs": {
+    "architecture": "arm64",
+    "author": "",
+    "config": {},
+    "created": "2026-11-13T00:00:00Z",
+    "os": "linux"
+  },
+  "icon": "sha256:0048162a053eef4d4ce3fe7518615bef084403614f8bca43b40ae2e762e11e06",
+  "id": 10,
+  "labels": null,
+  "manifest_media_type": "application/vnd.oci.image.manifest.v1+json",
+  "media_type": "application/vnd.oci.image.config.v1+json",
+  "project_id": 2,
+  "pull_time": "0001-01-01T00:00:00.000Z",
+  "push_time": "2026-12-23T22:40:29.362Z",
+  "references": null,
+  "repository_id": 2,
+  "repository_name": "demo/api",
+  "size": 535,
+  "tags": null,
+  "type": "IMAGE"
+}

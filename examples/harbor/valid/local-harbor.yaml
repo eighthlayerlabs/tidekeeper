@@ -1,0 +1,22 @@
+# The local Harbor started by `make harbor-up`, seen from inside its nginx
+# container's network (localhost:8080, plain HTTP), with the project robot
+# account that `make harbor-up` creates. Never use plain HTTP for a real
+# registry.
+version: 1
+provider: harbor
+defaults:
+  safeguards: {minKeep: 2, minAge: 7d, maxDeletePercent: 60}
+registries:
+  - name: local-harbor
+    endpoint: localhost:8080
+    authRef: {authType: robot-account, params: {username: "robot$demo+tidekeeper"}, secretRefs: {password: {env: REGISTRY_PASSWORD}}}
+    transport:
+      plainHTTP: {reason: local throwaway Harbor without TLS}
+    acknowledgeUnmonitoredClusters: {reason: demo registry with no consumers}
+    rules:
+      - id: old
+        delete: {olderThanDays: 30}
+      - id: stable
+        keep: {tags: [stable, latest]}
+      - id: releases
+        keep: {tagPrefix: release-}

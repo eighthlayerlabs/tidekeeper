@@ -117,6 +117,20 @@ func Factory(r *config.Registry, env providers.Env) (providers.Provider, error) 
 	return New(o)
 }
 
+// TransportFor tells adapters with their own REST client (Harbor) how to
+// reach a registry: plain HTTP when acknowledged, otherwise TLS with the
+// system roots plus transport.caFile.
+func TransportFor(r *config.Registry, env providers.Env) (http.RoundTripper, bool, error) {
+	if t := r.Transport; t != nil && t.PlainHTTP != nil {
+		return newTransport(nil), true, nil
+	}
+	tc, err := tlsConfig(r.Transport, nil, env)
+	if err != nil {
+		return nil, false, err
+	}
+	return newTransport(tc), false, nil
+}
+
 // tlsConfig trusts the system roots plus transport.caFile and presents the
 // client certificate when the authType is client-cert.
 func tlsConfig(t *config.Transport, cert *tls.Certificate, env providers.Env) (*tls.Config, error) {

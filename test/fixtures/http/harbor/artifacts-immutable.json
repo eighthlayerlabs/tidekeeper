@@ -1,0 +1,44 @@
+[
+  {
+    "accessories": null,
+    "addition_links": {
+      "build_history": {
+        "absolute": false,
+        "href": "/api/v2.0/projects/tk1798065912833905382/repositories/refuse/artifacts/sha256:1c5b9afac6e4d74c7d6bd05622ac77d9d7647d6553171761c5a17ce5e80ea2d7/additions/build_history"
+      }
+    },
+    "artifact_type": "application/vnd.oci.image.config.v1+json",
+    "digest": "sha256:1c5b9afac6e4d74c7d6bd05622ac77d9d7647d6553171761c5a17ce5e80ea2d7",
+    "extra_attrs": {
+      "architecture": "amd64",
+      "author": "",
+      "config": {},
+      "created": "2026-12-21T22:45:16.561838134Z",
+      "os": "linux"
+    },
+    "icon": "sha256:0048162a053eef4d4ce3fe7518615bef084403614f8bca43b40ae2e762e11e06",
+    "id": 33,
+    "labels": null,
+    "manifest_media_type": "application/vnd.oci.image.manifest.v1+json",
+    "media_type": "application/vnd.oci.image.config.v1+json",
+    "project_id": 4,
+    "pull_time": "2026-12-23T22:45:16.858Z",
+    "push_time": "2026-12-23T22:45:16.749Z",
+    "references": null,
+    "repository_id": 10,
+    "repository_name": "tk1798065912833905382/refuse",
+    "size": 535,
+    "tags": [
+      {
+        "artifact_id": 33,
+        "id": 33,
+        "immutable": true,
+        "name": "locked-1",
+        "pull_time": "0001-01-01T00:00:00.000Z",
+        "push_time": "2026-12-23T22:45:16.831Z",
+        "repository_id": 10
+      }
+    ],
+    "type": "IMAGE"
+  }
+]

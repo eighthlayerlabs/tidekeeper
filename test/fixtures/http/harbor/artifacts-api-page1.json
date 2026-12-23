@@ -1,0 +1,95 @@
+[
+  {
+    "accessories": null,
+    "digest": "sha256:51f149dae089cff65f3a5f36939be7aaaa3034e4d04990977b6775878167f048",
+    "icon": "sha256:0048162a053eef4d4ce3fe7518615bef084403614f8bca43b40ae2e762e11e06",
+    "id": 11,
+    "labels": null,
+    "manifest_media_type": "application/vnd.oci.image.index.v1+json",
+    "media_type": "application/vnd.oci.image.index.v1+json",
+    "project_id": 2,
+    "pull_time": "2026-12-23T22:40:29.871Z",
+    "push_time": "2026-12-23T22:40:29.617Z",
+    "references": [
+      {
+        "child_digest": "sha256:c025a9f9f0b3f9291dcbb401b3cfb8aacce2e48180e1c53a8bbbb95582425554",
+        "child_id": 9,
+        "parent_id": 11,
+        "platform": {
+          "OsFeatures": null,
+          "architecture": "amd64",
+          "os": "linux"
+        },
+        "urls": null
+      },
+      {
+        "child_digest": "sha256:9604337384ef24b49f2f027f4f560c34d7ed7dafaf1168ec35a0e4e5f7813098",
+        "child_id": 10,
+        "parent_id": 11,
+        "platform": {
+          "OsFeatures": null,
+          "architecture": "arm64",
+          "os": "linux"
+        },
+        "urls": null
+      }
+    ],
+    "repository_id": 2,
+    "repository_name": "demo/api",
+    "size": 1561,
+    "tags": [
+      {
+        "artifact_id": 11,
+        "id": 11,
+        "immutable": false,
+        "name": "release-1",
+        "pull_time": "0001-01-01T00:00:00.000Z",
+        "push_time": "2026-12-23T22:40:30.124Z",
+        "repository_id": 2
+      }
+    ],
+    "type": "IMAGE"
+  },
+  {
+    "accessories": null,
+    "addition_links": {
+      "build_history": {
+        "absolute": false,
+        "href": "/api/v2.0/projects/demo/repositories/api/artifacts/sha256:0feaa361ccaaf0dbcc3983f25085419f3790e0e5450c6a812183196a7e5126cf/additions/build_history"
+      }
+    },
+    "artifact_type": "application/vnd.oci.image.config.v1+json",
+    "digest": "sha256:0feaa361ccaaf0dbcc3983f25085419f3790e0e5450c6a812183196a7e5126cf",
+    "extra_attrs": {
+      "architecture": "amd64",
+      "author": "",
+      "config": {},
+      "created": "2026-12-21T00:00:00Z",
+      "os": "linux"
+    },
+    "icon": "sha256:0048162a053eef4d4ce3fe7518615bef084403614f8bca43b40ae2e762e11e06",
+    "id": 8,
+    "labels": null,
+    "manifest_media_type": "application/vnd.oci.image.manifest.v1+json",
+    "media_type": "application/vnd.oci.image.config.v1+json",
+    "project_id": 2,
+    "pull_time": "2026-12-23T22:40:26.614Z",
+    "push_time": "2026-12-23T22:40:26.362Z",
+    "references": null,
+    "repository_id": 2,
+    "repository_name": "demo/api",
+    "size": 524,
+    "tags": [
+      {
+        "artifact_id": 8,
+        "id": 10,
+        "immutable": false,
+        "name": "main-102",
+        "pull_time": "0001-01-01T00:00:00.000Z",
+        "push_time": "2026-12-23T22:40:26.863Z",
+        "repository_id": 2
+      }
+    ],
+    "type": "IMAGE"
+  }
+]
