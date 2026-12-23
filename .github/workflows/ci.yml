@@ -50,7 +50,7 @@ jobs:
         run: make test-contract
       - name: Build and scan the provider images
         run: |
-          for p in oci acr harbor; do
+          for p in oci acr ecr gar harbor ghcr dockerhub do; do
             docker build -f build/Dockerfile --build-arg PROVIDER="$p" -t "tidekeeper-$p:ci" .
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v tidekeeper-trivy:/root/.cache/trivy \
               tidekeeper-dev:local trivy image --quiet --severity HIGH,CRITICAL --exit-code 1 "tidekeeper-$p:ci"
