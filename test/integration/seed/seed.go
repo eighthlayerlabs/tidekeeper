@@ -14,12 +14,15 @@ import (
 	specs "github.com/opencontainers/image-spec/specs-go"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 	"oras.land/oras-go/v2/registry/remote"
+	"oras.land/oras-go/v2/registry/remote/auth"
 	"oras.land/oras-go/v2/registry/remote/retry"
 )
 
-// Pusher writes to an anonymous, plain-HTTP registry (registry:3 in tests).
+// Pusher writes to a plain-HTTP test registry: registry:3 (anonymous) or
+// the local Harbor (basic credentials).
 type Pusher struct {
-	Endpoint string // host:port
+	Endpoint           string // host:port
+	Username, Password string // empty: anonymous
 }
 
 // Platform is an os/architecture pair for index entries.
@@ -32,6 +35,12 @@ func (p Pusher) repo(name string) (*remote.Repository, error) {
 	}
 	r.PlainHTTP = true
 	r.Client = retry.DefaultClient
+	if p.Username != "" {
+		r.Client = &auth.Client{
+			Client:     retry.DefaultClient,
+			Credential: auth.StaticCredential(p.Endpoint, auth.Credential{Username: p.Username, Password: p.Password}),
+		}
+	}
 	return r, nil
 }
 

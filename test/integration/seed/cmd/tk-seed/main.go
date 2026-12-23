@@ -1,6 +1,6 @@
 // Command tk-seed fills a local test registry with a small demo scenario for
-// `make run-local`: repositories demo/web and demo/api with old, recent,
-// undated and multi-arch images. Re-running it is harmless (same content,
+// `make run-local` and `make harbor-up`: repositories demo/web and demo/api
+// (-prefix changes demo) with old, recent, undated and multi-arch images. Re-running it is harmless (same content,
 // same digests; tags are re-pointed).
 package main
 
@@ -17,16 +17,19 @@ import (
 )
 
 func main() {
-	endpoint := flag.String("endpoint", "localhost:5000", "registry host:port (plain HTTP, anonymous)")
+	endpoint := flag.String("endpoint", "localhost:5000", "registry host:port (plain HTTP)")
+	prefix := flag.String("prefix", "demo", "first path segment of the repositories (a Harbor project)")
 	flag.Parse()
-	if err := run(context.Background(), seed.Pusher{Endpoint: *endpoint}); err != nil {
+	// Basic credentials (the local Harbor) come from the environment, not flags.
+	p := seed.Pusher{Endpoint: *endpoint, Username: os.Getenv("TK_SEED_USERNAME"), Password: os.Getenv("TK_SEED_PASSWORD")}
+	if err := run(context.Background(), p, *prefix); err != nil {
 		fmt.Fprintln(os.Stderr, "tk-seed:", err)
 		os.Exit(1)
 	}
-	fmt.Fprintln(os.Stderr, "tk-seed: demo/web and demo/api seeded on", *endpoint)
+	fmt.Fprintf(os.Stderr, "tk-seed: %[1]s/web and %[1]s/api seeded on %[2]s\n", *prefix, *endpoint)
 }
 
-func run(ctx context.Context, p seed.Pusher) error {
+func run(ctx context.Context, p seed.Pusher, prefix string) error {
 	day := 24 * time.Hour
 	now := time.Now().UTC().Truncate(day)
 	amd, arm := seed.Platform{OS: "linux", Arch: "amd64"}, seed.Platform{OS: "linux", Arch: "arm64"}
@@ -35,14 +38,14 @@ func run(ctx context.Context, p seed.Pusher) error {
 		age         time.Duration
 		tags        []string
 	}{
-		{"demo/web", "web-1", 120 * day, []string{"v1.0.0"}},
-		{"demo/web", "web-2", 60 * day, []string{"v1.1.0"}},
-		{"demo/web", "web-3", 10 * day, []string{"v1.2.0", "stable"}},
-		{"demo/web", "web-4", 1 * day, []string{"v1.3.0", "latest"}},
-		{"demo/web", "web-undated", 0, []string{"nightly"}},
-		{"demo/api", "api-1", 90 * day, []string{"main-100"}},
-		{"demo/api", "api-2", 45 * day, []string{"main-101"}},
-		{"demo/api", "api-3", 2 * day, []string{"main-102"}},
+		{prefix + "/web", "web-1", 120 * day, []string{"v1.0.0"}},
+		{prefix + "/web", "web-2", 60 * day, []string{"v1.1.0"}},
+		{prefix + "/web", "web-3", 10 * day, []string{"v1.2.0", "stable"}},
+		{prefix + "/web", "web-4", 1 * day, []string{"v1.3.0", "latest"}},
+		{prefix + "/web", "web-undated", 0, []string{"nightly"}},
+		{prefix + "/api", "api-1", 90 * day, []string{"main-100"}},
+		{prefix + "/api", "api-2", 45 * day, []string{"main-101"}},
+		{prefix + "/api", "api-3", 2 * day, []string{"main-102"}},
 	}
 	for _, im := range images {
 		created := time.Time{}
@@ -53,14 +56,14 @@ func run(ctx context.Context, p seed.Pusher) error {
 			return err
 		}
 	}
-	a, err := p.Image(ctx, "demo/api", now.Add(-40*day), amd, "api-multi-amd64")
+	a, err := p.Image(ctx, prefix+"/api", now.Add(-40*day), amd, "api-multi-amd64")
 	if err != nil {
 		return err
 	}
-	b, err := p.Image(ctx, "demo/api", now.Add(-40*day), arm, "api-multi-arm64")
+	b, err := p.Image(ctx, prefix+"/api", now.Add(-40*day), arm, "api-multi-arm64")
 	if err != nil {
 		return err
 	}
-	_, err = p.Index(ctx, "demo/api", []ocispec.Descriptor{a, b}, []seed.Platform{amd, arm}, "release-1")
+	_, err = p.Index(ctx, prefix+"/api", []ocispec.Descriptor{a, b}, []seed.Platform{amd, arm}, "release-1")
 	return err
 }
