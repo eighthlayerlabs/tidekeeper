@@ -34,6 +34,8 @@ var authRequirements = map[string]authRequirement{
 var providerAuthRequirements = map[string]authRequirement{
 	// ACR scope-map token: token name (user name) plus token password.
 	"acr/static-token": {secrets: []string{"token"}, eitherUsername: true},
+	// ECR access keys: an access key ID and its secret (discouraged).
+	"ecr/static-token": {secrets: []string{"accessKeyId", "secretAccessKey"}},
 	// ACR client-cert is a service principal certificate, not mTLS.
 	"acr/client-cert": {params: []string{"clientId", "tenantId"}, secrets: []string{"cert", "key"}},
 }
