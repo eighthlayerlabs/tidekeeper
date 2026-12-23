@@ -6,4 +6,5 @@ use (
 	.
 	./allinone
 	./providers/acr
+	./providers/gar
 )
