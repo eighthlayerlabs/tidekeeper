@@ -10,6 +10,7 @@ import (
 
 	"github.com/eighthlayerlabs/tidekeeper/internal/config"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers/spec"
+	"github.com/eighthlayerlabs/tidekeeper/internal/schedule"
 	"github.com/eighthlayerlabs/tidekeeper/internal/x/units"
 )
 
@@ -22,6 +23,7 @@ func phaseSemantics(st *state, c *collector) {
 	checkRegistryIdentity(st.file, p, c)
 	checkSelectedRegistry(st, c)
 	checkPlanMaxAge(st.file, c)
+	checkSchedule(st.file, c)
 	clusters := checkClusters(st, c)
 	externals := checkExternalSources(st.file, c)
 	for i := range st.file.Registries {
@@ -49,6 +51,16 @@ func checkPlanMaxAge(f *config.File, c *collector) {
 		c.fail("plan-max-age", "planMaxAge", err.Error())
 	case d <= 0 || d > 7*24*time.Hour:
 		c.fail("plan-max-age", "planMaxAge", "planMaxAge must be greater than 0 and at most 7d")
+	}
+}
+
+// checkSchedule: the cron expression of run parses and fires.
+func checkSchedule(f *config.File, c *collector) {
+	if f.Schedule == "" {
+		return
+	}
+	if _, err := schedule.Parse(f.Schedule); err != nil {
+		c.fail("schedule", "schedule", err.Error())
 	}
 }
 

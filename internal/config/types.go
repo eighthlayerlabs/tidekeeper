@@ -21,6 +21,9 @@ type File struct {
 	MaxConcurrentRegistries *int             `json:"maxConcurrentRegistries,omitempty"`
 	// PlanMaxAge rejects older reviewed plans in apply --plan-file (default 24h, ADR 0010).
 	PlanMaxAge string `json:"planMaxAge,omitempty"`
+	// Schedule is a cron expression used only by `run` (ADR 0006, 0041); a
+	// CronJob carries its schedule in the chart instead.
+	Schedule string `json:"schedule,omitempty"`
 	// StrictSecretFilePermissions turns the phase-4 warning about group- or
 	// world-readable secret files into an error (ADR 0030).
 	StrictSecretFilePermissions bool       `json:"strictSecretFilePermissions,omitempty"`

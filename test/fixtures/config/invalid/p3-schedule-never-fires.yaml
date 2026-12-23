@@ -1,0 +1,10 @@
+# expect-exit: 30
+# expect-path: schedule
+# expect-message: never fires
+version: 1
+provider: oci
+schedule: "0 0 30 feb *"
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: TK_TEST_PASSWORD}}}

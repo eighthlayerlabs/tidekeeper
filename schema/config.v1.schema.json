@@ -72,6 +72,11 @@
       "type": "string",
       "description": "Maximum age of a reviewed plan in apply --plan-file. Default 24h."
     },
+    "schedule": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Cron expression (5 fields, @daily..., optional CRON_TZ=Zone prefix) for run; not used by CronJobs."
+    },
     "strictSecretFilePermissions": {
       "type": "boolean",
       "description": "Fail instead of warn on group/world-readable secret files."

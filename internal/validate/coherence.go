@@ -12,6 +12,7 @@ import (
 // apply authorization and writable outputs.
 func phaseCoherence(st *state, c *collector) {
 	checkApplyKeys(st, c)
+	checkScheduleSource(st, c)
 	for _, out := range st.opts.OutputFiles {
 		checkWritable(out, c)
 	}
@@ -39,6 +40,20 @@ func checkApplyKeys(st *state, c *collector) {
 	}
 	if st.opts.Apply && allowed == 0 {
 		c.warn("apply-keys", "", "--apply was requested but every registry keeps dryRun: true; nothing would be deleted")
+	}
+}
+
+// EnvWorkload names the Kubernetes workload kind the chart runs tidekeeper as.
+const EnvWorkload = "TIDEKEEPER_WORKLOAD"
+
+// checkScheduleSource: a CronJob's schedule lives in the chart; a schedule
+// in the file too would be a second source of truth (ADR 0006).
+func checkScheduleSource(st *state, c *collector) {
+	if st.file.Schedule == "" || st.opts.LookupEnv == nil {
+		return
+	}
+	if kind, _ := st.opts.LookupEnv(EnvWorkload); kind == "cronjob" {
+		c.fail("schedule", "schedule", "running as a CronJob: the schedule lives in the chart values; remove schedule from the configuration")
 	}
 }
 

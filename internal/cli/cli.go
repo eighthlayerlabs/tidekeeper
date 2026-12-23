@@ -11,6 +11,7 @@ import (
 	"os/signal"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/eighthlayerlabs/tidekeeper/internal/buildinfo"
 	"github.com/eighthlayerlabs/tidekeeper/internal/clock"
@@ -44,6 +45,8 @@ type Runtime struct {
 	Clock          clock.Clock
 	// Context is cancelled on SIGINT/SIGTERM; nil means context.Background().
 	Context context.Context
+	// Sleep waits between scheduled runs; nil means a real timer (run).
+	Sleep func(ctx context.Context, d time.Duration) error
 }
 
 func (rt Runtime) context() context.Context {
@@ -70,6 +73,7 @@ var commands = map[string]func(Binary, []string, Runtime) int{
 	"preflight": runPreflight,
 	"collect":   runCollect,
 	"apply":     runApply,
+	"run":       runScheduled,
 }
 
 // RunWith executes the command line with an explicit runtime.
@@ -112,6 +116,7 @@ func printUsage(b Binary, w io.Writer) {
 		"  collect   read one cluster's usage; write or publish the snapshot\n"+
 		"  plan      compute a plan (never deletes)\n"+
 		"  apply     delete what a fresh plan (and --plan-file, if given) decides; needs both keys\n"+
+		"  run       apply on a cron schedule (--schedule or the file's schedule), one run at a time\n"+
 		"  version   print build information\n", b.Name, strings.Join(b.Providers, ", ")))
 	writeLine(w, "tidekeeper is provided \"AS IS\", without warranties (Apache-2.0 sections 7 and 8).")
 }

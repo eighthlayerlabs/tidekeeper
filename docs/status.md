@@ -25,8 +25,9 @@ Start a new session in the repository root with:
 | F7b `collect` subcommand, OCI/HTTPS snapshot sources, freshness (push topology) | done (ADR 0038) |
 | F7c last valid snapshot reuse, `extraWorkloadKinds`, opt-in `helmReleases` | done (ADR 0039) |
 | F8a `apply`: two keys, `--plan-file`, phase 7, revalidation, locks (flock, Lease), signals | done (ADR 0040) |
-| F8b `run --schedule` (internal scheduler) | **next** |
-| F9-F12 | pending (spec phases; `docs/design.md` §11) |
+| F8b `run --schedule` (internal scheduler) | done (ADR 0041) |
+| F9 more providers (ECR, GAR, Docker Hub, DigitalOcean, Harbor/OVH, GHCR), experimental until a sandbox | **next** |
+| F10-F12 | pending (spec phases; `docs/design.md` §11) |
 
 Repository: <https://github.com/eighthlayerlabs/tidekeeper>, **public since 2026-12-22**
 (private before), branch `main`. Commits are signed off (DCO) as `Gustavo Esteban Borragán <eighthlayerlabs@proton.me>`
@@ -97,7 +98,6 @@ local file outside the repository (e.g. `~/.config/tidekeeper/sandbox.env`, mode
 ## Known pending items
 
 - `explain --schedules` and Go/Helm validation parity: F11.
-- Cron expressions in config: F8b.
 - Text log colors: not implemented (plain text).
 - Provider modules use `replace` to the working tree (ADR 0035): `go install …@version` works
   only for `tidekeeper-oci`.
@@ -110,7 +110,7 @@ local file outside the repository (e.g. `~/.config/tidekeeper/sandbox.env`, mode
 - Documentation GIFs (owner request, 2026-12-22): done for README, getting started, apply and
   cluster access (`docs/demos/README.md`, `make demos`). New guides with examples get a
   recording in the same style; re-record when command output changes.
-- Animated isometric diagrams (owner requests, 2026-12-22: sober style, all animated): fifteen
+- Animated isometric diagrams (owner requests, 2026-12-22: sober style, all animated): sixteen
   behaviour scenes in `docs/assets/illustrations/` (GIF plus static SVG), drawn by
   `docs/illustrations/build.py` (`make illustrations`). Change the scene when the behaviour it
   shows changes.

@@ -226,3 +226,28 @@ func TestRegistryFilterLimitsCredentialChecks(t *testing.T) {
 		t.Fatalf("unknown --registry must fail phase 3: %d", res.Report.ExitCode)
 	}
 }
+
+// TestScheduleIsRejectedInCronJobs: a CronJob's schedule lives in the chart;
+// one in the file too would be a second source of truth (ADR 0006).
+func TestScheduleIsRejectedInCronJobs(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "c.yaml")
+	cfg := "version: 1\nprovider: oci\nschedule: \"*/15 * * * *\"\nregistries:\n  - name: main\n    endpoint: registry.example.com\n    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: TK_TEST_PASSWORD}}}\n    acknowledgeUnmonitoredClusters: {reason: test}\n"
+	if err := os.WriteFile(path, []byte(cfg), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	env := func(kind string) func(string) (string, bool) {
+		return func(k string) (string, bool) {
+			if k == EnvWorkload && kind != "" {
+				return kind, true
+			}
+			v, ok := testEnv[k]
+			return v, ok
+		}
+	}
+	if res := run(t, path, Options{LookupEnv: env("")}); res.Report.Failed() {
+		t.Fatalf("schedule outside a CronJob is fine: %+v", res.Report)
+	}
+	if res := run(t, path, Options{LookupEnv: env("cronjob")}); !res.Report.Failed() || res.Report.ExitCode != 50 {
+		t.Fatalf("schedule in a CronJob must fail phase 5: %+v", res.Report)
+	}
+}

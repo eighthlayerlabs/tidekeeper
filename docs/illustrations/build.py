@@ -675,10 +675,52 @@ def lastsnapshot():
     return s, "Last snapshot reuse", "A cluster's complete collections are stored. When the cluster becomes unreachable, the last snapshot is reused while younger than maxAge; once older, usage is unknown and the image stays as unknown-usage."
 
 
+def scheduling():
+    s = scene()
+    slab(s, 0, 0, 20, 3, "time · */15 * * * *")
+    ticks = [(1.0, "10:00"), (5.0, "10:15"), (9.0, "10:30"), (13.0, "10:45"), (17.0, "11:00")]
+    for x, t in ticks:
+        s.box(x, 0.4, 0, 0.2, 0.5, 1.0, MACHINE)
+        label(s, (x + 0.1, 0.6, 1.0), t, FOAM, size=13, dy=-12)
+    cm = (2.0, 7.0)
+    s.box(cm[0], cm[1], 0, 1.4, 1.4, 0.3, ("#e0f2fe", "#bae6fd", "#7dd3fc"))
+    label(s, (cm[0], cm[1], 0.3), "ConfigMap tidekeeper.yaml", FOAM, size=12, dy=-12)
+
+    def run_box(x, length, step, text):
+        with s.step(step):
+            s.box(x, 1.6, 0, length, 0.9, 0.7, KEEPER)
+            label(s, (x, 1.6, 0.7), text, SAND, size=12, dy=-10)
+
+    run_box(1.2, 1.6, 1, "run")
+    run_box(5.2, 1.6, 1.4, "run")
+    with s.step(1):
+        badge(s, (1.2, 1.6, 0.7), 1, dy=-30, dx=-36)
+    run_box(9.2, 6.4, 2, "a long run (20 min)")
+    status(s, (13.1, 0.6, 1.0), [(2.5, "10:45 skipped · logged", SLATE)], dy=-34)
+    with s.step(2):
+        badge(s, (9.2, 1.6, 0.7), 2, dy=-40)
+    with s.step(3):
+        arrow(s, (cm[0] + 0.7, cm[1], 0.3), (17.4, 2.5, 0.3), SKY, label="read and validated again", bend=-40)
+        badge(s, (cm[0], cm[1], 0.3), 3, dy=-40)
+    run_box(17.2, 1.6, 3.3, "run")
+    status(s, (17.2, 1.6, 0.7), [(4, "then SIGTERM while waiting: exit 0", SAND)], dy=-72, dx=120)
+    with s.step(4):
+        badge(s, (17.2, 1.6, 0.7), 4, dy=-98, dx=120)
+    steps(s, [
+        ("On the cron", "*/15 * * * * in UTC, or with CRON_TZ=Europe/Madrid; across daylight saving a wall time fires once."),
+        ("One run at a time", "A run that outlasts the next fire time makes it skip, and the log says so. Runs never overlap or queue."),
+        ("Fresh configuration", "Before each run the file is read and validated again: an updated ConfigMap applies without a restart; a broken one skips only that run."),
+        ("Stopping", "A signal while waiting exits 0; during a run, the run stops cleanly first (exit 91)."),
+    ])
+    header(s, "run --schedule", "tidekeeper keeping its own time, for a Deployment or a daemon.", "The tide has a timetable. So does the keeper.")
+    return s, "Scheduling", "A timeline every 15 minutes: runs at 10:00 and 10:15, a long run from 10:30 that makes 10:45 skip, a run at 11:00 that reads the configuration again, and a signal while waiting that exits 0."
+
+
 SCENES = {
     "decide": decide, "fail-closed": failclosed, "safeguards": safeguards, "usage": usage, "tags": tags,
     "indexes": indexes, "validate": validate, "two-keys": twokeys, "lease": lease, "signals": signals,
     "topology": topology, "oci-write": writeoci, "lastsnapshot": lastsnapshot, "aks": aks, "clock": clock,
+    "schedule": scheduling,
 }
 
 
