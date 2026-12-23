@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"slices"
@@ -11,6 +12,8 @@ import (
 	"sync"
 	"time"
 
+	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
+	"oras.land/oras-go/v2/errdef"
 	"oras.land/oras-go/v2/registry"
 	orasauth "oras.land/oras-go/v2/registry/remote/auth"
 	"oras.land/oras-go/v2/registry/remote/errcode"
@@ -176,6 +179,25 @@ func (c *recordingCache) bearer() string {
 }
 
 var _ providers.TagResolver = (*Adapter)(nil)
+
+// Head returns the descriptor (digest, media type, size) of repo:ref, a
+// tag or a digest, with a HEAD request: on registries that count manifest
+// GETs as pulls (Docker Hub) it counts nothing. ok is false when the
+// manifest does not exist.
+func (a *Adapter) Head(ctx context.Context, repo, ref string) (ocispec.Descriptor, bool, error) {
+	r, err := a.repository(repo)
+	if err != nil {
+		return ocispec.Descriptor{}, false, err
+	}
+	desc, err := r.Resolve(ctx, ref)
+	if errors.Is(err, errdef.ErrNotFound) {
+		return ocispec.Descriptor{}, false, nil
+	}
+	if err != nil {
+		return ocispec.Descriptor{}, false, fmt.Errorf("resolve %s:%s: %w", repo, ref, classify(err))
+	}
+	return desc, true, nil
+}
 
 // ResolveTag returns the digest repo:tag points to (HEAD of the manifest).
 func (a *Adapter) ResolveTag(ctx context.Context, repo, tag string) (core.Digest, error) {

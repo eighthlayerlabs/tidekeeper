@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sync"
 
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
@@ -46,6 +47,14 @@ func (a *Adapter) ListRepositories(ctx context.Context) ([]string, error) {
 // the manifest graph (index children included). Untagged manifests that no
 // index references are invisible through the OCI API and are not returned.
 func (a *Adapter) ListManifests(ctx context.Context, repo string) ([]core.Manifest, error) {
+	return a.ListManifestsFrom(ctx, repo, nil)
+}
+
+// ListManifestsFrom is ListManifests plus extra roots: digests known from a
+// provider's own API (e.g. GHCR's untagged package versions), walked like
+// tags so their structure (index children, subject) is known. A root that
+// no longer exists is skipped.
+func (a *Adapter) ListManifestsFrom(ctx context.Context, repo string, roots []core.Digest) ([]core.Manifest, error) {
 	r, err := a.repository(repo)
 	if err != nil {
 		return nil, err
@@ -71,6 +80,11 @@ func (a *Adapter) ListManifests(ctx context.Context, repo string) ([]core.Manife
 		}
 		g.tags[d] = append(g.tags[d], t)
 	}
+	extra, err := a.resolveRoots(ctx, r, g, roots)
+	if err != nil {
+		return nil, classify(err)
+	}
+	level = append(level, extra...)
 	if err := a.walk(ctx, r, g, level); err != nil {
 		return nil, classify(err)
 	}
@@ -113,6 +127,36 @@ func (a *Adapter) resolveTags(ctx context.Context, r *remote.Repository, tags []
 		return nil
 	})
 	return out, err
+}
+
+// resolveRoots resolves the extra roots that no tag already reaches (HEAD
+// by digest, for the media type and size).
+func (a *Adapter) resolveRoots(ctx context.Context, r *remote.Repository, g *graph, roots []core.Digest) ([]ocispec.Descriptor, error) {
+	var todo []core.Digest
+	for _, d := range roots {
+		if _, tagged := g.tags[d]; !tagged && !slices.Contains(todo, d) {
+			todo = append(todo, d)
+		}
+	}
+	out := make([]*ocispec.Descriptor, len(todo))
+	err := par.Each(ctx, len(todo), a.concurrency, func(ctx context.Context, i int) error {
+		desc, err := r.Resolve(ctx, string(todo[i]))
+		if errors.Is(err, errdef.ErrNotFound) {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("resolve %s: %w", todo[i], err)
+		}
+		out[i] = &desc
+		return nil
+	})
+	var descs []ocispec.Descriptor
+	for _, d := range out {
+		if d != nil {
+			descs = append(descs, *d)
+		}
+	}
+	return descs, err
 }
 
 // graph accumulates the manifests of one repository.

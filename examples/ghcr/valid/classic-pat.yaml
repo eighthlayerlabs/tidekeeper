@@ -9,6 +9,7 @@ registries:
   - name: main
     endpoint: ghcr.io
     authRef: {authType: static-token, secretRefs: {token: {env: REGISTRY_TOKEN}}}
+    discovery: {repositories: [example-org/web, example-org/tools/cli]}
     usageSources:
       - kubernetes: {clusters: [prod-eu]}
     rules:
