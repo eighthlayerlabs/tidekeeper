@@ -8,6 +8,7 @@ import (
 
 	"github.com/eighthlayerlabs/tidekeeper/internal/cli"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers"
+	"github.com/eighthlayerlabs/tidekeeper/internal/providers/harbor"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers/oci"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers/spec"
 	"github.com/eighthlayerlabs/tidekeeper/providers/acr"
@@ -15,8 +16,9 @@ import (
 
 func main() {
 	b := cli.Binary{Name: "tidekeeper", Providers: spec.Names(), Adapters: map[string]providers.Factory{
-		"oci": oci.Factory,
-		"acr": acr.Factory,
+		"oci":    oci.Factory,
+		"acr":    acr.Factory,
+		"harbor": harbor.Factory,
 	}}
 	os.Exit(cli.Run(b, os.Args[1:], os.Stdout, os.Stderr))
 }

@@ -1,0 +1,3 @@
+{"errors":[{"code":"VIOLATE_FOREIGN_KEY_CONSTRAINT","message":"the deleting artifact is referenced by others"}]}
+
+412

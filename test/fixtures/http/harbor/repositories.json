@@ -1,0 +1,20 @@
+[
+  {
+    "artifact_count": 4,
+    "creation_time": "2026-12-23T22:40:22.871Z",
+    "id": 2,
+    "name": "demo/api",
+    "project_id": 2,
+    "pull_count": 4,
+    "update_time": "2026-12-23T22:40:33.217Z"
+  },
+  {
+    "artifact_count": 5,
+    "creation_time": "2026-12-23T22:40:12.867Z",
+    "id": 1,
+    "name": "demo/web",
+    "project_id": 2,
+    "pull_count": 7,
+    "update_time": "2026-12-23T22:40:23.207Z"
+  }
+]

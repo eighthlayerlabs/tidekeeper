@@ -1,0 +1,34 @@
+[
+  {
+    "action": "list",
+    "resource": "repository"
+  },
+  {
+    "action": "pull",
+    "resource": "repository"
+  },
+  {
+    "action": "push",
+    "resource": "repository"
+  },
+  {
+    "action": "read",
+    "resource": "artifact"
+  },
+  {
+    "action": "delete",
+    "resource": "artifact"
+  },
+  {
+    "action": "list",
+    "resource": "artifact"
+  },
+  {
+    "action": "list",
+    "resource": "tag"
+  },
+  {
+    "action": "delete",
+    "resource": "tag"
+  }
+]

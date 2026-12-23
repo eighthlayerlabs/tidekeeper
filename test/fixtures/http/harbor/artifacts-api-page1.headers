@@ -1,0 +1,4 @@
+HTTP/1.1 200 OK
+Content-Type: application/json
+Link: </api/v2.0/projects/demo/repositories/api/artifacts?page=2&page_size=2&with_accessory=false&with_immutable_status=true&with_tag=true>; rel="next"
+X-Total-Count: 4
