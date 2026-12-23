@@ -12,6 +12,7 @@ registries:
   - name: main
     endpoint: ghcr.io
     authRef: {authType: workload-identity}
+    discovery: {repositories: [example-org/web]}
     usageSources:
       - kubernetes: {clusters: [prod-eu]}
     rules:

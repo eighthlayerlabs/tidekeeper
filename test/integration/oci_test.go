@@ -185,6 +185,29 @@ func TestRetaggedManifestBecomesInvisible(t *testing.T) {
 	}
 }
 
+// TestUntaggedRootsAreWalked: digests known from a provider API (GHCR's
+// untagged versions) are walked like tags, so an untagged index keeps its
+// children visible; a root that does not exist is skipped.
+func TestUntaggedRootsAreWalked(t *testing.T) {
+	ctx := context.Background()
+	pushed := must[ocispec.Descriptor](t)
+	p, repo := seed.Pusher{Endpoint: endpoint}, repoName(t, "app")
+	tagged := pushed(p.Image(ctx, repo, daysAgo(4), amd64, "t", "v1"))
+	c1 := pushed(p.Image(ctx, repo, daysAgo(5), amd64, "u1"))
+	c2 := pushed(p.Image(ctx, repo, daysAgo(5), arm64, "u2"))
+	idx := pushed(p.Index(ctx, repo, []ocispec.Descriptor{c1, c2}, []seed.Platform{amd64, arm64}))
+	roots := []core.Digest{core.Digest(idx.Digest), core.Digest(tagged.Digest), core.Digest("sha256:" + strings.Repeat("0", 64))}
+	ms := must[[]core.Manifest](t)(adapter(t).ListManifestsFrom(ctx, repo, roots))
+	if len(ms) != 4 {
+		t.Fatalf("want the tagged image, the untagged index and its 2 children: %v", digests(ms))
+	}
+	for _, m := range ms {
+		if m.Digest == core.Digest(idx.Digest) && (len(m.Children) != 2 || !m.IsUntagged()) {
+			t.Fatalf("untagged index: %+v", m)
+		}
+	}
+}
+
 func TestDeleteAndUntagAgainstRegistry(t *testing.T) {
 	ctx := context.Background()
 	pushed := must[ocispec.Descriptor](t)

@@ -9,6 +9,7 @@ registries:
   - name: main
     endpoint: europe-west1-docker.pkg.dev
     authRef: {authType: workload-identity}
+    discovery: {repositories: [example-project/apps/web, example-project/apps/api]}
     usageSources:
       - kubernetes: {clusters: [prod-eu]}
     rules:

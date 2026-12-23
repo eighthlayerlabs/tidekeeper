@@ -9,6 +9,7 @@ registries:
   - name: main
     endpoint: eu.gcr.io
     authRef: {authType: workload-identity}
+    discovery: {repositories: [example-project/web]}
     usageSources:
       - kubernetes: {clusters: [prod-eu]}
     rules:

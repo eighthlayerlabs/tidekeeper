@@ -11,6 +11,10 @@ import (
 
 // checkDiscovery: explicit repository lists hold exact, valid names.
 func checkDiscovery(r *config.Registry, p *spec.Provider, base string, c *collector) {
+	if p.Capabilities.NeedsDiscovery && (r.Discovery == nil || len(r.Discovery.Repositories) == 0) {
+		c.fail("discovery", base+".discovery.repositories",
+			fmt.Sprintf("provider %s has no repository catalog: list the repositories to manage in discovery.repositories", p.Name))
+	}
 	if r.Discovery == nil {
 		return
 	}

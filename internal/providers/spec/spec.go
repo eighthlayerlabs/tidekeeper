@@ -27,6 +27,9 @@ type Capabilities struct {
 	LastPulled bool // last pull time per manifest (notPulledSinceDays)
 	Untag      bool // remove a tag without deleting the manifest
 	SelfHosted bool // operator-run registry: transport settings (CA, plain HTTP) allowed
+	// NeedsDiscovery: no catalog without knowing the owners or projects in
+	// advance, so discovery.repositories is required.
+	NeedsDiscovery bool
 }
 
 // Provider is the static description of one provider.
@@ -65,7 +68,7 @@ var providers = map[string]*Provider{
 		endpointHelp: "<account>.dkr.ecr.<region>.amazonaws.com", minRepoParts: 1,
 	},
 	"gar": {
-		Name: "gar", Capabilities: Capabilities{Untag: true},
+		Name: "gar", Capabilities: Capabilities{Untag: true, NeedsDiscovery: true},
 		AuthTypes: map[string]AuthStatus{
 			"workload-identity": AuthPreferred, "oidc": AuthSupported, "managed-identity": AuthSupported,
 			"static-token": AuthSupported, "key-file": AuthDiscouraged,
@@ -74,12 +77,12 @@ var providers = map[string]*Provider{
 		endpointHelp: "<location>-docker.pkg.dev or [us.|eu.|asia.]gcr.io", minRepoParts: 2,
 	},
 	"ghcr": {
-		Name: "ghcr", Capabilities: Capabilities{},
+		Name: "ghcr", Capabilities: Capabilities{NeedsDiscovery: true},
 		AuthTypes: map[string]AuthStatus{"static-token": AuthPreferred},
 		endpoint:  regexp.MustCompile(`^ghcr\.io$`), endpointHelp: "ghcr.io", minRepoParts: 2,
 	},
 	"dockerhub": {
-		Name: "dockerhub", Capabilities: Capabilities{LastPulled: true},
+		Name: "dockerhub", Capabilities: Capabilities{LastPulled: true, NeedsDiscovery: true},
 		AuthTypes:    map[string]AuthStatus{"static-token": AuthPreferred, "basic": AuthDiscouraged},
 		endpoint:     regexp.MustCompile(`^(?:docker\.io|registry-1\.docker\.io|index\.docker\.io)$`),
 		endpointHelp: "docker.io", minRepoParts: 2,

@@ -9,6 +9,7 @@ registries:
   - name: main
     endpoint: docker.io
     authRef: {authType: static-token, params: {organization: example}, secretRefs: {token: {env: REGISTRY_TOKEN}}}
+    discovery: {repositories: [example/web, example/api]}
     usageSources:
       - kubernetes: {clusters: [prod-eu]}
     rules:
