@@ -26,7 +26,8 @@ Start a new session in the repository root with:
 | F7c last valid snapshot reuse, `extraWorkloadKinds`, opt-in `helmReleases` | done (ADR 0039) |
 | F8a `apply`: two keys, `--plan-file`, phase 7, revalidation, locks (flock, Lease), signals | done (ADR 0040) |
 | F8b `run --schedule` (internal scheduler) | done (ADR 0041) |
-| F9 more providers (ECR, GAR, Docker Hub, DigitalOcean, Harbor/OVH, GHCR), experimental until a sandbox | **next** |
+| F9a Harbor/OVH adapter, tested against a local Harbor v2.16.0 (`make harbor-up`, `make test-harbor`) | done (ADR 0042) |
+| F9b more providers (ECR, GAR, Docker Hub, DigitalOcean, GHCR), experimental until a sandbox | **next** |
 | F10-F12 | pending (spec phases; `docs/design.md` §11) |
 
 Repository: <https://github.com/eighthlayerlabs/tidekeeper>, **public since 2026-12-22**
@@ -45,6 +46,10 @@ contract tests and the `acr` image scan to `ci`.
   `make deps`, `make vuln`, `make validate-config`, `make demo`.
 - `hack/dev.sh <cmd>` runs any command in the container (no Docker socket); `hack/tk <args>`
   runs the all-in-one binary preserving its exit code.
+- Local Harbor (owner decision, 2026-12-23): `make harbor-up` (host; installer and data under
+  `tmp/harbor/`, port 8090, admin password and robot secret there too), `make test-harbor`,
+  `make harbor-down`. Tidekeeper reaches it as `localhost:8080` from the `nginx` container's
+  network, because validation allows credentials over plain HTTP only to loopback.
 - Local registry: `make registry-up`, `make test-integration`, `make run-local`,
   `make preflight`, `make registry-down`. kind: `make kind-up`, `make test-usage` (creates
   ServiceAccounts and tokens in `tmp/kind/` through `hack/kind-fixtures.sh`, refuses non-kind

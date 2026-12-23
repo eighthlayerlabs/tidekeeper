@@ -1,6 +1,6 @@
 # Harbor (self-hosted) and OVHcloud Managed Private Registry
 
-> Research status: partial (all behaviour below is from official docs or Harbor source code; nothing was measured against a live Harbor). Consulted: 2026-12-17.
+> Research status: partial. Behaviour comes from official docs or Harbor source code; §11 lists what was measured against a live Harbor v2.16.0 (2026-12-23), which overrides any **UNVERIFIED** mark below. Consulted: 2026-12-17.
 > Every factual statement links to official documentation. Statements that could not be
 > confirmed from an official source are marked **UNVERIFIED** and must not drive
 > implementation until confirmed.
@@ -252,6 +252,9 @@ registries:
 
 ## 10. Open questions
 
+Answered by §11: the robot-account permission check, index deletion atomicity, the `Link` format and the
+zero `pull_time`.
+
 - Behaviour differences between Harbor 2.15.1 (OVH) and the 2.16.0 swagger (e.g. `with_inherited_accessory`):
   confirm against the `v2.15.1` swagger.
 - Whether `/users/current/permissions` works for robot accounts: confirm against a test Harbor (e.g. the official
@@ -263,6 +266,37 @@ registries:
   with OVH docs or support.
 - Read-only mode error status.
 - Whether an official Go client for the Harbor API exists and is maintained (not needed for the recommended approach).
+
+## 11. Verified against a live Harbor (v2.16.0, 2026-12-23)
+
+Measured with the official online installer (`make harbor-up`, Docker, amd64 images) by `make test-harbor`
+(`test/harbor/`) and by hand. Responses are recorded in `test/fixtures/http/harbor/`.
+
+- **Listing:** `Link: <…?page=2&page_size=2&…>; rel="next"` on every page but the last, which has only
+  `rel="prev"`. `X-Total-Count` counts top-level artifacts only.
+- **Untagged index children** are not in the listing, as the source says. `GET …/artifacts/{digest}` returns them
+  (tags `null`).
+- **Never pulled:** `pull_time` is `0001-01-01T00:00:00.000Z` on tags and artifacts.
+- **Image creation date:** `extra_attrs.created` carries the image config's `created` (`null` when absent). The adapter
+  uses `push_time` anyway (ADR 0042).
+- **Permissions:** `GET /users/current/permissions?scope=/project/<id>&relative=true` works for a project robot
+  account and lists exactly its grants, for example `{resource: artifact, action: delete}`.
+- **Reading one repository** (`GET /projects/{p}/repositories/{r}`) needs `repository:read`, which a minimal robot
+  lacks (403). The repository listing filtered with `q=name=<project>/<name>` needs only `repository:list` and carries
+  `project_id`.
+- **Project visibility:** `GET /projects` also lists public projects. A public project the robot has no grant on
+  answers its repository listing with `200 []`; a private one with `403 FORBIDDEN`.
+- **412 bodies:** `PRECONDITION` "the tag locked-1 configured as immutable, cannot be deleted" (artifact delete and
+  untag alike), and `VIOLATE_FOREIGN_KEY_CONSTRAINT` "the deleting artifact is referenced by others" (index child).
+- **Atomicity:** deleting an index that holds an immutable tag fails with 412 and leaves the index and both children
+  in place.
+- **Untag:** `DELETE …/artifacts/{tag}/tags/{tag}` removes the tag and keeps the artifact; repeating it gives 404.
+- **Delete:** `DELETE …/artifacts/{digest}` gives 200, then 404.
+- **Robot account for `tidekeeper apply`:** `repository:list`, `repository:pull`, `artifact:list`, `artifact:read`,
+  `tag:list`, `artifact:delete`, `tag:delete`; plus `repository:push` to publish usage snapshots to the registry.
+
+Still open: Harbor 2.15.1 (OVH) differences, read-only mode status code, behaviour behind a rate-limiting proxy, and
+everything OVH-specific.
 
 ## OVHcloud specifics
 

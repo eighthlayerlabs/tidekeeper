@@ -79,7 +79,8 @@ make registry-down
 | GitHub Container Registry | `tidekeeper-ghcr` | Personal access token (classic) | planned |
 | Docker Hub | `tidekeeper-dockerhub` | Organization access token | planned |
 | DigitalOcean Container Registry | `tidekeeper-do` | Personal access token with custom scopes | planned |
-| Harbor and OVHcloud Managed Private Registry | `tidekeeper-harbor` | Project robot account | planned |
+| Harbor | `tidekeeper-harbor` | Project robot account | tested against Harbor v2.16.0 |
+| OVHcloud Managed Private Registry (Harbor-based) | `tidekeeper-harbor` | Project robot account | experimental¹ |
 | Any OCI Distribution registry | `tidekeeper-oci` | Basic, bearer token or mTLS | tested against `registry:3` |
 | All of the above | `tidekeeper` | — | per provider |
 
