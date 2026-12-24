@@ -210,7 +210,8 @@ func (a *Adapter) ManifestExists(ctx context.Context, repo string, digest core.D
 	return ok, err
 }
 
-// ResolveTag returns the digest repo:tag points to (HEAD of the manifest).
+// ResolveTag returns the digest repo:tag points to (HEAD of the manifest),
+// or providers.ErrNotFound when the tag does not exist.
 func (a *Adapter) ResolveTag(ctx context.Context, repo, tag string) (core.Digest, error) {
 	if !tagRe.MatchString(tag) {
 		return "", fmt.Errorf("resolve %s:%s: invalid tag", repo, tag)
@@ -220,6 +221,9 @@ func (a *Adapter) ResolveTag(ctx context.Context, repo, tag string) (core.Digest
 		return "", err
 	}
 	desc, err := r.Resolve(ctx, tag)
+	if isManifestUnknown(err) {
+		return "", fmt.Errorf("resolve %s:%s: %w", repo, tag, providers.ErrNotFound)
+	}
 	if err != nil {
 		return "", fmt.Errorf("resolve %s:%s: %w", repo, tag, classify(err))
 	}

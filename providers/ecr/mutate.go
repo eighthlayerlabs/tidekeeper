@@ -69,7 +69,7 @@ func (a *Adapter) batchDelete(ctx context.Context, repo string, id types.ImageId
 	return "", fmt.Errorf("BatchDeleteImage %s: %s: %s", repo, f.FailureCode, aws.ToString(f.FailureReason))
 }
 
-var errTagNotFound = errors.New("tag not found")
+var errTagNotFound = fmt.Errorf("tag: %w", providers.ErrNotFound)
 
 // describeTag resolves a tag through the ECR API (no pull is recorded).
 func (a *Adapter) describeTag(ctx context.Context, repo, tag string) (types.ImageDetail, error) {
