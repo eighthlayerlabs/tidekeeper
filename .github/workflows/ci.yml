@@ -117,3 +117,10 @@ jobs:
         with:
           fail-on-severity: high
           allow-licenses: Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, MPL-2.0
+          # Code under the allowed licenses; GitHub also detects licenses on
+          # non-code files (go-digest's CC-BY-SA-4.0 LICENSE.docs, x/sys's PATENTS,
+          # a scanner reference in image-spec). Reviewed in docs/dependencies.md.
+          allow-dependencies-licenses: >-
+            pkg:golang/github.com/opencontainers/go-digest,
+            pkg:golang/github.com/opencontainers/image-spec,
+            pkg:golang/golang.org/x/sys
