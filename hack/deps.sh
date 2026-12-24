@@ -43,6 +43,20 @@ check_core_isolation() {
   [[ -z "$bad" ]] || { echo "FAIL: core module links forbidden modules:"; echo "$bad"; fail=1; }
 }
 
+# check_wizard_isolation: the init wizard (and the docs it embeds) never
+# reach a runtime binary (spec 5.12, P16); only tidekeeper-init and the
+# all-in-one binary link it.
+check_wizard_isolation() {
+  local cmd
+  for cmd in cmd/tidekeeper-* providers/*/cmd/tidekeeper-*; do
+    [[ "$cmd" == cmd/tidekeeper-init ]] && continue
+    if (cd "$(dirname "$(dirname "$cmd")")" && go list -deps "./cmd/$(basename "$cmd")") | grep -qE '/internal/wizard$|/tidekeeper/docs$'; then
+      echo "FAIL: ${cmd} links the init wizard"
+      fail=1
+    fi
+  done
+}
+
 # binary_row builds one binary for linux/amd64 and prints its report row.
 binary_row() {
   local name="$1" pkg="$2" tmp mods count size directs
@@ -83,5 +97,6 @@ write_report() {
 check_tidy_and_verify
 check_registered
 check_core_isolation
+check_wizard_isolation
 write_report
 exit $fail

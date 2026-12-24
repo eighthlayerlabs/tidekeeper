@@ -65,7 +65,7 @@ case "${1:?suite required}" in
   usage)       "$(dirname "$0")/kind-fixtures.sh" && TK_KIND_DIR="$PWD/tmp/kind" go test -count=1 -tags usage ./test/usage/... ;;
   e2e)         exec "$(dirname "$0")/pending.sh" F11 test-e2e ;;
   chart)       exec "$(dirname "$0")/pending.sh" F11 test-chart ;;
-  wizard)      exec "$(dirname "$0")/pending.sh" F10 test-wizard ;;
+  wizard)      go test -count=1 ./internal/wizard/... ./internal/cli/ -run 'Interview|Provider|Refusal|Guide|Extra|Skill' ;;
   all)         go_test -count=1; fuzz; security ;;
   *)           die "unknown suite $1" ;;
 esac

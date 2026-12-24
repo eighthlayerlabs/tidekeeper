@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"sort"
 	"strings"
 	"syscall"
 	"time"
@@ -35,11 +36,21 @@ type Binary struct {
 	Name      string
 	Providers []string
 	Adapters  map[string]providers.Factory
+	// Extra subcommands linked only into this binary (init, in the
+	// all-in-one binary), so their code stays out of the others.
+	Extra map[string]Extra
+}
+
+// Extra is a subcommand outside the core set.
+type Extra struct {
+	Summary string
+	Run     func(args []string, stdin io.Reader, stdout, stderr io.Writer) int
 }
 
 // Runtime holds the process environment so commands can be tested without
 // touching the real one.
 type Runtime struct {
+	Stdin          io.Reader // nil means os.Stdin
 	Stdout, Stderr io.Writer
 	LookupEnv      func(string) (string, bool)
 	Clock          clock.Clock
@@ -92,6 +103,13 @@ func RunWith(b Binary, args []string, rt Runtime) int {
 	if cmd, ok := commands[args[0]]; ok {
 		return cmd(b, args[1:], rt)
 	}
+	if x, ok := b.Extra[args[0]]; ok {
+		stdin := rt.Stdin
+		if stdin == nil {
+			stdin = os.Stdin
+		}
+		return x.Run(args[1:], stdin, rt.Stdout, rt.Stderr)
+	}
 	writeLine(rt.Stderr, fmt.Sprintf("%s: unknown or not yet implemented subcommand %q", b.Name, args[0]))
 	printUsage(b, rt.Stderr)
 	return ExitUsage
@@ -117,7 +135,16 @@ func printUsage(b Binary, w io.Writer) {
 		"  plan      compute a plan (never deletes)\n"+
 		"  apply     delete what a fresh plan (and --plan-file, if given) decides; needs both keys\n"+
 		"  run       apply on a cron schedule (--schedule or the file's schedule), one run at a time\n"+
-		"  version   print build information\n", b.Name, strings.Join(b.Providers, ", ")))
+		"  version   print build information", b.Name, strings.Join(b.Providers, ", ")))
+	names := make([]string, 0, len(b.Extra))
+	for n := range b.Extra {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	for _, n := range names {
+		writeLine(w, fmt.Sprintf("  %-9s %s", n, b.Extra[n].Summary))
+	}
+	writeLine(w, "")
 	writeLine(w, "tidekeeper is provided \"AS IS\", without warranties (Apache-2.0 sections 7 and 8).")
 }
 

@@ -48,6 +48,20 @@ func requirementsFor(provider, authType string) authRequirement {
 	return authRequirements[authType]
 }
 
+// AuthNeed is what an authType needs from the configuration: parameters,
+// secret references and, when Username is set, a user name as either a
+// parameter or a secret reference. The init wizard asks exactly this.
+type AuthNeed struct {
+	Params, Secrets []string
+	Username        bool
+}
+
+// AuthNeeds returns the inputs authType needs for provider.
+func AuthNeeds(provider, authType string) AuthNeed {
+	r := requirementsFor(provider, authType)
+	return AuthNeed{Params: r.params, Secrets: r.secrets, Username: r.eitherUsername}
+}
+
 // clusterAuthTypes are the authentication types of remote clusters (ADR 0005).
 var clusterAuthTypes = map[string]authRequirement{
 	"token":             {secrets: []string{"token"}},

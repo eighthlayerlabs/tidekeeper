@@ -1,0 +1,10 @@
+provider: dockerhub
+registries:
+  - name: hub
+    endpoint: docker.io
+    repositories: [example/web]
+    auth: {type: static-token, params: {organization: example}, secrets: {token: env:DOCKERHUB_TOKEN}}
+    delete: {notPulledSinceDays: 180}
+    keep: {newest: 3, tags: [latest]}
+clusters:
+  - {name: prod-eu, inCluster: true}

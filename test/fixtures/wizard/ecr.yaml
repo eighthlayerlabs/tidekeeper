@@ -1,0 +1,9 @@
+provider: ecr
+registries:
+  - name: main
+    endpoint: 123456789012.dkr.ecr.eu-west-1.amazonaws.com
+    auth: {type: workload-identity}
+    delete: {notPulledSinceDays: 90, untagged: true}
+    keep: {semverPerMajor: 3, prefixes: [release-]}
+clusters:
+  - {name: prod-eu, inCluster: true}

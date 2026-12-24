@@ -1,0 +1,11 @@
+# Answer file for tidekeeper-init (fictitious values).
+provider: acr
+registries:
+  - name: main
+    endpoint: myregistry.azurecr.io
+    auth: {type: workload-identity}
+    delete: {olderThanDays: 30, untagged: true}
+    keep: {newest: 10, tags: [latest, stable]}
+clusters:
+  - {name: prod-eu, inCluster: true}
+safeguards: {minAge: 7d, minKeep: 3, maxDeletePercent: 50}
