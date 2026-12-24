@@ -26,7 +26,9 @@ import (
 	"github.com/eighthlayerlabs/tidekeeper/internal/cli"
 	"github.com/eighthlayerlabs/tidekeeper/internal/clock"
 	"github.com/eighthlayerlabs/tidekeeper/internal/core"
+	"github.com/eighthlayerlabs/tidekeeper/internal/decision"
 	"github.com/eighthlayerlabs/tidekeeper/internal/plan"
+	"github.com/eighthlayerlabs/tidekeeper/internal/policy"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers/oci"
 	"github.com/eighthlayerlabs/tidekeeper/test/integration/seed"
@@ -426,3 +428,50 @@ func TestPreflightAgainstRegistry(t *testing.T) {
 		t.Fatalf("a failed preflight must block apply: %+v", p.Registries[0].Apply)
 	}
 }
+
+// TestOrphanReferrersAgainstRegistry (ADR 0047): a cosign tag-scheme
+// signature whose image was deleted is selected by orphanReferrers; the
+// signature of a live image is not, and an age rule reaches neither.
+func TestOrphanReferrersAgainstRegistry(t *testing.T) {
+	ctx := context.Background()
+	pushed := must[ocispec.Descriptor](t)
+	p, repo := seed.Pusher{Endpoint: endpoint}, repoName(t, "app")
+	live := pushed(p.Image(ctx, repo, daysAgo(200), amd64, "live", "v1"))
+	gone := pushed(p.Image(ctx, repo, daysAgo(200), amd64, "gone", "v0"))
+	sigTag := func(d ocispec.Descriptor) string {
+		return "sha256-" + strings.TrimPrefix(d.Digest.String(), "sha256:") + ".sig"
+	}
+	liveSig := pushed(p.Image(ctx, repo, daysAgo(200), amd64, "sig-live", sigTag(live)))
+	goneSig := pushed(p.Image(ctx, repo, daysAgo(200), amd64, "sig-gone", sigTag(gone)))
+	a := adapter(t)
+	if _, err := a.Delete(ctx, repo, core.Digest(gone.Digest)); err != nil {
+		t.Fatal(err)
+	}
+	ms := must[[]core.Manifest](t)(a.ListManifests(ctx, repo))
+	rs, err := policy.Compile([]policy.RuleSpec{
+		{ID: "old", Delete: &policy.SelectorSpec{OlderThanDays: ptrTo(30)}},
+		{ID: "orphans", Delete: &policy.SelectorSpec{OrphanReferrers: true}},
+	}, "rules")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p0 := decision.DecideRepository(decision.Input{
+		Registry: endpoint, Repository: repo, Manifests: ms, Now: refTime,
+		Settings: decision.Settings{Rules: rs, Safeguards: decision.Safeguards{MaxDeletePercent: 100}},
+	})
+	got := map[core.Digest]core.Decision{}
+	for _, it := range p0.Items {
+		got[it.Digest] = it.Decision
+	}
+	if got[core.Digest(goneSig.Digest)] != core.DecisionDelete {
+		t.Errorf("the orphaned signature is deleted: %v", got[core.Digest(goneSig.Digest)])
+	}
+	if got[core.Digest(liveSig.Digest)] != core.DecisionProtected {
+		t.Errorf("the live image's signature stays: %v", got[core.Digest(liveSig.Digest)])
+	}
+	if got[core.Digest(live.Digest)] != core.DecisionDelete {
+		t.Errorf("the 200-day-old image is old: %v", got[core.Digest(live.Digest)])
+	}
+}
+
+func ptrTo[T any](v T) *T { return &v }
