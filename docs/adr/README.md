@@ -46,6 +46,7 @@
 | [0042](0042-harbor-adapter.md) | Harbor adapter | accepted |
 | [0043](0043-cloud-adapters.md) | GHCR, Docker Hub, DigitalOcean, GAR and ECR adapters | accepted |
 | [0044](0044-init-wizard-and-skills.md) | The init wizard and the agent skills (D22) | accepted |
+| [0045](0045-helm-chart.md) | The Helm chart, `explain --schedules` and liveness | accepted |
 
 ADRs decided by the owner during the grilling are binding; ADRs delegated to the implementer
 can be reverted by the owner with a superseding ADR.

@@ -29,6 +29,25 @@ validation fails otherwise).
 - **Stopping.** A signal while waiting exits 0; during a run, the run stops cleanly first
   (exit 91).
 
+## In Kubernetes
+
+The [chart](../../charts/tidekeeper/README.md) holds every schedule. An instance without one gets
+a fixed minute and hour derived from its name inside `schedules.window`, so instances do not
+fire together; a registry in `registrySchedules` gets its own CronJob. To see when everything
+runs and what overlaps:
+
+```sh
+helm template tidekeeper ./charts/tidekeeper -f values.yaml | tidekeeper explain --schedules - --output-format table
+```
+
+It lists the next runs of each CronJob (or scheduler Deployment), fails (exit 30) when one
+registry is managed by two workloads, and warns when two runs over the same cluster start less
+than 30 minutes apart during the next week.
+
+In `deployment` mode the chart runs `run --heartbeat-file /tmp/tidekeeper/heartbeat`; its
+liveness probe is `tidekeeper health --heartbeat-file … --max-run 2h`, which fails when the
+scheduler stops writing the file or a run lasts longer than `deployment.maxRun`.
+
 ## Cron expressions
 
 Five fields: minute, hour, day of month, month, day of week.
