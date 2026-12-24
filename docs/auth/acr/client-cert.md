@@ -46,7 +46,10 @@ tidekeeper-acr validate --config config.yaml                 # offline: phases 1
 tidekeeper-acr inventory --config config.yaml --registry main --pretty   # lists, never deletes
 ```
 
-`preflight` (phase 6, F6) will add connectivity and delete-permission checks.
+`tidekeeper-acr preflight --config config.yaml` (phase 6) checks DNS, TCP and TLS, that the
+registry accepts the credentials, clock skew and that the repositories exist. It reads delete
+permission from the registry token for up to ten repositories, and warns when it cannot be
+verified. It changes nothing.
 
 ## Typical errors
 

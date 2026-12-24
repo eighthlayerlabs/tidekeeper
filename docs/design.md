@@ -108,7 +108,8 @@ phase 3 error.
 Implemented in F4 (`internal/providers`, ADR 0033): `ListRepositories`, `ListManifests`, `Delete`
 and `Untag` with `deleted | untagged | noop` outcomes; validation hooks and capabilities live in
 `internal/providers/spec`. Preflight probes (`providers.Prober`: endpoint, ping, repository
-existence, delete permission) arrived in F6 (ADR 0036); `GetManifest` (revalidation) arrives in F8.
+existence, delete permission) arrived in F6 (ADR 0036); apply revalidates tags through
+`providers.TagResolver` (F8).
 
 ## 3. Configuration model
 

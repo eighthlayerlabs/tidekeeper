@@ -42,7 +42,7 @@ Zot authorization policies use the actions `read` (plan) and `delete` (apply). d
 | Where | Key | Example (fictitious) |
 |---|---|---|
 | config | `registries[].authRef` | `{authType: docker-config, secretRefs: {config: {file: /var/run/secrets/registry/.dockerconfigjson}}}` |
-| chart values | arrives with the chart (F11) | — |
+| chart values | see [the chart's identity section](../../../charts/tidekeeper/README.md#identity) | — |
 
 ## Verify
 
@@ -51,7 +51,10 @@ tidekeeper-oci validate --config config.yaml           # offline: references exi
 tidekeeper-oci inventory --config config.yaml --registry <name> --pretty   # lists without deleting
 ```
 
-`preflight` (phase 6, F6) will add connectivity and delete-permission checks.
+`tidekeeper-oci preflight --config config.yaml` (phase 6) checks DNS, TCP and TLS, that the
+registry accepts the credentials, clock skew and that the repositories exist. It reads delete
+permission from the registry token for up to ten repositories, and warns when it cannot be
+verified. It changes nothing.
 
 ## Typical errors
 

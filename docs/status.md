@@ -1,13 +1,14 @@
 # Project status and handoff
 
-Last update: 2026-12-22. Read this first when resuming work in a new session.
+Last update: 2026-12-24. Read this first when resuming work in a new session.
 
 ## Resume prompt
 
 Start a new session in the repository root with:
 
 > Read `docs/status.md`, then the original specification (the owner's local file, not in the
-> repo; ask for its path). Check the CI runs of the latest push on GitHub, then continue with F6.
+> repo; ask for its path). Check the CI runs of the latest push on GitHub, then continue with the owner checklist
+> (`docs/owner-checklist.md`) and the v0.1.0 release.
 
 ## Where we are
 
@@ -83,8 +84,8 @@ local file outside the repository (e.g. `~/.config/tidekeeper/sandbox.env`, mode
   untag candidates (`untagSurplusTags`). Legacy `save_*` needs `allowDeleteAll`; tag-only delete
   rules need `allowDeleteAllByTags`. Environment overrides can only tighten safeguards.
 - F3: with `protectInUse`, a registry needs a usage source or `acknowledgeUnmonitoredClusters`.
-  Only `snapshot: {file}` sources work until F7; others fail closed. `--registry` limits
-  phases 4-5 to that registry. The all-in-one binary moved to `allinone/` in F5 (ADR 0035).
+  `--registry` limits phases 4-5 to that registry. The all-in-one binary moved to `allinone/`
+  in F5 (ADR 0035).
 - Liability disclaimer approved (R3, ADR 0031). Agent skills (R1) settled as D22 in ADR 0044.
 - F4 (implementer ADRs, accepted by the owner on 2026-12-22): `discovery.repositories`, `transport.caFile`,
   `transport.plainHTTP` (anonymous or loopback only), `authType: anonymous` (discouraged) for
@@ -105,7 +106,8 @@ local file outside the repository (e.g. `~/.config/tidekeeper/sandbox.env`, mode
 
 ## Known pending items
 
-- `explain --schedules` and Go/Helm validation parity: done in F11 (ADR 0045).
+- Cloud workload identity (EKS/GKE/AKS tokens) towards remote clusters is not implemented;
+  validation rejects `workload-identity` for clusters.
 - Text log colors: not implemented (plain text).
 - Provider modules use `replace` to the working tree (ADR 0035): `go install …@version` works
   only for `tidekeeper-oci`.
