@@ -1,8 +1,10 @@
 # Provider capability matrix
 
-> **Adapter maturity.** `oci`: tested against `registry:3` (F4). `acr`: implemented (F5),
-> **experimental**: contract tests use fixtures synthesized from the OpenAPI spec, never a real
-> registry. Every cloud adapter stays experimental until validated in a sandbox account; that
+> **Adapter maturity.** `oci`: tested against `registry:3` (F4). `harbor`: tested against a
+> local Harbor v2.16.0 (ADR 0042). `acr`: implemented (F5), **experimental**: contract tests use
+> fixtures synthesized from the OpenAPI spec, never a real registry. `ghcr`, `dockerhub`,
+> `digitalocean`, `gar` and `ecr`: **experimental**, contract-tested against fakes only
+> (ADR 0043). Every cloud adapter stays experimental until validated in a sandbox account; that
 > validation is a release gate for v1.0 (`docs/status.md`).
 
 Summary of the per-provider research (consulted 2026-12-17). Each cell is backed by sources in

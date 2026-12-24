@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/eighthlayerlabs/tidekeeper/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/eighthlayerlabs/tidekeeper/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://github.com/eighthlayerlabs/tidekeeper/actions/workflows/scheduled.yml"><img alt="govulncheck and Trivy" src="https://github.com/eighthlayerlabs/tidekeeper/actions/workflows/scheduled.yml/badge.svg"></a>
+  <a href="https://github.com/eighthlayerlabs/tidekeeper/actions/workflows/scheduled.yml"><img alt="nightly" src="https://github.com/eighthlayerlabs/tidekeeper/actions/workflows/scheduled.yml/badge.svg"></a>
   <a href="https://codecov.io/gh/eighthlayerlabs/tidekeeper"><img alt="Coverage" src="https://codecov.io/gh/eighthlayerlabs/tidekeeper/graph/badge.svg"></a>
   <a href="https://goreportcard.com/report/github.com/eighthlayerlabs/tidekeeper"><img alt="Go Report Card" src="https://goreportcard.com/badge/github.com/eighthlayerlabs/tidekeeper"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/eighthlayerlabs/tidekeeper"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/eighthlayerlabs/tidekeeper/badge"></a>
@@ -18,9 +18,9 @@
   <a href="https://github.com/eighthlayerlabs/tidekeeper/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/eighthlayerlabs/tidekeeper/total"></a>
 </p>
 
-> **Status: early development.** The design is complete (see [`docs/design.md`](docs/design.md));
-> the implementation is being built phase by phase. Nothing is released yet. Only `apply`
-> deletes, and only with both keys ([`docs/guides/apply.md`](docs/guides/apply.md)).
+> **Status: pre-1.0.** Most cloud adapters are experimental (see [Providers](#providers) and
+> [`docs/status.md`](docs/status.md)). Only `apply` deletes, and only with both keys
+> ([`docs/guides/apply.md`](docs/guides/apply.md)).
 
 ## What it does
 
@@ -50,11 +50,25 @@ More in [how tidekeeper works](docs/guides/concepts.md).
   external usage sources (VMs, serverless services, laptops, CI) are not protected. Use
   `protectedReferences`, external snapshots, `minAge` and `minKeep`.
 
+## Install
+
+- **Binaries:** release archives for Linux and macOS (amd64, arm64) on
+  [GitHub Releases](https://github.com/eighthlayerlabs/tidekeeper/releases), with a signed
+  `SHA256SUMS`. Verify them as described in [`docs/operations.md`](docs/operations.md#verifying-a-release).
+- **Container images:** one per binary of the [Providers](#providers) table, for example
+  `ghcr.io/eighthlayerlabs/tidekeeper-oci`, signed like the archives.
+- **Helm chart:** one chart for every provider ([chart README](charts/tidekeeper/README.md)):
+
+  ```sh
+  helm install tidekeeper oci://ghcr.io/eighthlayerlabs/charts/tidekeeper \
+    -n tidekeeper --create-namespace -f my-values.yaml
+  ```
+
 ## Quick start (plan mode)
 
 ![An image 120 days old survives a 30-day rule because production still runs it](docs/assets/demos/quickstart.gif)
 
-Nothing is released yet; build from source or use the development container:
+Install a binary (see [Install](#install)), build from source, or use the development container:
 
 ```sh
 tidekeeper-init                                    # assistant: writes tidekeeper.yaml and its setup steps

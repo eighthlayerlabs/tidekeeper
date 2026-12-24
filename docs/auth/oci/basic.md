@@ -39,7 +39,7 @@ Zot authorization policies use the actions `read` (plan) and `delete` (apply). d
 |---|---|---|
 | config | `registries[].authRef` | `{authType: basic, params: {username: tidekeeper}, secretRefs: {password: {env: REGISTRY_PASSWORD}}}` |
 | config | user name as a secret instead | `secretRefs: {username: {file: /var/run/secrets/registry/username}, password: {file: /var/run/secrets/registry/password}}` |
-| chart values | arrives with the chart (F11) | — |
+| chart values | see [the chart's identity section](../../../charts/tidekeeper/README.md#identity) | — |
 
 ## Verify
 
@@ -48,7 +48,10 @@ tidekeeper-oci validate --config config.yaml           # offline: references exi
 tidekeeper-oci inventory --config config.yaml --registry <name> --pretty   # lists without deleting
 ```
 
-`preflight` (phase 6, F6) will add connectivity and delete-permission checks.
+`tidekeeper-oci preflight --config config.yaml` (phase 6) checks DNS, TCP and TLS, that the
+registry accepts the credentials, clock skew and that the repositories exist. It reads delete
+permission from the registry token for up to ten repositories, and warns when it cannot be
+verified. It changes nothing.
 
 ## Typical errors
 

@@ -62,7 +62,7 @@ OSV).
 | Field | Value |
 |---|---|
 | Purpose | OCI Distribution client for `internal/providers/oci`: token auth (Bearer realm/service/scope), catalog, tags list, manifest HEAD/GET/DELETE, retries with `Retry-After`, referrers tag-schema maintenance on delete |
-| Binaries | `tidekeeper-oci`, all-in-one (F4); later every binary whose adapter speaks the Distribution API |
+| Binaries | every binary: the adapters reach manifests through the Distribution API (`internal/providers/oci`) |
 | Stdlib alternative | hand-written Distribution client over net/http |
 | Why not stdlib | token-realm handling (SSRF protection), redirect credential scoping, pagination and response-size caps and referrers maintenance are security-relevant (P16); research in `providers/oci.md` |
 | Version | v2.7.1 (added in F4, 2026-12-22) |
