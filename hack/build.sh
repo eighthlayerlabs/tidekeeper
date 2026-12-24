@@ -14,14 +14,14 @@ package_for() {
   local candidates
   case "$1" in
     all)  candidates=(./allinone/cmd/tidekeeper) ;;
-    init) candidates=(./wizard/cmd/tidekeeper-init) ;;
+    init) candidates=(./cmd/tidekeeper-init) ;;
     *)    candidates=("./cmd/tidekeeper-$1" "./providers/$1/cmd/tidekeeper-$1") ;;
   esac
   local dir
   for dir in "${candidates[@]}"; do
     [[ -d "$dir" ]] && { echo "$dir"; return; }
   done
-  die "unknown or not yet implemented provider '$1'"
+  die "unknown provider '$1'"
 }
 
 # build_one builds one provider for one GOOS/GOARCH into bin/<os>_<arch>/.
@@ -36,7 +36,7 @@ build_one() {
 
 # providers lists every buildable main package name.
 providers() {
-  find cmd providers allinone wizard -maxdepth 4 -type d -path '*cmd/tidekeeper*' 2>/dev/null \
+  find cmd providers allinone -maxdepth 4 -type d -path '*cmd/tidekeeper*' 2>/dev/null \
     | xargs -n1 basename | sed -e 's/^tidekeeper-//' -e 's/^tidekeeper$/all/' | sort -u
 }
 

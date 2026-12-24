@@ -221,14 +221,18 @@ affinity: {{ toYaml . | nindent 2 }}
 {{- end }}
 {{- end -}}
 
+{{- /* Pod labels and annotations. .annotations (optional) are merged over
+podAnnotations; tidekeeper.io/workload tells apart the workloads of one
+instance split by registrySchedules (Deployment selectors must not overlap). */ -}}
 {{- define "tidekeeper.podMeta" -}}
 labels:
   {{- include "tidekeeper.selectorLabels" .root | nindent 2 }}
   tidekeeper.io/instance: {{ .w.instance }}
+  tidekeeper.io/workload: {{ .w.name | trunc 63 | trimSuffix "-" }}
   {{- with .w.spec.podLabels }}
   {{- toYaml . | nindent 2 }}
   {{- end }}
-{{- with .root.Values.podAnnotations }}
+{{- with merge (dict) (.annotations | default (dict)) (.root.Values.podAnnotations | default (dict)) }}
 annotations: {{ toYaml . | nindent 2 }}
 {{- end }}
 {{- end -}}

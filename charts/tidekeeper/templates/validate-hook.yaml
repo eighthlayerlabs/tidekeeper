@@ -1,5 +1,9 @@
 {{- if and .Values.validation.hook .Values.providers }}
 {{- $root := . -}}
+{{- /* Secrets synced from the chart's own ExternalSecrets do not exist before
+the first install, so the hook would wait for them and fail: it runs on
+upgrades only, and the initContainer validates every run. */ -}}
+{{- $hook := ternary "pre-upgrade" "pre-install,pre-upgrade" (gt (len .Values.externalSecrets) 0) -}}
 {{- range $w := include "tidekeeper.workloads" . | fromJsonArray }}
 {{- $name := printf "%s-validate" $w.name | trunc 63 | trimSuffix "-" }}
 {{- if not $w.spec.existingConfigMap }}
@@ -13,7 +17,7 @@ metadata:
   labels:
     {{- include "tidekeeper.labels" $root | nindent 4 }}
   annotations:
-    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook: {{ $hook }}
     helm.sh/hook-weight: "-5"
     helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
 data:
@@ -28,7 +32,7 @@ metadata:
   labels:
     {{- include "tidekeeper.labels" $root | nindent 4 }}
   annotations:
-    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook: {{ $hook }}
     helm.sh/hook-weight: "0"
     helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
 spec:

@@ -16,3 +16,10 @@ tests:
     set: {validation.hook: false}
     asserts:
       - hasDocuments: {count: 0}
+  - it: runs on upgrades only when the chart creates its own ExternalSecrets
+    set:
+      externalSecrets:
+        - name: registry-credentials
+          spec: {secretStoreRef: {name: vault, kind: ClusterSecretStore}, target: {name: registry-credentials}}
+    asserts:
+      - equal: {path: 'metadata.annotations["helm.sh/hook"]', value: "pre-upgrade"}

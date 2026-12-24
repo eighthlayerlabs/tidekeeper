@@ -36,7 +36,9 @@ jobs:
       - name: Coverage thresholds
         run: make cover
       - name: Build all binaries and sizes
-        run: make sizes | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          set -o pipefail
+          make sizes | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Dependency policy and report
         run: |
           make deps

@@ -81,7 +81,7 @@ write_report() {
     echo
     echo "| Binary | Size (bytes) | Linked modules | Modules |"
     echo "|---|---|---|---|"
-    for dir in $(find cmd providers allinone wizard -maxdepth 4 -type d -path '*cmd/tidekeeper*' 2>/dev/null | sort); do
+    for dir in $(find cmd providers allinone -maxdepth 4 -type d -path '*cmd/tidekeeper*' 2>/dev/null | sort); do
       binary_row "$(basename "$dir")" "./$dir"
     done
     echo
