@@ -5,6 +5,9 @@ items") and from the phases since. Everything else is automated in the repositor
 
 ## Before the first release (v0.1.0)
 
+- [ ] Settings → Actions → General → Workflow permissions: allow GitHub Actions to create and
+      approve pull requests. release-please needs it to open the release PR; until then the
+      `release` workflow's first job fails on every push to `main`.
 - [ ] Merge the release PR that release-please opens on `main`. It tags `v0.1.0`, and the
       `release` workflow builds, signs and publishes the assets, images (`ghcr.io`) and chart.
 - [ ] After the first publish, make the `ghcr.io` packages public
