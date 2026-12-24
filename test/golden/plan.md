@@ -12,6 +12,10 @@
 - Apply authorized: false
   - missing key: deployment: --apply / TIDEKEEPER_APPLY=true not set
   - blocked by: preflight not run: offline plan from --inventory-file
+- Warning `rule-always-overruled`: rule dangling matched images in repository apps/web but another rule or protection always decided
+- Warning `rule-matched-nothing`: rule versions matched no image in repository base/runtime
+- Warning `rule-always-overruled`: rule dangling matched images in repository base/runtime but another rule or protection always decided
+- Warning `rule-matched-nothing`: rule dedupe matched no image in repository base/runtime
 
 | Repository | Digest | Tags | Decision | Reason |
 |---|---|---|---|---|
@@ -32,6 +36,7 @@
 - Endpoint: `mirror.example.com`
 - Status: **failed**
 - Apply authorized: false
+- inventory: no inventory available for this registry
   - blocked by: preflight not run: offline plan from --inventory-file
 
 | Repository | Digest | Tags | Decision | Reason |

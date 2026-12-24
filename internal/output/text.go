@@ -6,7 +6,6 @@ import (
 	"regexp"
 	"sort"
 	"strings"
-	"text/tabwriter"
 
 	"github.com/eighthlayerlabs/tidekeeper/internal/core"
 	"github.com/eighthlayerlabs/tidekeeper/internal/decision"
@@ -92,17 +91,19 @@ func renderTable(w io.Writer, p plan.Plan, verbose bool) error {
 		for _, bl := range r.Apply.BlockedBy {
 			fmt.Fprintf(&b, "  apply blocked: %s\n", bl)
 		}
+		for _, wn := range r.Warnings {
+			fmt.Fprintf(&b, "  warning %s: %s\n", wn.Code, wn.Message)
+		}
 		b.WriteString("  REPOSITORY\tDIGEST\tTAGS\tDECISION\tREASON\n")
 		for _, x := range rows(r, verbose) {
 			fmt.Fprintf(&b, "  %s\t%s\t%s\t%s\t%s\n", x.repo, x.digest, x.tags, x.decision, x.reason)
 		}
 	}
 	fmt.Fprintf(&b, "\ntotal: %s  reclaim<=%d bytes\n", counts(p.Summary.ByDecision), p.Summary.ReclaimBytes)
-	tw := tabwriter.NewWriter(w, 0, 2, 2, ' ', 0)
-	if _, err := io.WriteString(tw, b.String()); err != nil {
-		return err
+	for _, wn := range p.Warnings {
+		fmt.Fprintf(&b, "warning %s: %s\n", wn.Code, wn.Message)
 	}
-	return tw.Flush()
+	return flushTab(w, b.String())
 }
 
 func renderMarkdown(w io.Writer, p plan.Plan, verbose bool) error {
@@ -111,11 +112,17 @@ func renderMarkdown(w io.Writer, p plan.Plan, verbose bool) error {
 		p.PlanHash, p.Provider, p.ReferenceTime.Format("2006-01-02T15:04:05Z07:00"), counts(p.Summary.ByDecision))
 	for _, r := range p.Registries {
 		fmt.Fprintf(&b, "\n## Registry `%s`\n\n- Endpoint: `%s`\n- Status: **%s**\n- Apply authorized: %v\n", r.Name, r.Endpoint, r.Status, r.Apply.Authorized)
+		if r.Reason != nil {
+			fmt.Fprintf(&b, "- %s: %s\n", r.Reason.Ref, escapeCell(r.Reason.Message))
+		}
 		for _, k := range r.Apply.MissingKeys {
 			fmt.Fprintf(&b, "  - missing key: %s\n", k)
 		}
 		for _, bl := range r.Apply.BlockedBy {
 			fmt.Fprintf(&b, "  - blocked by: %s\n", escapeCell(bl))
+		}
+		for _, wn := range r.Warnings {
+			fmt.Fprintf(&b, "- Warning `%s`: %s\n", wn.Code, escapeCell(wn.Message))
 		}
 		b.WriteString("\n| Repository | Digest | Tags | Decision | Reason |\n|---|---|---|---|---|\n")
 		for _, x := range rows(r, verbose) {
@@ -133,8 +140,8 @@ func renderMarkdown(w io.Writer, p plan.Plan, verbose bool) error {
 	return err
 }
 
-// escapeCell makes text safe inside a Markdown table cell: pipes would split
-// the cell and angle brackets would be read as HTML (hiding "<untagged>").
 var cellEscaper = strings.NewReplacer("|", `\|`, "<", "&lt;", ">", "&gt;")
 
+// escapeCell makes text safe inside a Markdown table cell: pipes would split
+// the cell and angle brackets would be read as HTML (hiding "<untagged>").
 func escapeCell(s string) string { return cellEscaper.Replace(s) }

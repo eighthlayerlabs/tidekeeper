@@ -9,6 +9,7 @@ import (
 	"github.com/eighthlayerlabs/tidekeeper/internal/decision"
 	"github.com/eighthlayerlabs/tidekeeper/internal/policy"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers/spec"
+	"github.com/eighthlayerlabs/tidekeeper/internal/x/units"
 )
 
 // scope is one place where settings resolve: the registry itself or one of
@@ -30,23 +31,28 @@ func scopesOf(r *config.Registry, base string) []scope {
 // acknowledgements, provider capabilities and static rule conflicts.
 func checkScopes(f *config.File, r *config.Registry, idx int, p *spec.Provider, c *collector) {
 	base := fmt.Sprintf("registries[%d]", idx)
+	compileFailed := false
 	for _, sc := range scopesOf(r, base) {
 		eff, err := config.Resolve(f, r, sc.name, config.Settings{})
 		if err != nil {
 			c.fail("repository-override", sc.path, err.Error())
+			compileFailed = true
 			continue
 		}
 		rulesPath := originPath(eff.Origins["rules"], base, r) + ".rules"
 		ds, err := config.ToDecision(eff, r.ProtectedReferences, sc.name, rulesPath)
 		if err != nil {
 			reportCompileError(err, rulesPath, c)
+			compileFailed = true
 			continue
 		}
 		checkAcknowledgements(eff, base, r, c)
 		checkCapabilities(ds, eff, p, rulesPath, c)
 		staticRuleChecks(ds, rulesPath, c)
 	}
-	c.ok("rules", base+".rules", "rules compile in every scope")
+	if !compileFailed {
+		c.ok("rules", base+".rules", "rules compile in every scope")
+	}
 }
 
 // originPath maps an origin level to the configuration path that set it.
@@ -104,8 +110,15 @@ func checkAcknowledgements(eff config.Effective, base string, r *config.Registry
 // noBarrier: nothing would stop a bad rule from removing everything.
 func noBarrier(s config.Settings) bool {
 	g := s.Safeguards
-	return !*s.ProtectInUse && *g.MinKeep == 0 && (*g.MinAge == "0d" || *g.MinAge == "0s" || *g.MinAge == "0h") &&
+	return !*s.ProtectInUse && *g.MinKeep == 0 && zeroDuration(*g.MinAge) &&
 		*g.MaxDeletePercent >= 100 && *g.ProtectLastN == 0
+}
+
+// zeroDuration: any spelling of zero ("0d", "0m", "0d0h"…) disables minAge;
+// an unparsable value is reported elsewhere and counts as a barrier here.
+func zeroDuration(s string) bool {
+	d, err := units.ParseDuration(s)
+	return err == nil && d == 0
 }
 
 // checkCapabilities rejects rules needing data the provider lacks and warns

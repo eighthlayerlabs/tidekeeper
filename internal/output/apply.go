@@ -10,8 +10,9 @@ import (
 	"github.com/eighthlayerlabs/tidekeeper/internal/core"
 )
 
-// RenderApply writes an apply report: JSON (default), or a short table or
-// Markdown summary with one line per registry and every non-trivial action.
+// RenderApply writes an apply report: JSON (default), or a short plain-text
+// summary (table and markdown alike) with one line per registry and every
+// non-trivial action.
 func RenderApply(w io.Writer, r apply.Report, o Options) error {
 	switch o.Format {
 	case "", FormatJSON:

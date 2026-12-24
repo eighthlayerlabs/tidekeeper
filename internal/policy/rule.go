@@ -3,6 +3,7 @@ package policy
 import (
 	"regexp"
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -78,22 +79,19 @@ func (s Selector) hasTagCriteria() bool {
 	return len(s.Tags) > 0 || s.TagPrefix != "" || s.TagSuffix != "" || s.TagRegex != nil
 }
 
-// matchTag reports whether one tag name satisfies every tag criterion.
-func (s Selector) matchTag(name string) bool {
+// MatchTag reports whether one tag name satisfies every tag criterion.
+func (s Selector) MatchTag(name string) bool {
 	if len(s.Tags) > 0 && !s.Tags[name] {
 		return false
 	}
-	if s.TagPrefix != "" && !hasPrefix(name, s.TagPrefix) {
+	if s.TagPrefix != "" && !strings.HasPrefix(name, s.TagPrefix) {
 		return false
 	}
-	if s.TagSuffix != "" && !hasSuffix(name, s.TagSuffix) {
+	if s.TagSuffix != "" && !strings.HasSuffix(name, s.TagSuffix) {
 		return false
 	}
 	return s.TagRegex == nil || s.TagRegex.MatchString(name)
 }
-
-func hasPrefix(s, p string) bool { return len(s) >= len(p) && s[:len(p)] == p }
-func hasSuffix(s, p string) bool { return len(s) >= len(p) && s[len(s)-len(p):] == p }
 
 // DeletesEverything reports a selector that matches every manifest with no
 // bound at all (`all: true` alone). Such delete rules need allowDeleteAll.

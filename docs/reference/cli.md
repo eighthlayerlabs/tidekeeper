@@ -221,8 +221,8 @@ Usage of run:
         second apply key (env TIDEKEEPER_APPLY)
   -config string
         configuration file (YAML or JSON)
-  -heartbeat-file health
-        keep this file fresh for a liveness probe (health)
+  -heartbeat-file string
+        keep this file fresh for a liveness probe (see the health subcommand)
   -log-format string
         json or text (default "json")
   -log-level string
@@ -286,6 +286,6 @@ Usage of tidekeeper init:
 | `TIDEKEEPER_APPLY` | `true`: the second apply key (ADR 0010); the first is `dryRun: false` |
 | `TIDEKEEPER_LOG_FORMAT`, `TIDEKEEPER_LOG_LEVEL` | defaults of `--log-format` and `--log-level` |
 | `TIDEKEEPER_SAFEGUARDS_MIN_AGE`, `…_MIN_KEEP`, `…_MAX_DELETE_PERCENT`, `…_MAX_DELETE_PER_RUN` | tighten the safeguards of every registry; they can never loosen them |
-| `TIDEKEEPER_WORKLOAD` | set by the chart (`cronjob`): validation rejects a schedule in the file |
-| `POD_NAME`, `POD_NAMESPACE` | set by the chart: run locks become Leases in that namespace |
-| `XDG_STATE_HOME` | where local locks and the last valid snapshots live (default `~/.local/state`) |
+| `TIDEKEEPER_WORKLOAD` | set by the chart (`cronjob`, `job` or `deployment`): with `cronjob`, validation rejects a schedule in the file |
+| `POD_NAME`, `POD_NAMESPACE` | set by the chart: with `KUBERNETES_SERVICE_HOST` also set, run locks become Leases in that namespace |
+| `XDG_STATE_HOME` | where local locks live (default `~/.local/state`) |

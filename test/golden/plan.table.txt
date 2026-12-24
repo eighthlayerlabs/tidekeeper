@@ -2,6 +2,10 @@ plan sha256:e1da8393336683eb3c5429be36e371f3c046bc2467fef0d41647c81cc6edb7fb  pr
 
 registry main (registry.example.com)  status=ok  apply=false  blocked-in-use=1 delete=3 keep=2 protected=5 skipped-safeguard=1 untag=1
   apply blocked: preflight not run: offline plan from --inventory-file
+  warning rule-always-overruled: rule dangling matched images in repository apps/web but another rule or protection always decided
+  warning rule-matched-nothing: rule versions matched no image in repository base/runtime
+  warning rule-always-overruled: rule dangling matched images in repository base/runtime but another rule or protection always decided
+  warning rule-matched-nothing: rule dedupe matched no image in repository base/runtime
   REPOSITORY    DIGEST       TAGS                               DECISION           REASON
   apps/web      sha256:a008  <untagged>                         skipped-safeguard  safeguard:minAge — younger than 3d
   apps/web      sha256:a007  main-41,main-42 (remove: main-41)  untag              rule:dedupe
@@ -21,3 +25,5 @@ registry mirror (mirror.example.com)  status=failed  apply=false
   REPOSITORY  DIGEST  TAGS  DECISION  REASON
 
 total: blocked-in-use=1 delete=3 keep=2 protected=5 skipped-safeguard=1 untag=1  reclaim<=8000 bytes
+warning rollback-history-unprotected: deployment history outside the live cluster state (e.g. Helm revisions) is not a usage source unless helmReleases is enabled; rollbacks to older revisions may need deleted images
+warning undeclared-usage-unprotected: images used outside the declared usage sources (VMs, serverless, CI, laptops) are not protected

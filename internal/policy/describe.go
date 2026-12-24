@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"time"
 )
 
 // Describe renders a compiled rule as a short human-readable sentence, e.g.
@@ -28,13 +29,17 @@ func criteria(s Selector) []string {
 	add(s.Untagged, "untagged")
 	add(s.OrphanReferrers, "orphanReferrers")
 	add(s.OlderThan != nil, "olderThan=%v by %s", deref(s.OlderThan), s.AgeBy)
+	add(s.CreatedBefore != nil, "createdBefore=%s", boundOf(s.CreatedBefore))
+	add(s.CreatedAfter != nil, "createdAfter=%s", boundOf(s.CreatedAfter))
+	add(s.UpdatedBefore != nil, "updatedBefore=%s", boundOf(s.UpdatedBefore))
+	add(s.UpdatedAfter != nil, "updatedAfter=%s", boundOf(s.UpdatedAfter))
 	add(s.NotPulledFor != nil, "notPulledFor=%v", deref(s.NotPulledFor))
 	add(s.LargerThan != nil, "largerThan=%dB", deref(s.LargerThan))
 	add(s.SmallerThan != nil, "smallerThan=%dB", deref(s.SmallerThan))
 	add(s.Newest != nil, "newest=%d by %s", deref(s.Newest), s.OrderBy)
 	add(s.Oldest != nil, "oldest=%d by %s", deref(s.Oldest), s.OrderBy)
 	add(s.Semver != nil, "semverKeep=%+v", deref(s.Semver))
-	add(s.Stream != nil, "perStream")
+	add(s.Stream != nil, "perStream=%s", describeStream(s.Stream))
 	add(s.SizeQuota != nil, "sizeQuota=%dB", deref(s.SizeQuota))
 	add(s.Duplicates != nil, "duplicates=%+v", deref(s.Duplicates))
 	add(s.Platform != "", "platform=%s", s.Platform)
@@ -58,4 +63,18 @@ func deref[T any](p *T) T {
 		return zero
 	}
 	return *p
+}
+
+func boundOf(t *time.Time) string {
+	if t == nil {
+		return ""
+	}
+	return t.UTC().Format(time.RFC3339)
+}
+
+func describeStream(s *compiledStream) string {
+	if s == nil {
+		return ""
+	}
+	return fmt.Sprintf("%s newest %d", s.re, s.newest)
 }

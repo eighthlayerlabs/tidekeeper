@@ -46,7 +46,7 @@ type Options struct {
 	ApplyRequested func(r *config.Registry) bool
 	Now            time.Time
 	Net            Net           // default: net.DefaultResolver and a 10 s dialer
-	StepTimeout    time.Duration // per network step (default 10 s)
+	StepTimeout    time.Duration // the whole network check: DNS, TCP and TLS (default 10 s)
 	Concurrency    int           // registries checked in parallel (default 2)
 	// Clusters is the resolved allowlist (inline or clustersFrom); Kube
 	// builds a client for one of them.

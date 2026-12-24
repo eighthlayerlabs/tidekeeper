@@ -8,8 +8,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/eighthlayerlabs/tidekeeper/internal/auth"
-	"github.com/eighthlayerlabs/tidekeeper/internal/buildinfo"
 	"github.com/eighthlayerlabs/tidekeeper/internal/collector"
 	"github.com/eighthlayerlabs/tidekeeper/internal/config"
 	"github.com/eighthlayerlabs/tidekeeper/internal/core"
@@ -43,12 +41,12 @@ type collected struct {
 
 func newUsageCollector(ctx context.Context, b Binary, c common, rt Runtime, f *config.File, now time.Time, log *slog.Logger) *usageCollector {
 	baseDir := filepath.Dir(c.config)
-	secrets := auth.NewResolver(rt.LookupEnv, baseDir)
+	secrets := newResolver(rt, baseDir)
 	clusters := map[string]config.Cluster{}
 	for _, cl := range clustersOf(f, baseDir) {
 		clusters[cl.Name] = cl
 	}
-	env := providers.Env{Secrets: secrets, Logger: log, UserAgent: "tidekeeper/" + buildinfo.Get().Version}
+	env := providerEnv(secrets, log)
 	return &usageCollector{
 		ctx: ctx, baseDir: baseDir, clusters: clusters, now: now, log: log, done: map[string]*collected{},
 		kubeEnv:  kube.Env{Secrets: secrets, LookupEnv: rt.LookupEnv},

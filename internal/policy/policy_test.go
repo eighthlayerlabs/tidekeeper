@@ -434,3 +434,30 @@ func FuzzCompileTagRegex(f *testing.F) {
 		}
 	})
 }
+
+// TestUnnamedRuleIDsFollowTheConfiguration: a save_* strategy expands to
+// two rules, but the next unnamed rule keeps its configuration position.
+func TestUnnamedRuleIDsFollowTheConfiguration(t *testing.T) {
+	days := 30
+	rs, err := Compile([]RuleSpec{
+		{Strategy: "save_newest_by_quantity", Params: map[string]any{"keepLast": float64(3)}},
+		{Delete: &SelectorSpec{OlderThanDays: &days}},
+	}, "rules")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if last := rs[len(rs)-1].ID; last != "rules[1]" {
+		t.Errorf("want rules[1], got %s", last)
+	}
+}
+
+func TestDescribeDateBounds(t *testing.T) {
+	rs, err := Compile([]RuleSpec{{ID: "d", Delete: &SelectorSpec{CreatedBefore: "2026-01-01T00:00:00Z", UpdatedAfter: "2025-06-01T00:00:00Z"}}}, "rules")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := Describe(rs[0])
+	if !strings.Contains(got, "createdBefore=2026-01-01T00:00:00Z") || !strings.Contains(got, "updatedAfter=2025-06-01T00:00:00Z") {
+		t.Errorf("date bounds are described: %q", got)
+	}
+}

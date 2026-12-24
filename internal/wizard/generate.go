@@ -120,7 +120,7 @@ func withRef(m map[string]config.SecretRef, k string, v config.SecretRef) map[st
 }
 
 // buildRules translates the plain-terms intent into rules. Keep rules win
-// over delete rules (ADR 0002), so "keep the 10 newest, delete older than
+// over delete rules (ADR 0008), so "keep the 10 newest, delete older than
 // 30 days" keeps the 10 newest whatever their age.
 func buildRules(p *spec.Provider, k Keep, d Delete) ([]policy.RuleSpec, error) {
 	var rules []policy.RuleSpec

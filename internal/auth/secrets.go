@@ -26,6 +26,9 @@ type Resolver struct {
 	LookupEnv func(string) (string, bool)
 	ReadFile  func(string) ([]byte, error)
 	BaseDir   string
+	// Observe, when set, receives every secret value read, so the logger
+	// can redact it wherever it appears.
+	Observe func(string)
 }
 
 // NewResolver returns a resolver over the real environment and filesystem.
@@ -37,6 +40,14 @@ func NewResolver(lookupEnv func(string) (string, bool), baseDir string) Resolver
 // except a single trailing newline (editors and `kubectl create secret
 // --from-file` commonly add one).
 func (r Resolver) Secret(ref config.SecretRef) (string, error) {
+	v, err := r.read(ref)
+	if err == nil && r.Observe != nil {
+		r.Observe(v)
+	}
+	return v, err
+}
+
+func (r Resolver) read(ref config.SecretRef) (string, error) {
 	switch {
 	case ref.Env != "":
 		v, ok := r.LookupEnv(ref.Env)

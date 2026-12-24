@@ -25,10 +25,11 @@ type beat struct {
 // while the process lives; the state says whether a run is going on and
 // since when.
 type heartbeat struct {
-	path string
-	now  func() time.Time
-	mu   sync.Mutex
-	b    beat
+	path    string
+	now     func() time.Time
+	mu      sync.Mutex // guards b
+	writeMu sync.Mutex // one write at a time
+	b       beat
 }
 
 func startHeartbeat(ctx context.Context, path string, now func() time.Time) (*heartbeat, error) {
@@ -61,8 +62,12 @@ func (h *heartbeat) set(state string) {
 	_ = h.write()
 }
 
-// write replaces the file atomically (rename), so a probe never reads half.
+// write replaces the file atomically (a fresh temporary file, then rename),
+// so a probe never reads half a file. The ticker and set() both write:
+// writeMu serializes them.
 func (h *heartbeat) write() error {
+	h.writeMu.Lock()
+	defer h.writeMu.Unlock()
 	h.mu.Lock()
 	h.b.Updated = h.now()
 	raw, err := json.Marshal(h.b)
@@ -70,11 +75,20 @@ func (h *heartbeat) write() error {
 	if err != nil {
 		return err
 	}
-	tmp := h.path + ".tmp"
-	if err := os.WriteFile(tmp, raw, 0o600); err != nil {
+	tmp, err := os.CreateTemp(filepath.Dir(h.path), ".heartbeat-*")
+	if err != nil {
 		return err
 	}
-	return os.Rename(tmp, h.path)
+	if _, err := tmp.Write(raw); err != nil {
+		_ = tmp.Close()
+		_ = os.Remove(tmp.Name())
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		_ = os.Remove(tmp.Name())
+		return err
+	}
+	return os.Rename(tmp.Name(), h.path)
 }
 
 // runHealth is `health`: the liveness check of `run --heartbeat-file`.

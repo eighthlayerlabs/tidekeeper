@@ -31,8 +31,9 @@ func Compile(specs []RuleSpec, path string) ([]Rule, error) {
 	}
 	rules := make([]Rule, 0, len(expanded))
 	var errs []error
-	for i, e := range expanded {
-		r, err := compileRule(e.spec, e.path, i)
+	for _, e := range expanded {
+		// Unnamed rules are named after their position in the configuration.
+		r, err := compileRule(e.spec, e.path, e.index)
 		if err != nil {
 			errs = append(errs, err)
 			continue

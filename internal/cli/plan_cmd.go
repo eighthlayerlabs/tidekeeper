@@ -107,7 +107,7 @@ func livePlanListing(ctx context.Context, b Binary, c common, rt Runtime, f *con
 }
 
 // runPlan: validation phases 1-5, registry listing (or --inventory-file), then
-// the plan. Phase 6 (preflight) arrives in F6.
+// the plan.
 func runPlan(b Binary, args []string, rt Runtime) int {
 	var c common
 	var in planInputs
@@ -120,7 +120,7 @@ func runPlan(b Binary, args []string, rt Runtime) int {
 		return ExitUsage
 	}
 	if c.config == "" {
-		writeLine(rt.Stderr, "plan: --config is required")
+		writeLine(rt.Stderr, "plan: "+errNoConfig.Error())
 		return ExitUsage
 	}
 	log, err := newLogger(c, rt)
@@ -190,12 +190,5 @@ func logPlan(log *slog.Logger, p plan.Plan) {
 
 // planExitCode: 0 if every registry planned, 80 if some failed, 60 if all failed.
 func planExitCode(p plan.Plan) int {
-	switch {
-	case p.Summary.Failed == 0:
-		return ExitOK
-	case p.Summary.Failed < p.Summary.Registries:
-		return ExitPartial
-	default:
-		return ExitRegistry
-	}
+	return listingExitCode(p.Summary.Registries-p.Summary.Failed, p.Summary.Failed)
 }

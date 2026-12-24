@@ -119,8 +119,10 @@ func untag(ctx context.Context, t Target, a Action) outcomeErr {
 }
 
 // revalidate checks that every planned tag still points to the digest. It
-// returns a message when the state changed, or an error when the registry
-// could not answer (the action then fails rather than guessing).
+// returns a message when the state changed; a denial is an error (the
+// action fails). Any other error, a tag gone or a registry that does not
+// answer, also counts as a change: nothing is deleted and the action is
+// reported as skipped-changed with the error in its message.
 func revalidate(ctx context.Context, t Target, a Action) (string, error) {
 	for _, tag := range a.Tags {
 		d, err := t.ResolveTag(ctx, a.Repository, tag)

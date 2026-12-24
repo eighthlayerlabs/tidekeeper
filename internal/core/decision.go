@@ -19,7 +19,8 @@ const (
 func (d Decision) Removes() bool { return d == DecisionDelete || d == DecisionUntag }
 
 // Reason explains a decision. Kind is one of "rule", "default", "protection",
-// "usage" or "safeguard"; Ref names the rule, protection or safeguard.
+// "usage", "safeguard" or "capability"; Ref names the rule, protection,
+// safeguard or missing capability.
 type Reason struct {
 	Kind    string `json:"kind"`
 	Ref     string `json:"ref"`

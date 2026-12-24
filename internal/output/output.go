@@ -29,7 +29,7 @@ type Options struct {
 func Render(w io.Writer, p plan.Plan, o Options) error {
 	switch o.Format {
 	case "", FormatJSON:
-		return renderJSON(w, p, o.Pretty)
+		return writeJSON(w, p, o.Pretty)
 	case FormatTable:
 		return renderTable(w, p, o.Verbose)
 	case FormatMarkdown:
@@ -39,16 +39,12 @@ func Render(w io.Writer, p plan.Plan, o Options) error {
 	}
 }
 
-// renderJSON writes canonical JSON: encoding/json emits struct fields in
-// declaration order and map keys sorted, so output is byte-stable.
-func renderJSON(w io.Writer, p plan.Plan, pretty bool) error {
-	return writeJSON(w, p, pretty)
-}
-
 // JSON writes any report (for example explain --schedules) like the plan.
 func JSON(w io.Writer, v any, pretty bool) error { return writeJSON(w, v, pretty) }
 
 // writeJSON encodes any value as one JSON document (indented when pretty).
+// It is canonical: encoding/json emits struct fields in declaration order
+// and map keys sorted, so the output is byte-stable.
 func writeJSON(w io.Writer, v any, pretty bool) error {
 	var buf bytes.Buffer
 	enc := json.NewEncoder(&buf)

@@ -2,6 +2,7 @@ package plan
 
 import (
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -165,3 +166,29 @@ registries:
 }
 
 func ptr[T any](v T) *T { return &v }
+
+// TestUntagOnProvidersThatCannot: untagSurplusTags on a provider without
+// untag plans skipped-unsupported, never an untag that apply would fail.
+func TestUntagOnProvidersThatCannot(t *testing.T) {
+	const c = `
+version: 1
+provider: %s
+registries:
+  - name: a
+    endpoint: a.example.com
+    authRef: {authType: basic}
+    untagSurplusTags: true
+    allowDeleteAllByTags: true
+    rules: [{keep: {tags: [v1]}}, {delete: {tags: [old]}}]
+`
+	inv := core.Inventory{Repositories: []core.Repository{{Name: "app", Manifests: []core.Manifest{
+		{Digest: "sha256:aa", Tags: []core.Tag{{Name: "v1"}, {Name: "old"}}, Created: now.Add(-30 * 24 * time.Hour)},
+	}}}}
+	for prov, want := range map[string]core.Decision{"oci": core.DecisionUntag, "ghcr": core.DecisionSkippedUnsupport} {
+		p := build(t, Options{File: cfg(t, fmt.Sprintf(c, prov)), Inventories: map[string]core.Inventory{"a": inv}})
+		it := p.Registries[0].Repositories[0].Items[0]
+		if it.Decision != want || p.Registries[0].Repositories[0].Summary.ByDecision[want] != 1 {
+			t.Errorf("%s: want %s, got %s (%+v)", prov, want, it.Decision, it.Reason)
+		}
+	}
+}

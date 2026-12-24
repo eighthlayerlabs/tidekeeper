@@ -60,20 +60,9 @@ func block(reg *Registry, ref, msg string) {
 				repo.Items[j].Decision, repo.Items[j].Reason = core.DecisionSkippedSafeguard, reason
 			}
 		}
-		repo.Summary = recount(repo.Items)
+		repo.Summary = decision.Summarize(repo.Items)
 	}
 	reg.Summary = registrySummary(reg.Repositories)
-}
-
-func recount(items []decision.Item) decision.Summary {
-	s := decision.Summary{Total: len(items), ByDecision: map[core.Decision]int{}, ReclaimIsBound: true}
-	for _, it := range items {
-		s.ByDecision[it.Decision]++
-		if it.Decision == core.DecisionDelete {
-			s.ReclaimBytes += it.SizeBytes
-		}
-	}
-	return s
 }
 
 func registrySummary(repos []Repository) decision.Summary {

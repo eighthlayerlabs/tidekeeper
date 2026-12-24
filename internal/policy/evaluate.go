@@ -53,11 +53,6 @@ func EvaluateIn(rules []Rule, ms, repo []core.Manifest, now time.Time) Ballot {
 	return b
 }
 
-// HasOrphanReferrers reports whether any rule uses orphanReferrers.
-func HasOrphanReferrers(rules []Rule) bool {
-	return slices.ContainsFunc(rules, func(r Rule) bool { return r.Sel.OrphanReferrers })
-}
-
 // OrphanRules returns the rules that use orphanReferrers.
 func OrphanRules(rules []Rule) []Rule {
 	var out []Rule
@@ -128,7 +123,7 @@ func filterOne(r Rule, m core.Manifest, now time.Time) (match, bool) {
 	}
 	var matched []string
 	for _, name := range m.TagNames() {
-		if s.matchTag(name) {
+		if s.MatchTag(name) {
 			matched = append(matched, name)
 		}
 	}

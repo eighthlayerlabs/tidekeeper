@@ -6,11 +6,11 @@ import (
 	"strings"
 )
 
-// Question is one prompt. Set stores the answer; Check rejects bad input
-// (re-asked interactively, an error in answer files).
+// Question is one prompt, asked interactively only (answer files rely on
+// validation). Set stores the answer; Check rejects bad input, which is
+// asked again.
 type Question struct {
 	Prompt  string
-	Help    string
 	Default func(*Registry) string
 	Check   func(string) error
 	Set     func(*Registry, string)
@@ -66,14 +66,13 @@ type provider struct {
 	needsRepos   bool
 	selfHosted   bool
 	notes        []string
-	extra        []Question
 }
 
 type providerExt struct{ p provider }
 
 func (e providerExt) Provider() string         { return e.p.name }
 func (e providerExt) AuthType() string         { return "" }
-func (e providerExt) Questions() []Question    { return e.p.extra }
+func (e providerExt) Questions() []Question    { return nil }
 func (e providerExt) Notes(*Registry) []string { return e.p.notes }
 
 // authExt is an authType's extension beyond what validation asks.

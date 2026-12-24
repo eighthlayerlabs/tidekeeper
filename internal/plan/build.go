@@ -9,6 +9,7 @@ import (
 	"github.com/eighthlayerlabs/tidekeeper/internal/config"
 	"github.com/eighthlayerlabs/tidekeeper/internal/core"
 	"github.com/eighthlayerlabs/tidekeeper/internal/decision"
+	"github.com/eighthlayerlabs/tidekeeper/internal/providers/spec"
 	"github.com/eighthlayerlabs/tidekeeper/internal/usage"
 )
 
@@ -120,10 +121,37 @@ func planRepositories(o Options, idx int, r *config.Registry, inv core.Inventory
 			return err
 		}
 		rp := decision.DecideRepository(decision.Input{Registry: host, Repository: repo.Name, Manifests: repo.Manifests, Settings: ds, Usage: idxUsage, Now: o.Now})
+		if !canUntag(o.File.Provider) {
+			skipUntags(&rp)
+		}
 		reg.Repositories = append(reg.Repositories, Repository{RepoPlan: rp, DryRun: *eff.Settings.DryRun, EffectiveConfig: config.View(eff)})
 		reg.Warnings = append(reg.Warnings, ruleWarnings(ds, rp, idx)...)
 	}
 	return nil
+}
+
+// canUntag reports whether the provider can remove a single tag. An unknown
+// provider never reaches planning (validation rejects it).
+func canUntag(provider string) bool {
+	p, ok := spec.Lookup(provider)
+	return ok && p.Capabilities.Untag
+}
+
+// skipUntags turns untag decisions the provider cannot perform into
+// skipped-unsupported: the plan shows them, apply never attempts them.
+func skipUntags(rp *decision.RepoPlan) {
+	changed := false
+	for i := range rp.Items {
+		it := &rp.Items[i]
+		if it.Decision == core.DecisionUntag {
+			it.Decision, it.UntagTags = core.DecisionSkippedUnsupport, nil
+			it.Reason = core.Reason{Kind: "capability", Ref: "untag", Message: "the provider cannot remove a single tag"}
+			changed = true
+		}
+	}
+	if changed {
+		rp.Summary = decision.Summarize(rp.Items)
+	}
 }
 
 // usageFor returns the registry's usage index and notes.

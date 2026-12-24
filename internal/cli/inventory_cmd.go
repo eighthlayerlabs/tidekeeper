@@ -25,7 +25,7 @@ func runInventory(b Binary, args []string, rt Runtime) int {
 		return ExitUsage
 	}
 	if c.config == "" {
-		writeLine(rt.Stderr, "inventory: --config is required")
+		writeLine(rt.Stderr, "inventory: "+errNoConfig.Error())
 		return ExitUsage
 	}
 	log, err := newLogger(c, rt)

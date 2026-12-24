@@ -7,9 +7,11 @@ import (
 	"os"
 	"strconv"
 
+	"github.com/eighthlayerlabs/tidekeeper/internal/auth"
 	"github.com/eighthlayerlabs/tidekeeper/internal/buildinfo"
 	"github.com/eighthlayerlabs/tidekeeper/internal/logging"
 	"github.com/eighthlayerlabs/tidekeeper/internal/output"
+	"github.com/eighthlayerlabs/tidekeeper/internal/providers"
 	"github.com/eighthlayerlabs/tidekeeper/internal/validate"
 )
 
@@ -60,11 +62,29 @@ func envBool(rt Runtime, k string) bool {
 	return v
 }
 
+// redactor collects every secret value the process reads (through
+// newResolver) and removes it from logs, wherever it appears.
+var redactor = logging.NewRedactor()
+
 func newLogger(c common, rt Runtime) (*slog.Logger, error) {
 	return logging.New(rt.Stderr, logging.Options{
 		Format: c.logFormat, Level: c.logLevel, Service: envOr(rt, "DD_SERVICE", ""),
 		Version: envOr(rt, "DD_VERSION", buildinfo.Get().Version), Env: envOr(rt, "DD_ENV", ""),
+		Redactor: redactor,
 	})
+}
+
+// providerEnv is what every adapter gets: secrets, the logger and the
+// User-Agent.
+func providerEnv(secrets auth.Resolver, log *slog.Logger) providers.Env {
+	return providers.Env{Secrets: secrets, Logger: log, UserAgent: "tidekeeper/" + buildinfo.Get().Version}
+}
+
+// newResolver reads secrets and registers their values with the redactor.
+func newResolver(rt Runtime, baseDir string) auth.Resolver {
+	r := auth.NewResolver(rt.LookupEnv, baseDir)
+	r.Observe = func(v string) { redactor.Add(v) }
+	return r
 }
 
 // validateConfig runs phases 1-5 for this binary.

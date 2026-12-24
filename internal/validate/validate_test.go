@@ -251,3 +251,64 @@ func TestScheduleIsRejectedInCronJobs(t *testing.T) {
 		t.Fatalf("schedule in a CronJob must fail phase 5: %+v", res.Report)
 	}
 }
+
+// TestClustersFromCredentials: clusters loaded from clustersFrom get the
+// same phase-4 credential checks as inline ones.
+func TestClustersFromCredentials(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, body string) string {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	write("clusters.yaml", "- name: remote\n  endpoint: https://k8s.example.com\n  auth: {authType: token, secretRefs: {token: {env: TK_MISSING_CLUSTER_TOKEN}}}\n")
+	cfg := write("config.yaml", `version: 1
+provider: oci
+clustersFrom: clusters.yaml
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: TK_TEST_PASSWORD}}}
+    usageSources: [{kubernetes: {clusters: [remote]}}]
+    rules: [{id: old, delete: {olderThanDays: 30}}]
+`)
+	res := run(t, cfg, Options{})
+	if res.Report.ExitCode != 40 {
+		t.Fatalf("want phase 4 to fail on the missing cluster token, got exit %d: %+v", res.Report.ExitCode, failures(res.Report))
+	}
+	found := false
+	for _, c := range failures(res.Report) {
+		found = found || strings.HasPrefix(c.Path, "clustersFrom(clusters.yaml)[0].auth")
+	}
+	if !found {
+		t.Errorf("the failure names the clustersFrom cluster: %+v", failures(res.Report))
+	}
+}
+
+// TestOrphanReferrersNotDeadNextToKeepAll: keep rules never see the
+// referrers orphanReferrers selects, so no "can never delete" warning.
+func TestOrphanReferrersNotDeadNextToKeepAll(t *testing.T) {
+	cfg := filepath.Join(t.TempDir(), "c.yaml")
+	if err := os.WriteFile(cfg, []byte(`version: 1
+provider: oci
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: TK_TEST_PASSWORD}}}
+    acknowledgeUnmonitoredClusters: {reason: test fixture}
+    rules:
+      - {id: all, keep: {all: true}}
+      - {id: orphans, delete: {orphanReferrers: true}}
+`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, ph := range run(t, cfg, Options{}).Report.Phases {
+		for _, c := range ph.Checks {
+			if c.Code == "rule-dead" && strings.Contains(c.Message, "orphans") {
+				t.Errorf("false dead-rule warning: %s", c.Message)
+			}
+		}
+	}
+}

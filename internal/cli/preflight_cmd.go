@@ -6,8 +6,6 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/eighthlayerlabs/tidekeeper/internal/auth"
-	"github.com/eighthlayerlabs/tidekeeper/internal/buildinfo"
 	"github.com/eighthlayerlabs/tidekeeper/internal/clock"
 	"github.com/eighthlayerlabs/tidekeeper/internal/config"
 	"github.com/eighthlayerlabs/tidekeeper/internal/kube"
@@ -33,7 +31,7 @@ func runPreflight(b Binary, args []string, rt Runtime) int {
 		return ExitUsage
 	}
 	if c.config == "" {
-		writeLine(rt.Stderr, "preflight: --config is required")
+		writeLine(rt.Stderr, "preflight: "+errNoConfig.Error())
 		return ExitUsage
 	}
 	log, err := newLogger(c, rt)
@@ -60,8 +58,8 @@ func runPreflight(b Binary, args []string, rt Runtime) int {
 func runPhase6(ctx context.Context, b Binary, c common, rt Runtime, f *config.File, registry string, log *slog.Logger) preflight.Result {
 	factory, ferr := adapterFor(b, f.Provider)
 	baseDir := filepath.Dir(c.config)
-	secrets := auth.NewResolver(rt.LookupEnv, baseDir)
-	env := providers.Env{Secrets: secrets, Logger: log, UserAgent: "tidekeeper/" + buildinfo.Get().Version}
+	secrets := newResolver(rt, baseDir)
+	env := providerEnv(secrets, log)
 	envSettings, _ := config.EnvOverrides(rt.LookupEnv)
 	now := clock.ReferenceTime(rt.Clock)
 	res := preflight.Run(ctx, preflight.Options{

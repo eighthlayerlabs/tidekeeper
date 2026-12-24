@@ -109,3 +109,15 @@ func TestRemoteSources(t *testing.T) {
 		}
 	}
 }
+
+func TestFutureSnapshotIsUnusable(t *testing.T) {
+	now := time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC)
+	s := usage.Snapshot{Source: "prod", CollectedAt: now.Add(time.Hour)}
+	if note := stale(s, "", now); !strings.Contains(note, "in the future") {
+		t.Errorf("a snapshot from the future: %q", note)
+	}
+	s.CollectedAt = now.Add(2 * time.Minute)
+	if note := stale(s, "", now); note != "" {
+		t.Errorf("small clock skew is tolerated: %q", note)
+	}
+}

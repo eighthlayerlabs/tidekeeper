@@ -66,7 +66,7 @@ clusters:
     inCluster: true                                   # the cluster tidekeeper runs in
 ```
 
-## 2. Authentication (F6)
+## 2. Authentication
 
 | `auth.authType` | Inputs | Notes |
 |---|---|---|
@@ -74,7 +74,10 @@ clusters:
 | `token` | `secretRefs.token` | A long-lived or bound ServiceAccount token; rotate it |
 | `client-cert` | `secretRefs.cert`, `secretRefs.key` | Client certificate issued by the cluster CA |
 | `kubeconfig` | `secretRefs.kubeconfig` | Current context only; **embedded** token or client certificate; `exec` plugins, auth providers and `insecure-skip-tls-verify` are refused |
-| `workload-identity` | — | AKS/EKS/GKE cloud identities: arrive with the collector (F7); fails closed until then |
+
+Cloud workload identity towards remote clusters (AKS, EKS or GKE tokens) is not implemented:
+validation rejects `workload-identity` for clusters. Use one of the types above, or run a
+`collect` in that cluster and publish its snapshot (push topology).
 
 ## 3. Authorization: the read-only ClusterRole
 
@@ -111,8 +114,8 @@ subjects:
     namespace: tidekeeper
 ```
 
-The same rules are used by the kind tests (`test/usage/testdata/collector-rbac.yaml`) and will
-be rendered by the Helm chart (F11).
+The same rules are used by the kind tests (`test/usage/testdata/collector-rbac.yaml`) and
+rendered by `charts/tidekeeper/templates/rbac.yaml`.
 
 ## 4. Network
 

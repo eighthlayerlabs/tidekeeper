@@ -109,7 +109,7 @@ func builtin(o Options, a slog.Attr) (slog.Attr, bool) {
 		}
 		return slog.String("timestamp", t.UTC().Format(timestampLayout)), true
 	case slog.MessageKey:
-		return slog.String("message", a.Value.String()), true
+		return slog.String("message", o.Redactor.String(a.Value.String())), true
 	case slog.LevelKey:
 		return slog.String("level", strings.ToLower(a.Value.String())), true
 	case "host", "hostname":
