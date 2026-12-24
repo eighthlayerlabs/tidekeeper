@@ -14,7 +14,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import iso  # noqa: E402
 from iso import (  # noqa: E402
-    CLOUD, CUBE, FOAM, KEEPER, MACHINE, MONO, POD, SAND, SKY, SLATE, VIOLET,
+    ARTIFACT, CLOUD, CUBE, FOAM, KEEPER, MACHINE, MONO, POD, SAND, SKY, SLATE, VIOLET,
     arrow, badge, fog, gauge, ghost, header, label, mover, pulse, slab, status, steps, washed,
 )
 
@@ -322,6 +322,46 @@ def indexes():
     ])
     header(s, "Multi-arch images", "Children follow their index.", "A kept index keeps its crew.")
     return s, "Multi-arch indexes", "A kept index protects its amd64 and arm64 children. An old index beyond the tide line is deleted first, then its children."
+
+
+def referrers():
+    s = scene()
+    place_slab(s, 0, 0, 12, 12, "registry · demo/api")
+    tide_line(s, at(0, -5.4, 0.01), at(0, 5.4, 0.01))
+    sheet = 0.18
+    # Kept image (left) with its signature and SBOM.
+    kept = place_box(s, -3.0, -0.6, 1.6, CUBE)
+    label(s, at(-3.0, -2.6, 1.6), "v2 · in use", FOAM, size=12, dy=-10)
+    with s.step(1):
+        badge(s, at(-3.0, -2.6, 1.6), 1, dy=-40)
+        for h, v, name in ((-4.0, 1.6, "signature"), (-2.0, 1.6, "SBOM")):
+            place_box(s, h, v, 1.1, ARTIFACT, height=sheet)
+            label(s, at(h, v + 0.9, sheet), name, SKY, size=11, dy=22)
+            arrow(s, at(h, v - 0.4, sheet), at(-3.0 + (h + 3.0) * 0.3, 0.0, 0.8), SKY, width=2, dash="4 5")
+    status(s, at(-3.0, 3.6, sheet), [(2, "referrers: protected", SKY)], dy=24)
+    with s.step(2):
+        badge(s, at(-3.0, 3.6, sheet), 2, dy=50)
+    # Old image (right): deleted first, then its referrers.
+    label(s, at(3.0, -2.6, 1.6), "v1 · 200 days", SLATE, size=12, dy=-10)
+    for h, v, name in ((2.0, 1.6, "signature"), (4.0, 1.6, "SBOM")):
+        label(s, at(h, v + 0.9, sheet), name, SLATE, size=11, dy=22)
+        arrow(s, at(h, v - 0.4, sheet), at(3.0 + (h - 3.0) * 0.3, 0.0, 0.8), SLATE, width=2, dash="4 5")
+    x, y, _ = at(3.0, -0.6)
+    with s.step(3):
+        washed(s, x - 0.8, y - 0.8, 0, 1.6)
+        badge(s, at(3.0, -2.6, 1.6), 3, dy=-40)
+    status(s, at(3.0, 3.6, sheet), [(3, "1st the image", SAND), (3.5, "then, once it is gone, its referrers", SAND)], dy=24)
+    for k, (h, v) in ((3.45, (2.0, 1.6)), (3.6, (4.0, 1.6))):
+        with s.step(k):
+            x, y, _ = at(h, v)
+            washed(s, x - 0.55, y - 0.55, 0, 1.1, colors=ARTIFACT, height=sheet)
+    steps(s, [
+        ("Referrers point to an image", "Signatures, SBOMs and attestations name a subject. tidekeeper lists them through the referrers API, or the sha256-<digest> tag schema."),
+        ("A kept image keeps them", "Whatever selected them, they stay: 'referrer of kept'. An admission policy that needs the signature keeps working."),
+        ("With orphanReferrers, they follow it", "apply deletes the image first, then each referrer, after checking that its subject is gone."),
+    ])
+    header(s, "Signatures and SBOMs", "Referrers follow their image.", "No orphan papers on the beach.")
+    return s, "Referrers", "A kept image keeps its signature and SBOM. An old image beyond the tide line is deleted first; with orphanReferrers its signature and SBOM follow once it is gone."
 
 
 def aks():
@@ -720,7 +760,7 @@ SCENES = {
     "decide": decide, "fail-closed": failclosed, "safeguards": safeguards, "usage": usage, "tags": tags,
     "indexes": indexes, "validate": validate, "two-keys": twokeys, "lease": lease, "signals": signals,
     "topology": topology, "oci-write": writeoci, "lastsnapshot": lastsnapshot, "aks": aks, "clock": clock,
-    "schedule": scheduling,
+    "schedule": scheduling, "referrers": referrers,
 }
 
 

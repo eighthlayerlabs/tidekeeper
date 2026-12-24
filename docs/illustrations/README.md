@@ -17,6 +17,7 @@ hack/contact.sh                    # review: six frames per GIF in tmp/sheets/
 | `safeguards` | minAge, minKeep, circuit breakers | `docs/guides/concepts.md` |
 | `fail-closed` | a cluster that does not answer protects instead of exposing | `docs/guides/concepts.md` |
 | `indexes` | children follow their multi-arch index; index deleted first | `docs/guides/concepts.md` |
+| `referrers` | a kept image keeps its signatures and SBOMs; with `orphanReferrers` they follow a deleted one | `docs/guides/concepts.md` |
 | `clock` | referenceTime, clock skew and every freshness window | `docs/guides/concepts.md` |
 | `validate` | the gates before any deletion, and their exit codes | `docs/guides/getting-started.md` |
 | `two-keys` | two keys, reviewed and fresh plan, the overlap | `docs/guides/apply.md` |

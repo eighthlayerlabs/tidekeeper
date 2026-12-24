@@ -49,6 +49,7 @@
 | [0045](0045-helm-chart.md) | The Helm chart, `explain --schedules` and liveness | accepted |
 | [0046](0046-release-and-reference-docs.md) | Release pipeline and generated reference documents | accepted |
 | [0047](0047-orphan-referrers.md) | `orphanReferrers` | accepted |
+| [0048](0048-referrers-follow-their-subject.md) | Referrers follow their subject | accepted |
 
 ADRs decided by the owner during the grilling are binding; ADRs delegated to the implementer
 can be reverted by the owner with a superseding ADR.

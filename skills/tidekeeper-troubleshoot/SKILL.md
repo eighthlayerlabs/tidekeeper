@@ -29,10 +29,12 @@ Source: `docs/adr/0016-exit-codes.md` (the reference for codes not listed here).
   from where). With `--inventory-file <inventory.json> --digest <sha256:…>` it explains one
   manifest's decision; get the inventory with `tidekeeper inventory`.
 - Decisions: `blocked-in-use` (a workload uses it), `protected` (protected tags or references,
-  the provider's immutability, an index child), `skipped-safeguard` (minAge, minKeep,
+  the provider's immutability, an index child, a referrer of a kept image, an artifact type not
+  listed in `artifactTypes`), `skipped-safeguard` (minAge, minKeep,
   maxDeletePercent), `unknown-usage` (a cluster could not be read: fail-closed),
   `skipped-unsupported` (the provider cannot do it, such as untag on GHCR), `keep`, `delete`,
-  `untag`. They are explained in `docs/guides/concepts.md`.
+  `untag`. They are explained in `docs/guides/concepts.md`. In an apply report, a referrer whose
+  image still exists is `skipped-changed` ("subject … still exists"): it goes on a later run.
 - Unknown dates never match date rules (ADR 0034). On ECR, indexes have no pull date. ACR, GAR, GHCR and
   DigitalOcean record no pulls at all.
 

@@ -1,6 +1,7 @@
-# Use case: delete signatures, SBOMs and attestations whose image is gone
-# (cosign's sha256-<digest>.sig/.att/.sbom tags, or OCI referrers where the
-# provider lists them), next to an age rule that never reaches them (ADR 0047).
+# Use case: delete signatures, SBOMs and attestations whose image is gone, or
+# is deleted by the same plan (cosign's sha256-<digest>.sig/.att/.sbom tags,
+# or OCI referrers), next to an age rule that never reaches them (ADR 0047,
+# 0048). Referrers of kept images always stay.
 # All names and endpoints are fictitious.
 version: 1
 provider: oci

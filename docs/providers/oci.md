@@ -249,7 +249,9 @@ Observed against `registry:3` (distribution v3.1.4, `REGISTRY_STORAGE_DELETE_ENA
 
 - The catalog lists repositories; tags are listed with `Link` pagination.
 - No referrers API: pushing an artifact with a `subject` makes oras-go create a `sha256-<hex>` tag-schema index.
-  tidekeeper excludes those tags, so neither the index nor the referrers reached only through it are planned.
+  tidekeeper excludes those tags from the listing, and reads them to discover referrers: for every listed
+  manifest it asks the referrers API and, on a 404, the tag schema (ADR 0048, 2026-12-24). The index itself is
+  never planned; oras-go keeps it consistent when a referrer is deleted.
 - After retagging, the previous manifest is no longer reachable from any tag and is not listed.
 - `DELETE …/manifests/<tag>` removes only the tag (202); repeating it returns 404 `MANIFEST_UNKNOWN` (no-op).
 - `DELETE …/manifests/<digest>` removes the manifest and its tags (202); repeating it returns 404 (no-op).

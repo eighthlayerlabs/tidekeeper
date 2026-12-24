@@ -116,12 +116,12 @@ local file outside the repository (e.g. `~/.config/tidekeeper/sandbox.env`, mode
   owner's explicit permission (spec 11.3).
 - golangci-lint reports one issue per line: a depguard finding can hide behind another linter's
   finding on the same import line.
-- `orphanReferrers` (ADR 0047): referrers reached through the OCI referrers API alone (no tag, no
-  provider listing) are not listed by the generic OCI adapter, Docker Hub or Harbor.
+- Referrers (ADR 0048): whether Docker Hub has the referrers API, and whether that call counts
+  as a pull, is unverified; without it, Docker Hub lists no untagged referrers (a warning).
 - Documentation GIFs (owner request, 2026-12-22): done for README, getting started, apply and
   cluster access (`docs/demos/README.md`, `make demos`). New guides with examples get a
   recording in the same style; re-record when command output changes.
-- Animated isometric diagrams (owner requests, 2026-12-22: sober style, all animated): sixteen
+- Animated isometric diagrams (owner requests, 2026-12-22: sober style, all animated): seventeen
   behaviour scenes in `docs/assets/illustrations/` (GIF plus static SVG), drawn by
   `docs/illustrations/build.py` (`make illustrations`). Change the scene when the behaviour it
   shows changes.

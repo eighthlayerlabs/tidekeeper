@@ -4,7 +4,7 @@
 - Date: 2026-12-24
 - Deciders: owner (v1 rule catalog, ADR 0008: `orphanReferrers` off by default); implementer
   (mechanics)
-- Related: ADR 0003, 0008, 0043
+- Related: ADR 0003, 0008, 0043; extended by ADR 0048 (protection, cascade, listing)
 
 ## Context
 
