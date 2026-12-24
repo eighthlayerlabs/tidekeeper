@@ -123,10 +123,9 @@ func untag(ctx context.Context, t Target, a Action) outcomeErr {
 
 // revalidate checks that a referrer's subject is gone (ADR 0048) and that
 // every planned tag still points to the digest. It returns a message when
-// the state changed. A failed subject check or a denial is an error (the
-// action fails). Any other tag error, a tag gone or a registry that does
-// not answer, counts as a change: nothing is deleted and the action is
-// reported as skipped-changed with the error in its message.
+// the state changed (a tag moved or gone, the repository gone): the action
+// is skipped-changed. A registry that cannot answer is an error: the action
+// fails, so the run reports it and the next run tries again.
 func revalidate(ctx context.Context, t Target, a Action) (string, error) {
 	if a.Kind == KindDelete && a.Subject != "" {
 		switch ok, err := t.ManifestExists(ctx, a.Repository, a.Subject); {
@@ -139,10 +138,10 @@ func revalidate(ctx context.Context, t Target, a Action) (string, error) {
 	for _, tag := range a.Tags {
 		d, err := t.ResolveTag(ctx, a.Repository, tag)
 		switch {
-		case errors.Is(err, providers.ErrDenied):
-			return "", err
+		case errors.Is(err, providers.ErrNotFound) || errors.Is(err, providers.ErrRepositoryNotFound):
+			return fmt.Sprintf("tag %s no longer exists", tag), nil
 		case err != nil:
-			return fmt.Sprintf("tag %s no longer resolves (%v)", tag, err), nil
+			return "", fmt.Errorf("revalidate tag %s: %w", tag, err)
 		case d != a.Digest:
 			return fmt.Sprintf("tag %s now points to %s", tag, d), nil
 		}

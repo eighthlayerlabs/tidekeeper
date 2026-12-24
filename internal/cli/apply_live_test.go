@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -51,7 +51,7 @@ func (p deletingProvider) ResolveTag(_ context.Context, repo, tag string) (core.
 			}
 		}
 	}
-	return "", errors.New("manifest unknown")
+	return "", fmt.Errorf("tag %s: %w", tag, providers.ErrNotFound)
 }
 
 func (p deletingProvider) ManifestExists(ctx context.Context, repo string, d core.Digest) (bool, error) {

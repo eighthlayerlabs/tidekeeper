@@ -320,6 +320,9 @@ func TestContractProbes(t *testing.T) {
 	if d, err := a.ResolveTag(t.Context(), repo, "multi"); err != nil || string(d) != idx {
 		t.Errorf("resolve through DescribeImages: %v %v", d, err)
 	}
+	if _, err := a.ResolveTag(t.Context(), repo, "never-pushed"); !errors.Is(err, providers.ErrNotFound) {
+		t.Errorf("missing tag: want ErrNotFound, got %v", err)
+	}
 	if p, _, err := a.DeletePermission(t.Context(), repo); err != nil || p != providers.PermissionUnverifiable {
 		t.Errorf("permission: %v %v", p, err)
 	}

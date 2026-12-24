@@ -37,8 +37,11 @@ runs whose policy was reviewed in advance.
 
 ## During the run
 
-- Untags first, then indexes, then manifests; one at a time per registry.
-- Right before each action, its tags are resolved again; a tag that moved skips the action.
+- Untags first, then indexes, then manifests, then signatures and SBOMs (only once their image
+  is gone, ADR 0048); one at a time per registry.
+- Right before each action, its tags are resolved again: a tag that moved or no longer exists
+  skips the action (`skipped-changed`); a registry that cannot answer fails it (`failed`, see
+  [exit codes](#exit-codes)), and the next run tries again.
 - The first permission error stops that registry; other registries continue.
 - One run per registry: a local file lock, or a Kubernetes Lease when running in a pod. A busy
   lock gives `skipped-locked` (exit 90 if every registry was skipped).

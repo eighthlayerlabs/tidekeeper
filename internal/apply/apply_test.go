@@ -90,14 +90,15 @@ func TestSelectIntersectsWithReviewedPlan(t *testing.T) {
 
 // fakeTarget is an in-memory registry.
 type fakeTarget struct {
-	mu        sync.Mutex
-	tags      map[string]core.Digest // tag -> digest
-	deleted   []core.Digest
-	untag     []string
-	fail      map[core.Digest]error
-	onCall    func(ctx context.Context)
-	present   map[core.Digest]bool // manifests that exist until deleted
-	existsErr error
+	mu         sync.Mutex
+	tags       map[string]core.Digest // tag -> digest
+	deleted    []core.Digest
+	untag      []string
+	fail       map[core.Digest]error
+	onCall     func(ctx context.Context)
+	present    map[core.Digest]bool // manifests that exist until deleted
+	existsErr  error
+	resolveErr map[string]error // tag -> error from ResolveTag
 }
 
 func (f *fakeTarget) Delete(ctx context.Context, _ string, d core.Digest) (providers.Outcome, error) {
@@ -130,9 +131,12 @@ func (f *fakeTarget) Untag(_ context.Context, _, tag string) (providers.Outcome,
 func (f *fakeTarget) ResolveTag(_ context.Context, _, tag string) (core.Digest, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if err := f.resolveErr[tag]; err != nil {
+		return "", err
+	}
 	d, ok := f.tags[tag]
 	if !ok {
-		return "", errors.New("manifest unknown")
+		return "", fmt.Errorf("tag %s: %w", tag, providers.ErrNotFound)
 	}
 	return d, nil
 }
@@ -193,6 +197,30 @@ func TestExecuteRevalidatesAndContinuesAfterErrors(t *testing.T) {
 	}
 	if fmt.Sprint(f.deleted) != "[sha256:a sha256:d]" {
 		t.Fatalf("deleted %v", f.deleted)
+	}
+}
+
+// TestRevalidationErrorsFail: a tag gone is a change (skipped), but a
+// registry that cannot answer fails the action, and a denial stops the
+// registry, so neither is reported as a success.
+func TestRevalidationErrorsFail(t *testing.T) {
+	f := &fakeTarget{
+		tags: map[string]core.Digest{"v1": "sha256:a", "v2": "sha256:b", "v3": "sha256:c"},
+		resolveErr: map[string]error{
+			"v1": errors.New("503 service unavailable"),
+			"v3": fmt.Errorf("resolve: %w", providers.ErrDenied),
+		},
+	}
+	actions := []Action{
+		{Repository: "app", Digest: "sha256:a", Kind: KindDelete, Tags: []string{"v1"}},
+		{Repository: "app", Digest: "sha256:g", Kind: KindDelete, Tags: []string{"gone"}},
+		{Repository: "app", Digest: "sha256:c", Kind: KindDelete, Tags: []string{"v3"}},
+		{Repository: "app", Digest: "sha256:b", Kind: KindDelete, Tags: []string{"v2"}},
+	}
+	ex := Execute(context.Background(), f, actions, Options{})
+	want := "sha256:a=failed sha256:g=skipped-changed sha256:c=failed sha256:b=not-run"
+	if got := outcomes(ex.Results); got != want || ex.Stopped == nil || len(f.deleted) != 0 {
+		t.Fatalf("got  %s (stopped %v, deleted %v)\nwant %s", got, ex.Stopped, f.deleted, want)
 	}
 }
 

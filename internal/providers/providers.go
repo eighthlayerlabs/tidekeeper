@@ -35,6 +35,9 @@ var (
 	ErrDenied = errors.New("permission denied by the registry")
 	// ErrRepositoryNotFound: the repository does not exist.
 	ErrRepositoryNotFound = errors.New("repository not found")
+	// ErrNotFound: the tag or manifest does not exist (the repository may
+	// not either, when the registry cannot tell: a HEAD 404 has no body).
+	ErrNotFound = errors.New("manifest or tag not found")
 	// ErrNoCatalog: the registry cannot list its repositories.
 	ErrNoCatalog = errors.New("registry does not expose a repository catalog; set discovery.repositories")
 )

@@ -121,8 +121,8 @@ func TestContractResolveTag(t *testing.T) {
 	if got, err := a.ResolveTag(ctx, "app", "v1"); err != nil || string(got) != d {
 		t.Fatalf("%s %v", got, err)
 	}
-	if _, err := a.ResolveTag(ctx, "app", "missing"); err == nil {
-		t.Fatal("missing tag must fail")
+	if _, err := a.ResolveTag(ctx, "app", "missing"); !errors.Is(err, providers.ErrNotFound) {
+		t.Fatalf("missing tag: want ErrNotFound (apply skips the action as changed), got %v", err)
 	}
 	if _, err := a.ResolveTag(ctx, "app", "../x"); err == nil {
 		t.Fatal("invalid tag must fail")
