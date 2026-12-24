@@ -176,7 +176,8 @@ set and shared by all registries.
 ADR 0008. For each repository: scope → independent votes → conservative merge → hard
 protections → safeguards → decision. Decisions: `keep`, `delete`, `untag`, `blocked-in-use`,
 `unknown-usage`, `protected`, `skipped-safeguard`, `skipped-changed`, `skipped-locked`,
-`skipped-unsupported`. Indexes protect their children; kept subjects protect their referrers;
+`skipped-unsupported`. Indexes protect their children; kept subjects protect their referrers,
+and with `orphanReferrers` the referrers of a deleted subject follow it, after it (ADR 0048);
 untag never cascades into deletion within the same run (ADR 0009).
 
 Usage matching: registry + repository + digest. Resolution: container status `imageID` → digest in

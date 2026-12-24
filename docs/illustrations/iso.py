@@ -32,6 +32,7 @@ MACHINE = ("#94a3b8", "#64748b", "#475569")  # servers, API endpoints
 POD = ("#64748b", "#475569", "#334155")  # workloads
 PLATFORM = ("#1e3a5f", "#16304f", "#112742")  # registries, clusters
 CLOUD = (VIOLET, "#8b7fd6", "#6d63b8")  # an identity provider
+ARTIFACT = ("#e2e8f0", "#cbd5e1", "#94a3b8")  # a referrer: signature, SBOM (thin sheets)
 
 SANS = "Inter, 'Segoe UI', Helvetica, Arial, sans-serif"
 MONO = "'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace"
