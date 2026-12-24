@@ -1,6 +1,7 @@
 package core
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
@@ -59,5 +60,25 @@ func TestTagNamesSorted(t *testing.T) {
 func TestDecisionRemoves(t *testing.T) {
 	if !DecisionDelete.Removes() || !DecisionUntag.Removes() || DecisionKeep.Removes() || DecisionBlockedInUse.Removes() {
 		t.Fatal("Removes wrong")
+	}
+}
+
+func TestReferent(t *testing.T) {
+	hex := strings.Repeat("a", 64)
+	cases := []struct {
+		m    Manifest
+		want Digest
+		ok   bool
+	}{
+		{Manifest{Subject: "sha256:" + Digest(hex)}, Digest("sha256:" + hex), true},
+		{Manifest{Tags: []Tag{{Name: "sha256-" + hex + ".sig"}, {Name: "sha256-" + hex + ".att"}}}, Digest("sha256:" + hex), true},
+		{Manifest{Tags: []Tag{{Name: "sha256-" + hex + ".sig"}, {Name: "latest"}}}, "", false},
+		{Manifest{Tags: []Tag{{Name: "v1"}}}, "", false},
+		{Manifest{}, "", false},
+	}
+	for _, c := range cases {
+		if got, ok := c.m.Referent(); got != c.want || ok != c.ok {
+			t.Errorf("%+v: %q %v", c.m, got, ok)
+		}
 	}
 }

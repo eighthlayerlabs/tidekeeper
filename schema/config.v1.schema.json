@@ -127,6 +127,10 @@
           "type": "boolean",
           "description": "Select manifests without tags."
         },
+        "orphanReferrers": {
+          "type": "boolean",
+          "description": "Select referrers (signatures, SBOMs, attestations) whose subject is no longer in the repository. Only inside delete; those referrers are evaluated by these rules only."
+        },
         "olderThanDays": {
           "type": "integer",
           "minimum": 0,

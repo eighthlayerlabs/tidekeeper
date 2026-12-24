@@ -211,6 +211,7 @@ Criteria of a rule; every criterion set must hold (AND).
 | `olderThanDays` | integer |  | Older than N days (by ageBy). Exclusive. Minimum 0. |
 | `oldest` | integer |  | Select the N oldest. Minimum 0. |
 | `orderBy` | enum |  | Timestamp used by count operators. Default created. One of `created`, `updated`. |
+| `orphanReferrers` | boolean |  | Select referrers (signatures, SBOMs, attestations) whose subject is no longer in the repository. Only inside delete; those referrers are evaluated by these rules only. |
 | `perStream` | [`stream`](#stream) |  |  |
 | `platform` | string |  | os/arch, e.g. linux/amd64. |
 | `semverKeep` | [`semver`](#semver) |  |  |

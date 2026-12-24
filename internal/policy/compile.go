@@ -67,6 +67,10 @@ func compileSelector(s SelectorSpec, action Action, path string) (Selector, erro
 	sel.Untagged = s.Untagged
 	sel.Platform = s.Platform
 	sel.Annotations = s.Annotations
+	sel.OrphanReferrers = s.OrphanReferrers
+	if s.OrphanReferrers && action != ActionDelete {
+		return sel, fieldErr(path+".orphanReferrers", "orphanReferrers is only valid inside delete")
+	}
 	errs := []error{
 		compileTags(&sel, s, path),
 		compileDates(&sel, s, path),

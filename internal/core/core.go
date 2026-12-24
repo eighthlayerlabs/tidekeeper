@@ -3,6 +3,7 @@
 package core
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -76,6 +77,29 @@ var imageMediaTypes = []string{
 	"application/vnd.oci.image.index.v1+json",
 	"application/vnd.docker.distribution.manifest.v2+json",
 	"application/vnd.docker.distribution.manifest.list.v2+json",
+}
+
+// cosignTagRe is cosign's tag scheme for signatures, attestations and SBOMs.
+var cosignTagRe = regexp.MustCompile(`^sha256-([0-9a-f]{64})\.(?:sig|att|sbom)$`)
+
+// Referent returns the subject a referrer points to: its OCI subject, or
+// the digest named by cosign's tag scheme when every tag follows it.
+func (m Manifest) Referent() (Digest, bool) {
+	if m.Subject != "" {
+		return m.Subject, true
+	}
+	if len(m.Tags) == 0 {
+		return "", false
+	}
+	var subject Digest
+	for _, t := range m.Tags {
+		g := cosignTagRe.FindStringSubmatch(t.Name)
+		if g == nil || (subject != "" && subject != Digest("sha256:"+g[1])) {
+			return "", false
+		}
+		subject = Digest("sha256:" + g[1])
+	}
+	return subject, true
 }
 
 // IsImage reports whether the manifest is a container image or image index, as

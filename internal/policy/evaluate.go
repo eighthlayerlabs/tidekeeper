@@ -31,16 +31,42 @@ type match struct {
 
 // Evaluate runs every rule over the repository's manifests at reference time now.
 func Evaluate(rules []Rule, ms []core.Manifest, now time.Time) Ballot {
+	return EvaluateIn(rules, ms, ms, now)
+}
+
+// EvaluateIn is Evaluate where repo lists every manifest of the repository
+// (evaluated or not): orphanReferrers checks subjects against it.
+func EvaluateIn(rules []Rule, ms, repo []core.Manifest, now time.Time) Ballot {
 	b := Ballot{}
 	for _, m := range ms {
 		b[m.Digest] = &Votes{KeepTags: map[string]bool{}, Untag: map[string][]string{}, dupUntag: map[string]bool{}}
 	}
+	present := make(map[core.Digest]bool, len(repo))
+	for _, m := range repo {
+		present[m.Digest] = true
+	}
 	for _, r := range rules {
-		for _, mt := range evaluateRule(r, ms, now) {
+		for _, mt := range evaluateRule(r, ms, present, now) {
 			b[mt.m.Digest].record(r, mt)
 		}
 	}
 	return b
+}
+
+// HasOrphanReferrers reports whether any rule uses orphanReferrers.
+func HasOrphanReferrers(rules []Rule) bool {
+	return slices.ContainsFunc(rules, func(r Rule) bool { return r.Sel.OrphanReferrers })
+}
+
+// OrphanRules returns the rules that use orphanReferrers.
+func OrphanRules(rules []Rule) []Rule {
+	var out []Rule
+	for _, r := range rules {
+		if r.Sel.OrphanReferrers {
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 // record stores one rule's selection in the manifest's votes.
@@ -70,9 +96,14 @@ func (v *Votes) record(r Rule, mt match) {
 }
 
 // evaluateRule filters the manifests and applies the rule's selection operator.
-func evaluateRule(r Rule, ms []core.Manifest, now time.Time) []match {
+func evaluateRule(r Rule, ms []core.Manifest, present map[core.Digest]bool, now time.Time) []match {
 	var filtered []match
 	for _, m := range ms {
+		if r.Sel.OrphanReferrers {
+			if subject, ok := m.Referent(); !ok || present[subject] {
+				continue
+			}
+		}
 		if mt, ok := filterOne(r, m, now); ok {
 			filtered = append(filtered, mt)
 		}

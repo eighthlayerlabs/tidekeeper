@@ -153,7 +153,7 @@ func (s Selector) hasAnyCriterion() bool {
 		s.CreatedBefore != nil, s.CreatedAfter != nil, s.UpdatedBefore != nil, s.UpdatedAfter != nil,
 		s.LargerThan != nil, s.SmallerThan != nil, s.NotPulledFor != nil, s.Platform != "",
 		len(s.Annotations) > 0, s.Newest != nil, s.Oldest != nil, s.Semver != nil,
-		s.Stream != nil, s.SizeQuota != nil, s.Duplicates != nil,
+		s.Stream != nil, s.SizeQuota != nil, s.Duplicates != nil, s.OrphanReferrers,
 	}
 	return slices.Contains(set, true)
 }

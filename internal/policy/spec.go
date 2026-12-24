@@ -54,6 +54,12 @@ type SelectorSpec struct {
 	PerStream  *StreamSpec     `json:"perStream,omitempty"`
 	SizeQuota  string          `json:"sizeQuota,omitempty"`
 	Duplicates *DuplicatesSpec `json:"duplicates,omitempty"`
+
+	// OrphanReferrers selects referrers (signatures, SBOMs, attestations:
+	// OCI subject or cosign's sha256-<hex>.sig/.att/.sbom tags) whose subject
+	// is no longer in the repository. Only valid inside delete; such
+	// referrers are evaluated by these rules only (ADR 0047).
+	OrphanReferrers bool `json:"orphanReferrers,omitempty"`
 }
 
 // SemverSpec keeps the highest N versions per major or per major.minor.

@@ -1,0 +1,18 @@
+# Use case: delete signatures, SBOMs and attestations whose image is gone
+# (cosign's sha256-<digest>.sig/.att/.sbom tags, or OCI referrers where the
+# provider lists them), next to an age rule that never reaches them (ADR 0047).
+# All names and endpoints are fictitious.
+version: 1
+provider: oci
+clusters:
+  - name: prod-eu
+    inCluster: true
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: REGISTRY_PASSWORD}}}
+    usageSources:
+      - kubernetes: {clusters: [prod-eu]}
+    rules:
+      - {id: old, delete: {olderThanDays: 90}}
+      - {id: orphans, delete: {orphanReferrers: true}}

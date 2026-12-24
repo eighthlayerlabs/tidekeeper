@@ -27,28 +27,43 @@ func DecideRepository(in Input) RepoPlan {
 }
 
 // initialItems scopes manifests, runs the rules on images and merges votes.
+// Referrers out of scope are evaluated by orphanReferrers rules only (ADR
+// 0047): a referrer those rules do not select stays protected, so other
+// rules (an age rule, say) never reach signatures and SBOMs.
 func initialItems(in Input, ms []core.Manifest) []*work {
-	var evaluated []core.Manifest
+	var evaluated, referrers []core.Manifest
+	orphanRules := policy.OrphanRules(in.Settings.Rules)
 	ws := make([]*work, 0, len(ms))
 	for _, m := range ms {
 		w := &work{m: m, item: baseItem(in, m)}
-		if inScope(m, in.Settings.ArtifactTypes) {
+		switch _, isReferrer := m.Referent(); {
+		case inScope(m, in.Settings.ArtifactTypes):
 			evaluated = append(evaluated, m)
-		} else {
-			w.set(core.DecisionProtected, core.Reason{
-				Kind: "protection", Ref: "artifactType",
-				Message: "non-image artifact; evaluated only when its type is listed in artifactTypes",
-			})
+		case isReferrer && len(orphanRules) > 0:
+			referrers = append(referrers, m)
+			protectArtifact(w)
+		default:
+			protectArtifact(w)
 		}
 		ws = append(ws, w)
 	}
-	ballot := policy.Evaluate(in.Settings.Rules, evaluated, in.Now)
+	ballot := policy.EvaluateIn(in.Settings.Rules, evaluated, ms, in.Now)
+	orphans := policy.EvaluateIn(orphanRules, referrers, ms, in.Now)
 	for _, w := range ws {
 		if v, ok := ballot[w.m.Digest]; ok {
+			applyOutcome(w, policy.Merge(v, in.Settings.UntagSurplusTags))
+		} else if v, ok := orphans[w.m.Digest]; ok && len(v.All) > 0 {
 			applyOutcome(w, policy.Merge(v, in.Settings.UntagSurplusTags))
 		}
 	}
 	return ws
+}
+
+func protectArtifact(w *work) {
+	w.set(core.DecisionProtected, core.Reason{
+		Kind: "protection", Ref: "artifactType",
+		Message: "non-image artifact; evaluated only when its type is listed in artifactTypes",
+	})
 }
 
 func baseItem(in Input, m core.Manifest) Item {

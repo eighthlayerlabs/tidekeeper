@@ -26,6 +26,7 @@ func criteria(s Selector) []string {
 	add(s.TagSuffix != "", "tagSuffix=%s", s.TagSuffix)
 	add(s.TagRegex != nil, "tagRegex=%v", s.TagRegex)
 	add(s.Untagged, "untagged")
+	add(s.OrphanReferrers, "orphanReferrers")
 	add(s.OlderThan != nil, "olderThan=%v by %s", deref(s.OlderThan), s.AgeBy)
 	add(s.NotPulledFor != nil, "notPulledFor=%v", deref(s.NotPulledFor))
 	add(s.LargerThan != nil, "largerThan=%dB", deref(s.LargerThan))
