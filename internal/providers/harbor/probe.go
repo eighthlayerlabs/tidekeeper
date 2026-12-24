@@ -85,6 +85,11 @@ func (a *Adapter) ResolveTag(ctx context.Context, repo, tag string) (core.Digest
 	return a.reg.ResolveTag(ctx, repo, tag)
 }
 
+// ManifestExists implements providers.TagResolver through the Distribution API.
+func (a *Adapter) ManifestExists(ctx context.Context, repo string, digest core.Digest) (bool, error) {
+	return a.reg.ManifestExists(ctx, repo, digest)
+}
+
 // PushArtifact implements providers.ArtifactStore through the Distribution API.
 func (a *Adapter) PushArtifact(ctx context.Context, repo, tag, mediaType string, data []byte) (core.Digest, error) {
 	return a.reg.PushArtifact(ctx, repo, tag, mediaType, data)

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand/v2"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -89,12 +90,14 @@ func TestSelectIntersectsWithReviewedPlan(t *testing.T) {
 
 // fakeTarget is an in-memory registry.
 type fakeTarget struct {
-	mu      sync.Mutex
-	tags    map[string]core.Digest // tag -> digest
-	deleted []core.Digest
-	untag   []string
-	fail    map[core.Digest]error
-	onCall  func(ctx context.Context)
+	mu        sync.Mutex
+	tags      map[string]core.Digest // tag -> digest
+	deleted   []core.Digest
+	untag     []string
+	fail      map[core.Digest]error
+	onCall    func(ctx context.Context)
+	present   map[core.Digest]bool // manifests that exist until deleted
+	existsErr error
 }
 
 func (f *fakeTarget) Delete(ctx context.Context, _ string, d core.Digest) (providers.Outcome, error) {
@@ -132,6 +135,42 @@ func (f *fakeTarget) ResolveTag(_ context.Context, _, tag string) (core.Digest, 
 		return "", errors.New("manifest unknown")
 	}
 	return d, nil
+}
+
+func (f *fakeTarget) ManifestExists(_ context.Context, _ string, d core.Digest) (bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.existsErr != nil {
+		return false, f.existsErr
+	}
+	return f.present[d] && !slices.Contains(f.deleted, d), nil
+}
+
+// TestReferrersFollowTheirSubjects (ADR 0048): a referrer is deleted after
+// its subject, and only once the subject is gone.
+func TestReferrersFollowTheirSubjects(t *testing.T) {
+	f := &fakeTarget{
+		present: map[core.Digest]bool{"sha256:a": true, "sha256:b": true},
+		fail:    map[core.Digest]error{"sha256:b": errors.New("503 service unavailable")},
+	}
+	actions := []Action{
+		{Repository: "app", Digest: "sha256:sig-a", Kind: KindDelete, Subject: "sha256:a"},
+		{Repository: "app", Digest: "sha256:sig-b", Kind: KindDelete, Subject: "sha256:b"},
+		{Repository: "app", Digest: "sha256:a", Kind: KindDelete},
+		{Repository: "app", Digest: "sha256:b", Kind: KindDelete},
+	}
+	sortActions(actions)
+	ex := Execute(context.Background(), f, actions, Options{})
+	want := "sha256:a=deleted sha256:b=failed sha256:sig-a=deleted sha256:sig-b=skipped-changed"
+	if got := outcomes(ex.Results); got != want {
+		t.Fatalf("got  %s\nwant %s", got, want)
+	}
+	// A subject that cannot be checked fails the referrer's action.
+	f = &fakeTarget{existsErr: errors.New("503 service unavailable")}
+	ex = Execute(context.Background(), f, []Action{{Repository: "app", Digest: "sha256:sig", Kind: KindDelete, Subject: "sha256:x"}}, Options{})
+	if got := outcomes(ex.Results); got != "sha256:sig=failed" || len(f.deleted) != 0 {
+		t.Fatalf("unchecked subject: %s %v", got, f.deleted)
+	}
 }
 
 func TestExecuteRevalidatesAndContinuesAfterErrors(t *testing.T) {

@@ -48,15 +48,81 @@ func initialItems(in Input, ms []core.Manifest) []*work {
 		ws = append(ws, w)
 	}
 	ballot := policy.EvaluateIn(in.Settings.Rules, evaluated, ms, in.Now)
-	orphans := policy.EvaluateIn(orphanRules, referrers, ms, in.Now)
 	for _, w := range ws {
 		if v, ok := ballot[w.m.Digest]; ok {
 			applyOutcome(w, policy.Merge(v, in.Settings.UntagSurplusTags))
-		} else if v, ok := orphans[w.m.Digest]; ok && len(v.All) > 0 {
-			applyOutcome(w, policy.Merge(v, in.Settings.UntagSurplusTags))
 		}
 	}
+	if len(orphanRules) > 0 {
+		cascade(in, ms, ws, evaluated, referrers, orphanRules)
+	}
 	return ws
+}
+
+// cascade (ADR 0048): a referrer whose subject this plan deletes is an
+// orphan too, so orphanReferrers rules see the subjects that survive the
+// plan, not the ones listed. It repeats until nothing changes (a signature
+// of an SBOM whose image is deleted). If a protection or a safeguard keeps
+// the subject later, protectChildren keeps its referrers again.
+func cascade(in Input, ms []core.Manifest, ws []*work, evaluated, referrers []core.Manifest, orphanRules []policy.Rule) {
+	byDigest := make(map[core.Digest]*work, len(ws))
+	for _, w := range ws {
+		byDigest[w.m.Digest] = w
+	}
+	inScope := inScopeReferrers(evaluated)
+	for prev := -1; ; {
+		alive := surviving(ms, ws)
+		if len(alive) == prev {
+			break
+		}
+		prev = len(alive)
+		if len(inScope) > 0 {
+			// Every rule again, over the same manifests (newest and
+			// perStream count the same set), for in-scope referrers only.
+			b := policy.EvaluateIn(in.Settings.Rules, evaluated, alive, in.Now)
+			for _, d := range inScope {
+				applyOutcome(byDigest[d], policy.Merge(b[d], in.Settings.UntagSurplusTags))
+			}
+		}
+		for d, v := range policy.EvaluateIn(orphanRules, referrers, alive, in.Now) {
+			if len(v.All) > 0 {
+				applyOutcome(byDigest[d], policy.Merge(v, in.Settings.UntagSurplusTags))
+			}
+		}
+	}
+	noteCascaded(ws, byDigest)
+}
+
+func inScopeReferrers(evaluated []core.Manifest) []core.Digest {
+	var out []core.Digest
+	for _, m := range evaluated {
+		if _, ok := m.Referent(); ok {
+			out = append(out, m.Digest)
+		}
+	}
+	return out
+}
+
+// noteCascaded explains deletions whose subject is listed, so this plan
+// deletes it.
+func noteCascaded(ws []*work, listed map[core.Digest]*work) {
+	for _, w := range ws {
+		if _, ok := listed[w.item.Subject]; ok && w.item.Decision == core.DecisionDelete {
+			w.item.Reason.Message = "subject " + string(w.item.Subject) + " is deleted by this plan"
+		}
+	}
+}
+
+// surviving lists the manifests the plan does not delete so far: the
+// subjects a referrer can still point to.
+func surviving(ms []core.Manifest, ws []*work) []core.Manifest {
+	out := make([]core.Manifest, 0, len(ms))
+	for i, m := range ms {
+		if ws[i].item.Decision != core.DecisionDelete {
+			out = append(out, m)
+		}
+	}
+	return out
 }
 
 func protectArtifact(w *work) {
@@ -68,7 +134,7 @@ func protectArtifact(w *work) {
 
 func baseItem(in Input, m core.Manifest) Item {
 	return Item{
-		Digest: m.Digest, Tags: m.TagNames(), MediaType: m.MediaType, Created: m.Created, Updated: m.Updated,
+		Digest: m.Digest, Tags: m.TagNames(), MediaType: m.MediaType, Subject: subjectOf(m), Created: m.Created, Updated: m.Updated,
 		SizeBytes: m.SizeBytes, Usage: usageOf(in, m.Digest),
 	}
 }
@@ -78,6 +144,13 @@ func usageOf(in Input, d core.Digest) []core.UsageRef {
 		return nil
 	}
 	return in.Usage.Uses(in.Registry, in.Repository, d)
+}
+
+func subjectOf(m core.Manifest) core.Digest {
+	if d, ok := m.Referent(); ok {
+		return d
+	}
+	return ""
 }
 
 // inScope reports whether a manifest is evaluated by rules (ADR 0003).

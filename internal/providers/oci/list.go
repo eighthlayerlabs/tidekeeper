@@ -44,8 +44,9 @@ func (a *Adapter) ListRepositories(ctx context.Context) ([]string, error) {
 }
 
 // ListManifests lists the tags of repo, resolves them to digests and walks
-// the manifest graph (index children included). Untagged manifests that no
-// index references are invisible through the OCI API and are not returned.
+// the manifest graph (index children included), plus, with
+// DiscoverReferrers, the referrers of what it found (ADR 0048). Other
+// untagged manifests are invisible through the OCI API and are not returned.
 func (a *Adapter) ListManifests(ctx context.Context, repo string) ([]core.Manifest, error) {
 	return a.ListManifestsFrom(ctx, repo, nil)
 }
@@ -87,6 +88,9 @@ func (a *Adapter) ListManifestsFrom(ctx context.Context, repo string, roots []co
 	level = append(level, extra...)
 	if err := a.walk(ctx, r, g, level); err != nil {
 		return nil, classify(err)
+	}
+	if a.referrers {
+		a.discoverReferrers(ctx, r, g)
 	}
 	finishIndexes(g.byDigest)
 	ms := assemble(g.byDigest, g.tags)

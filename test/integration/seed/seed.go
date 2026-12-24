@@ -89,6 +89,12 @@ func (p Pusher) Index(ctx context.Context, repo string, children []ocispec.Descr
 // On registries without the referrers API, oras-go maintains the
 // "sha256-<hex>" tag-schema index.
 func (p Pusher) Referrer(ctx context.Context, repo string, subject ocispec.Descriptor, artifactType string) (ocispec.Descriptor, error) {
+	return p.ReferrerAt(ctx, repo, subject, artifactType, time.Time{})
+}
+
+// ReferrerAt is Referrer with an org.opencontainers.image.created
+// annotation (none when created is zero) and a content unique to it.
+func (p Pusher) ReferrerAt(ctx context.Context, repo string, subject ocispec.Descriptor, artifactType string, created time.Time) (ocispec.Descriptor, error) {
 	r, err := p.repo(repo)
 	if err != nil {
 		return ocispec.Descriptor{}, err
@@ -100,6 +106,9 @@ func (p Pusher) Referrer(ctx context.Context, repo string, subject ocispec.Descr
 	m := ocispec.Manifest{
 		Versioned: specs.Versioned{SchemaVersion: 2}, MediaType: ocispec.MediaTypeImageManifest,
 		ArtifactType: artifactType, Config: empty, Layers: []ocispec.Descriptor{empty}, Subject: &subject,
+	}
+	if !created.IsZero() {
+		m.Annotations = map[string]string{ocispec.AnnotationCreated: created.UTC().Format(time.RFC3339)}
 	}
 	return pushManifest(ctx, r, ocispec.MediaTypeImageManifest, m, nil)
 }

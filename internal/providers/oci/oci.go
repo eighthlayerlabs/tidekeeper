@@ -41,6 +41,11 @@ type Options struct {
 	Transport http.RoundTripper
 	// Concurrency bounds parallel requests within one repository (default 8).
 	Concurrency int
+	// DiscoverReferrers asks the referrers API (or its tag-schema fallback)
+	// for the referrers of every listed manifest, so signatures and SBOMs
+	// without a tag are listed too (ADR 0048). Adapters whose provider API
+	// already lists every manifest leave it off.
+	DiscoverReferrers bool
 	// BlockedRealmPrefixes overrides oras-go's token-realm SSRF denylist
 	// (nil keeps the default: loopback, link-local, cloud metadata). Tests only.
 	BlockedRealmPrefixes []netip.Prefix
@@ -54,6 +59,7 @@ type Adapter struct {
 	client      *orasauth.Client
 	log         *slog.Logger
 	concurrency int
+	referrers   bool
 }
 
 var _ providers.Provider = (*Adapter)(nil)
@@ -96,7 +102,7 @@ func New(o Options) (*Adapter, error) {
 
 		BlockedRealmPrefixes: o.BlockedRealmPrefixes,
 	}
-	return &Adapter{endpoint: o.Endpoint, plainHTTP: o.PlainHTTP, tls: o.TLS, client: client, log: log, concurrency: conc}, nil
+	return &Adapter{endpoint: o.Endpoint, plainHTTP: o.PlainHTTP, tls: o.TLS, client: client, log: log, concurrency: conc, referrers: o.DiscoverReferrers}, nil
 }
 
 // Factory builds the adapter for a configured registry (providers.Factory).
@@ -105,7 +111,7 @@ func Factory(r *config.Registry, env providers.Env) (providers.Provider, error) 
 	if err != nil {
 		return nil, fmt.Errorf("registry %s: %w", r.Name, err)
 	}
-	o := Options{Endpoint: r.Endpoint, Credential: cred, UserAgent: env.UserAgent, Logger: env.Logger}
+	o := Options{Endpoint: r.Endpoint, Credential: cred, UserAgent: env.UserAgent, Logger: env.Logger, DiscoverReferrers: true}
 	if t := r.Transport; t != nil && t.PlainHTTP != nil {
 		o.PlainHTTP = true
 	} else {

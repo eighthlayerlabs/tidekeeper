@@ -429,19 +429,22 @@ func TestPreflightAgainstRegistry(t *testing.T) {
 	}
 }
 
-// TestOrphanReferrersAgainstRegistry (ADR 0047): a cosign tag-scheme
-// signature whose image was deleted is selected by orphanReferrers; the
-// signature of a live image is not, and an age rule reaches neither.
+// TestOrphanReferrersAgainstRegistry (ADR 0047, 0048): a cosign
+// tag-scheme signature whose image was deleted is selected by
+// orphanReferrers, and so is the signature of an image this plan deletes;
+// the signature of a kept image is not, and an age rule reaches none.
 func TestOrphanReferrersAgainstRegistry(t *testing.T) {
 	ctx := context.Background()
 	pushed := must[ocispec.Descriptor](t)
 	p, repo := seed.Pusher{Endpoint: endpoint}, repoName(t, "app")
-	live := pushed(p.Image(ctx, repo, daysAgo(200), amd64, "live", "v1"))
+	live := pushed(p.Image(ctx, repo, daysAgo(2), amd64, "live", "v2"))
+	old := pushed(p.Image(ctx, repo, daysAgo(200), amd64, "old", "v1"))
 	gone := pushed(p.Image(ctx, repo, daysAgo(200), amd64, "gone", "v0"))
 	sigTag := func(d ocispec.Descriptor) string {
 		return "sha256-" + strings.TrimPrefix(d.Digest.String(), "sha256:") + ".sig"
 	}
 	liveSig := pushed(p.Image(ctx, repo, daysAgo(200), amd64, "sig-live", sigTag(live)))
+	oldSig := pushed(p.Image(ctx, repo, daysAgo(200), amd64, "sig-old", sigTag(old)))
 	goneSig := pushed(p.Image(ctx, repo, daysAgo(200), amd64, "sig-gone", sigTag(gone)))
 	a := adapter(t)
 	if _, err := a.Delete(ctx, repo, core.Digest(gone.Digest)); err != nil {
@@ -459,18 +462,21 @@ func TestOrphanReferrersAgainstRegistry(t *testing.T) {
 		Registry: endpoint, Repository: repo, Manifests: ms, Now: refTime,
 		Settings: decision.Settings{Rules: rs, Safeguards: decision.Safeguards{MaxDeletePercent: 100}},
 	})
-	got := map[core.Digest]core.Decision{}
+	got := map[core.Digest]decision.Item{}
 	for _, it := range p0.Items {
-		got[it.Digest] = it.Decision
+		got[it.Digest] = it
 	}
-	if got[core.Digest(goneSig.Digest)] != core.DecisionDelete {
-		t.Errorf("the orphaned signature is deleted: %v", got[core.Digest(goneSig.Digest)])
+	if it := got[core.Digest(goneSig.Digest)]; it.Decision != core.DecisionDelete || it.Reason.Ref != "orphans" {
+		t.Errorf("the orphaned signature is deleted: %+v", it)
 	}
-	if got[core.Digest(liveSig.Digest)] != core.DecisionProtected {
-		t.Errorf("the live image's signature stays: %v", got[core.Digest(liveSig.Digest)])
+	if it := got[core.Digest(old.Digest)]; it.Decision != core.DecisionDelete {
+		t.Errorf("the 200-day-old image is old: %+v", it)
 	}
-	if got[core.Digest(live.Digest)] != core.DecisionDelete {
-		t.Errorf("the 200-day-old image is old: %v", got[core.Digest(live.Digest)])
+	if it := got[core.Digest(oldSig.Digest)]; it.Decision != core.DecisionDelete || it.Reason.Ref != "orphans" {
+		t.Errorf("the signature of an image this plan deletes goes with it: %+v", it)
+	}
+	if it := got[core.Digest(liveSig.Digest)]; it.Decision != core.DecisionProtected {
+		t.Errorf("the kept image's 200-day-old signature stays: %+v", it)
 	}
 }
 

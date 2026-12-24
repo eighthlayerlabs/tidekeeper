@@ -16,6 +16,7 @@ import (
 
 	"github.com/eighthlayerlabs/tidekeeper/internal/core"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers"
+	"github.com/eighthlayerlabs/tidekeeper/internal/providers/oci"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers/rest"
 	"github.com/eighthlayerlabs/tidekeeper/internal/x/par"
 )
@@ -79,8 +80,10 @@ func (a *Adapter) getRepository(ctx context.Context, repo string) (repository, e
 
 // ListManifests lists the tags (Hub API), resolves each with HEAD and
 // builds the manifests: an index's children are its tags' per-platform
-// images. Untagged manifests are not listed by any documented API, so
-// they are invisible, as with the generic OCI adapter.
+// images. Referrers (signatures, SBOMs) come from the referrers API, built
+// from its descriptors without a manifest GET, which Hub counts as a pull
+// (ADR 0048). Other untagged manifests are not listed by any documented
+// API, so they are invisible, as with the generic OCI adapter.
 func (a *Adapter) ListManifests(ctx context.Context, repo string) ([]core.Manifest, error) {
 	r, err := a.getRepository(ctx, repo)
 	if err != nil {
@@ -99,8 +102,33 @@ func (a *Adapter) ListManifests(ctx context.Context, repo string) ([]core.Manife
 		return nil, err
 	}
 	ms := build(tags, descs, immutable)
+	ms = append(ms, a.referrers(ctx, repo, ms)...)
 	providers.MarkSignatureTags(ms)
 	return ms, nil
+}
+
+// referrers lists the referrers of ms through the referrers API. Any
+// failure only leaves them unlisted (never deleted): it is logged, and an
+// API Hub does not have is not asked for again.
+func (a *Adapter) referrers(ctx context.Context, repo string, ms []core.Manifest) []core.Manifest {
+	if a.noReferrersAPI.Load() || len(ms) == 0 {
+		return nil
+	}
+	subjects := make([]core.Digest, len(ms))
+	for i, m := range ms {
+		subjects[i] = m.Digest
+	}
+	refs, err := a.reg.ReferrersByAPI(ctx, repo, subjects)
+	switch {
+	case errors.Is(err, oci.ErrReferrersAPIUnsupported):
+		a.noReferrersAPI.Store(true)
+		a.log.Warn("Docker Hub has no referrers API: signatures and SBOMs without a tag are not listed", "repository", repo)
+		return nil
+	case err != nil:
+		a.log.Warn("referrers not listed", "repository", repo, "error.message", err.Error())
+		return nil
+	}
+	return refs
 }
 
 // immutableMatcher compiles the repository's immutability rules (RE2).

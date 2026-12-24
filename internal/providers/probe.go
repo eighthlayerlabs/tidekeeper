@@ -47,6 +47,9 @@ type Prober interface {
 // (ADR 0024).
 type TagResolver interface {
 	ResolveTag(ctx context.Context, repo, tag string) (core.Digest, error)
+	// ManifestExists reports whether digest is still in repo (apply checks
+	// that a referrer's subject is gone before deleting it, ADR 0048).
+	ManifestExists(ctx context.Context, repo string, digest core.Digest) (bool, error)
 }
 
 // ArtifactStore stores small artifacts (usage snapshots) in a repository of

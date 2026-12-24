@@ -87,12 +87,17 @@ func matchAny(patterns []string, name string) bool {
 	return false
 }
 
-// protectChildren keeps every child of an index that is not being deleted,
+// protectChildren keeps every child of an index, and every referrer of a
+// manifest, that is not being deleted,
 // repeating until no change because a protected child may itself be an index.
 func protectChildren(ws []*work) {
 	byDigest := map[core.Digest]*work{}
+	referrers := map[core.Digest][]*work{}
 	for _, w := range ws {
 		byDigest[w.m.Digest] = w
+		if w.item.Subject != "" {
+			referrers[w.item.Subject] = append(referrers[w.item.Subject], w)
+		}
 	}
 	for changed := true; changed; {
 		changed = false
@@ -101,8 +106,24 @@ func protectChildren(ws []*work) {
 				continue
 			}
 			changed = protectIndexChildren(w, byDigest) || changed
+			changed = protectReferrers(w, referrers[w.m.Digest]) || changed
 		}
 	}
+}
+
+// protectReferrers keeps the signatures, SBOMs and attestations of a
+// manifest that stays: deleting them could break admission policies that
+// require a signature (ADR 0048).
+func protectReferrers(subject *work, refs []*work) bool {
+	changed := false
+	for _, r := range refs {
+		if r.item.Decision != core.DecisionDelete {
+			continue
+		}
+		r.set(core.DecisionProtected, core.Reason{Kind: "protection", Ref: "subject", Message: "referrer of kept " + string(subject.m.Digest)})
+		changed = true
+	}
+	return changed
 }
 
 func protectIndexChildren(parent *work, byDigest map[core.Digest]*work) bool {
