@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
 # Chart end-to-end test in the kind cluster "tidekeeper" (refuses any
 # non-kind context) against the local registry:3: builds the oci image,
-# loads it into kind, installs the chart as a Job and checks the run.
-#   1. Without the apply key: a plan; an old image a Deployment uses is
-#      blocked-in-use, an old unused one is planned for deletion.
-#   2. With both keys: the old unused image is deleted, the used one kept.
+# loads it into kind and installs the chart in each mode (ADR 0045).
+#   job:        1. without the apply key, a plan: an old image a Deployment
+#                  uses is blocked-in-use, an old unused one is planned;
+#               2. with both keys, the old unused image is deleted, the
+#                  used one kept, under a run Lease.
+#   cronjob:    the CronJob carries the schedule; a run started from it
+#               plans like the Job.
+#   deployment: with registrySchedules, two Deployments with disjoint
+#               selectors; each passes its liveness check and runs only its
+#               own registry on its schedule.
 # Usage (through make): make registry-up kind-up test-e2e
 source "$(dirname "$0")/lib.sh"
 require_dev
@@ -23,6 +29,9 @@ ctx="$(kubectl config current-context)"
 [[ "$ctx" == kind-* ]] || die "context '${ctx}' is not a kind context; refusing"
 docker inspect tidekeeper-registry > /dev/null 2>&1 || die "no local registry: run 'make registry-up' first"
 docker network connect kind tidekeeper-registry 2> /dev/null || true
+# The same registry under a second endpoint (validation rejects two
+# registries with one endpoint): its address on the kind network.
+REG_IP="$(docker inspect -f '{{(index .NetworkSettings.Networks "kind").IPAddress}}' tidekeeper-registry):5000"
 
 # Like the release images: the static binary packaged by
 # build/Dockerfile.binary (the dev container's docker has no BuildKit).
@@ -35,69 +44,132 @@ cp build/Dockerfile.binary "$ctxdir/Dockerfile"
 docker build -q --build-arg TARGETARCH="$arch" -t "${IMAGE_REPO}/tidekeeper-oci:${TAG}" "$ctxdir" > /dev/null
 kind load docker-image "${IMAGE_REPO}/tidekeeper-oci:${TAG}" --name "$NAME" > /dev/null
 
-info "seeding the demo images"
-go run ./test/integration/seed/cmd/tk-seed -endpoint "$REG" 2> /dev/null
+seed() { go run ./test/integration/seed/cmd/tk-seed -endpoint "$REG" 2> /dev/null; }
 
+info "seeding the demo images"
+seed
 kubectl delete namespace "$NS" --ignore-not-found --wait=true > /dev/null
 kubectl create namespace "$NS" > /dev/null
 # A scaled-to-zero Deployment still counts as usage: demo/web v1.0.0 (120 days old).
 kubectl -n "$NS" create deployment web --image="${REG}/demo/web:v1.0.0" --replicas=0 > /dev/null
 
-values="$(mktemp)"
-cat > "$values" << EOF
-mode: job
-image: {repository: ${IMAGE_REPO}, tag: ${TAG}, pullPolicy: Never}
-clusters: [{name: kind, inCluster: true}]
-providers:
-  oci:
-    config:
-      registries:
-        - name: local
-          endpoint: ${REG}
+# registry <name> <endpoint> <repository>: one registry of the configuration.
+registry() {
+  cat << EOF
+        - name: $1
+          endpoint: $2
           authRef: {authType: anonymous, allowDiscouragedAuth: {reason: e2e throwaway registry}}
           transport: {plainHTTP: {reason: e2e throwaway registry without TLS}}
-          discovery: {repositories: [demo/web]}
+          discovery: {repositories: [$3]}
           usageSources: [{kubernetes: {clusters: [kind]}}]
           safeguards: {minKeep: 1, minAge: 1d, maxDeletePercent: 80}
-          DRYRUN
+          dryRun: false
           rules:
             - {id: old, delete: {olderThanDays: 30}}
             - {id: stable, keep: {tags: [stable, latest]}}
 EOF
+}
 
-# run_release <dry run line> <apply key>: installs, waits for the Job and
-# prints its report (the apply command's JSON on stdout).
-run_release() {
-  sed "s/DRYRUN/$1/" "$values" > "${values}.run"
+# values <mode> [provider settings...]: the chart values for one release.
+values() {
+  local mode=$1
+  shift
+  cat << EOF
+mode: ${mode}
+image: {repository: ${IMAGE_REPO}, tag: ${TAG}, pullPolicy: Never}
+clusters: [{name: kind, inCluster: true}]
+providers:
+  oci:
+$(printf '    %s\n' "$@")
+    config:
+      registries:
+$(registry local "$REG" demo/web)
+EOF
+}
+
+# install <values file> <apply key>
+install() {
   helm uninstall e2e -n "$NS" --wait > /dev/null 2>&1 || true
-  helm install e2e charts/tidekeeper -n "$NS" -f "${values}.run" --set "apply.enabled=$2" --wait --timeout 3m > /dev/null
-  local job
-  job="$(kubectl -n "$NS" get jobs -l app.kubernetes.io/instance=e2e,tidekeeper.io/instance=oci -o name | head -1)"
-  kubectl -n "$NS" wait --for=condition=complete --timeout=180s "$job" > /dev/null ||
-    { kubectl -n "$NS" logs "$job" --all-containers >&2; die "the run did not complete"; }
-  kubectl -n "$NS" logs "$job" -c tidekeeper | grep '^{"schemaVersion"' | tail -1
+  helm install e2e charts/tidekeeper -n "$NS" -f "$1" --set "apply.enabled=$2" --wait --timeout 3m > /dev/null
+}
+
+# job_report <job>: waits for the Job and prints its report (the apply
+# command's JSON on stdout).
+job_report() {
+  kubectl -n "$NS" wait --for=condition=complete --timeout=180s "$1" > /dev/null ||
+    { kubectl -n "$NS" logs "$1" --all-containers >&2; die "$1 did not complete"; }
+  kubectl -n "$NS" logs "$1" -c tidekeeper | grep '^{"schemaVersion"' | tail -1
 }
 
 decision() { # <report> <tag>
   jq -r --arg t "$2" '.plan.registries[0].repositories[0].items[] | select(.tags | index($t)) | .decision' <<< "$1"
 }
 
-info "release 1: no apply key, a plan"
-report="$(run_release "dryRun: false" false)"
-[[ "$(decision "$report" v1.0.0)" == blocked-in-use ]] || die "v1.0.0 is used by a Deployment and must be blocked-in-use: $(decision "$report" v1.0.0)"
-[[ "$(decision "$report" v1.1.0)" == delete ]] || die "v1.1.0 (60 days, unused) must be planned for deletion: $(decision "$report" v1.1.0)"
-curl -fsS "http://${REG}/v2/demo/web/tags/list" | grep -q '"v1.1.0"' || die "a plan deleted something"
+# check_plan <report>: the decisions of a plan of demo/web, nothing deleted.
+check_plan() {
+  [[ "$(decision "$1" v1.0.0)" == blocked-in-use ]] || die "v1.0.0 is used by a Deployment and must be blocked-in-use: $(decision "$1" v1.0.0)"
+  [[ "$(decision "$1" v1.1.0)" == delete ]] || die "v1.1.0 (60 days, unused) must be planned for deletion: $(decision "$1" v1.1.0)"
+  curl -fsS "http://${REG}/v2/demo/web/tags/list" | grep -q '"v1.1.0"' || die "a plan deleted something"
+}
+
+values_file="$(mktemp)"
+
+info "job, release 1: no apply key, a plan"
+values job > "$values_file"
+install "$values_file" false
+job="$(kubectl -n "$NS" get jobs -l app.kubernetes.io/instance=e2e,tidekeeper.io/instance=oci -o name | head -1)"
+report="$(job_report "$job")"
+check_plan "$report"
 blocked="$(jq -r '.plan.registries[0].apply | (.blockedBy // []) + (.missingKeys // []) | join("; ")' <<< "$report")"
 [[ "$blocked" == *TIDEKEEPER_APPLY* && "$blocked" != *preflight* ]] || die "only the apply key may block this run, got: ${blocked}"
 
-info "release 2: both keys, apply"
-report="$(run_release "dryRun: false" true)"
+info "job, release 2: both keys, apply"
+install "$values_file" true
+job="$(kubectl -n "$NS" get jobs -l app.kubernetes.io/instance=e2e,tidekeeper.io/instance=oci -o name | head -1)"
+job_report "$job" > /dev/null
 tags="$(curl -fsS "http://${REG}/v2/demo/web/tags/list")"
 grep -q '"v1.1.0"' <<< "$tags" && die "v1.1.0 should have been deleted: $tags"
 grep -q '"v1.0.0"' <<< "$tags" || die "v1.0.0 is in use and must survive: $tags"
 kubectl -n "$NS" get lease -o name | grep -q tidekeeper- || die "no run Lease in the release namespace"
+seed # restore demo/web
+
+info "cronjob: the schedule, then a run started from the CronJob"
+values cronjob 'schedule: "17 3 1 1 *"' > "$values_file"
+install "$values_file" false
+cronjob="$(kubectl -n "$NS" get cronjobs -l app.kubernetes.io/instance=e2e,tidekeeper.io/instance=oci -o name)"
+[[ "$(wc -l <<< "$cronjob")" -eq 1 ]] || die "want one CronJob, got: ${cronjob}"
+[[ "$(kubectl -n "$NS" get "$cronjob" -o jsonpath='{.spec.schedule} {.spec.timeZone}')" == "17 3 1 1 * Etc/UTC" ]] ||
+  die "CronJob schedule: $(kubectl -n "$NS" get "$cronjob" -o jsonpath='{.spec.schedule} {.spec.timeZone}')"
+kubectl -n "$NS" create job e2e-manual --from="$cronjob" > /dev/null
+check_plan "$(job_report job/e2e-manual)"
+
+info "deployment: registrySchedules splits the instance into two Deployments"
+values deployment 'schedule: "* * * * *"' 'registrySchedules: {api: "* * * * *"}' > "$values_file"
+registry api "$REG_IP" demo/api >> "$values_file"
+install "$values_file" false
+mapfile -t deploys < <(kubectl -n "$NS" get deployments -l app.kubernetes.io/instance=e2e,tidekeeper.io/instance=oci -o name | sort)
+[[ "${#deploys[@]}" -eq 2 ]] || die "want two Deployments, got: ${deploys[*]}"
+selectors="$(for d in "${deploys[@]}"; do kubectl -n "$NS" get "$d" -o jsonpath='{.spec.selector.matchLabels.tidekeeper\.io/workload}{"\n"}'; done | sort -u)"
+[[ "$(wc -l <<< "$selectors")" -eq 2 && -n "$(head -1 <<< "$selectors")" ]] || die "the Deployments' selectors overlap: ${selectors}"
+for d in "${deploys[@]}"; do
+  want="$(kubectl -n "$NS" get "$d" -o jsonpath='{.metadata.annotations.tidekeeper\.io/registries}')"
+  report=""
+  for _ in $(seq 1 30); do # the first run starts within a minute
+    report="$(kubectl -n "$NS" logs "$d" -c tidekeeper 2> /dev/null | grep '^{"schemaVersion"' | tail -1 || true)"
+    [[ -n "$report" ]] && break
+    sleep 5
+  done
+  [[ -n "$report" ]] || { kubectl -n "$NS" logs "$d" -c tidekeeper >&2; die "${d} never ran"; }
+  got="$(jq -r '[.registries[].name] | join(",")' <<< "$report")"
+  [[ "$got" == "$want" ]] || die "${d} ran ${got}, want only ${want}"
+  kubectl -n "$NS" exec "$d" -c tidekeeper -- /usr/local/bin/tidekeeper health --heartbeat-file /tmp/tidekeeper/heartbeat --max-run 2h > /dev/null ||
+    die "${d}: the liveness check fails"
+  [[ "$(kubectl -n "$NS" get pods -l tidekeeper.io/workload="$(kubectl -n "$NS" get "$d" -o jsonpath='{.spec.selector.matchLabels.tidekeeper\.io/workload}')" \
+    -o jsonpath='{.items[0].status.containerStatuses[0].restartCount}')" == 0 ]] || die "${d} restarted"
+done
+curl -fsS "http://${REG}/v2/demo/web/tags/list" | grep -q '"v1.1.0"' || die "a plan deleted something"
 
 helm uninstall e2e -n "$NS" --wait > /dev/null
 kubectl delete namespace "$NS" --wait=false > /dev/null
-go run ./test/integration/seed/cmd/tk-seed -endpoint "$REG" 2> /dev/null # restore demo/web
-info "e2e passed: plan blocked the image in use; apply deleted only the old unused one"
+seed # restore demo/web
+info "e2e passed: job, cronjob and deployment modes; only the old unused image was deleted, with both keys"
