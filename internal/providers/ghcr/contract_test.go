@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	godigest "github.com/opencontainers/go-digest"
+
 	"github.com/eighthlayerlabs/tidekeeper/internal/core"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers/ocitest"
@@ -349,3 +351,25 @@ func TestContractVersionNameNotDigest(t *testing.T) {
 }
 
 func ptr(s string) *string { return &s }
+
+// FuzzRecords: a package version is a digest or the listing fails.
+func FuzzRecords(f *testing.F) {
+	f.Add([]byte(`[{"id":1,"name":"sha256:` + strings.Repeat("a", 64) + `","created_at":"2026-12-01T00:00:00Z","metadata":{"container":{"tags":["v1","latest"]}}}]`))
+	f.Add([]byte(`[{"id":2,"name":"latest"}]`))
+	f.Add([]byte(`[{"id":3,"name":"sha256:abc","created_at":"0001-01-01T00:00:00Z"}]`))
+	f.Fuzz(func(t *testing.T, b []byte) {
+		var vs []version
+		if json.Unmarshal(b, &vs) != nil {
+			return
+		}
+		recs, err := records(vs)
+		if err != nil {
+			return
+		}
+		for _, r := range recs {
+			if godigest.Digest(r.Digest).Validate() != nil {
+				t.Fatalf("accepted version %q", r.Digest)
+			}
+		}
+	})
+}

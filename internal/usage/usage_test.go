@@ -1,6 +1,7 @@
 package usage
 
 import (
+	"bytes"
 	"strings"
 	"testing"
 
@@ -93,5 +94,27 @@ func FuzzParseReference(f *testing.F) {
 		if ref.Registry == "" || ref.Repository == "" {
 			t.Fatalf("accepted %q with empty parts: %+v", s, ref)
 		}
+	})
+}
+
+// FuzzDecodeSnapshot: snapshots come from files and from OCI artifacts
+// pushed by collectors in other clusters: decoding and indexing them never
+// panics.
+func FuzzDecodeSnapshot(f *testing.F) {
+	f.Add([]byte(`{"version":1,"source":"prod","collectedAt":"2026-12-17T00:00:00Z","complete":true,"references":[{"registry":"r.example.com","repository":"app","digest":"sha256:` + strings.Repeat("a", 64) + `","workload":{"cluster":"c","namespace":"n","kind":"Deployment","name":"w","container":"x"}}]}`))
+	f.Add([]byte(`{"version":1,"references":[{"registry":"","repository":"","digest":"","tag":"latest"}]}`))
+	f.Add([]byte(`{"version":2}`))
+	f.Add([]byte(`{"version":1,"unknown":1}`))
+	f.Fuzz(func(_ *testing.T, b []byte) {
+		s, err := Decode(bytes.NewReader(b))
+		if err != nil {
+			return
+		}
+		ix := NewIndex(s)
+		for _, r := range s.References {
+			_ = ix.Uses(r.Registry, r.Repository, r.Digest)
+			_ = ix.Unresolved(r.Registry, r.Repository)
+		}
+		_ = ix.Incomplete()
 	})
 }

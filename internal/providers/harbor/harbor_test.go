@@ -1,14 +1,19 @@
 package harbor
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"slices"
 	"strings"
 	"testing"
 
+	godigest "github.com/opencontainers/go-digest"
+
 	"github.com/eighthlayerlabs/tidekeeper/internal/auth"
 	"github.com/eighthlayerlabs/tidekeeper/internal/config"
+	"github.com/eighthlayerlabs/tidekeeper/internal/core"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers"
 )
 
@@ -74,4 +79,37 @@ func TestSplitRepository(t *testing.T) {
 			t.Errorf("%q accepted", bad)
 		}
 	}
+}
+
+// FuzzArtifacts: whatever the artifacts API returns, converting it never
+// panics, and a listing that passes CheckDigests names only digests.
+func FuzzArtifacts(f *testing.F) {
+	for _, name := range []string{"artifacts-api-page1.json", "artifacts-api-page2.json", "artifacts-immutable.json", "artifact-child-c025a9f9f0b3.json"} {
+		if b, err := os.ReadFile("../../../test/fixtures/http/harbor/" + name); err == nil {
+			f.Add(b)
+		}
+	}
+	f.Add([]byte(`[{"digest":"latest","references":[{"child_digest":"../x"}],"tags":[{"name":"v1","immutable":true}]}]`))
+	f.Fuzz(func(t *testing.T, b []byte) {
+		var arts []artifact
+		if json.Unmarshal(b, &arts) != nil {
+			var one artifact
+			if json.Unmarshal(b, &one) != nil {
+				return
+			}
+			arts = []artifact{one}
+		}
+		ms := make([]core.Manifest, 0, len(arts))
+		for _, a := range arts {
+			ms = append(ms, toManifest(a))
+		}
+		if providers.CheckDigests(ms) != nil {
+			return
+		}
+		for _, m := range ms {
+			if godigest.Digest(m.Digest).Validate() != nil {
+				t.Fatalf("accepted %q", m.Digest)
+			}
+		}
+	})
 }
