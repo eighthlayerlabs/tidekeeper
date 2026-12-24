@@ -15,6 +15,7 @@ import (
 	"net/url"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	orasauth "oras.land/oras-go/v2/registry/remote/auth"
@@ -58,6 +59,10 @@ type Adapter struct {
 	pageSize    int
 	concurrency int
 	now         func() time.Time
+	log         *slog.Logger
+	// noReferrersAPI is set once Hub answers that it has no referrers API,
+	// so later repositories do not ask again.
+	noReferrersAPI atomic.Bool
 
 	mu      sync.Mutex
 	jwt     string
@@ -76,26 +81,29 @@ func New(o Options) (*Adapter, error) {
 	if o.Registry == "" {
 		o.Registry = registryHost
 	}
+	if o.Concurrency <= 0 {
+		o.Concurrency = 4
+	}
 	reg, err := oci.New(oci.Options{
 		Endpoint: o.Registry, PlainHTTP: o.PlainHTTP, Transport: o.Transport,
 		Credential: orasauth.Credential{Username: o.Identifier, Password: o.Secret},
-		UserAgent:  o.UserAgent, Logger: o.Logger,
+		UserAgent:  o.UserAgent, Logger: o.Logger, Concurrency: o.Concurrency,
 	})
 	if err != nil {
 		return nil, err
 	}
 	a := &Adapter{
 		reg: reg, hubBase: strings.TrimSuffix(o.HubBase, "/"), id: o.Identifier, secret: o.Secret,
-		pageSize: o.PageSize, concurrency: o.Concurrency, now: o.Now,
+		pageSize: o.PageSize, concurrency: o.Concurrency, now: o.Now, log: o.Logger,
+	}
+	if a.log == nil {
+		a.log = slog.New(slog.DiscardHandler)
 	}
 	if a.hubBase == "" {
 		a.hubBase = "https://hub.docker.com"
 	}
 	if a.pageSize <= 0 || a.pageSize > 100 {
 		a.pageSize = 100
-	}
-	if a.concurrency <= 0 {
-		a.concurrency = 4
 	}
 	if a.now == nil {
 		a.now = time.Now

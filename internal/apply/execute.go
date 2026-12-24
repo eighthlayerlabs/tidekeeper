@@ -16,6 +16,9 @@ type Target interface {
 	Delete(ctx context.Context, repo string, digest core.Digest) (providers.Outcome, error)
 	Untag(ctx context.Context, repo, tag string) (providers.Outcome, error)
 	ResolveTag(ctx context.Context, repo, tag string) (core.Digest, error)
+	// ManifestExists reports whether a digest is still in the repository
+	// (the subject of a referrer about to be deleted).
+	ManifestExists(ctx context.Context, repo string, digest core.Digest) (bool, error)
 }
 
 // DefaultGrace lets an in-flight request finish after a signal (ADR 0027).
@@ -118,12 +121,21 @@ func untag(ctx context.Context, t Target, a Action) outcomeErr {
 	return outcomeErr{Result: Result{Action: a, Outcome: OutcomeUntag}}
 }
 
-// revalidate checks that every planned tag still points to the digest. It
-// returns a message when the state changed; a denial is an error (the
-// action fails). Any other error, a tag gone or a registry that does not
-// answer, also counts as a change: nothing is deleted and the action is
+// revalidate checks that a referrer's subject is gone (ADR 0048) and that
+// every planned tag still points to the digest. It returns a message when
+// the state changed. A failed subject check or a denial is an error (the
+// action fails). Any other tag error, a tag gone or a registry that does
+// not answer, counts as a change: nothing is deleted and the action is
 // reported as skipped-changed with the error in its message.
 func revalidate(ctx context.Context, t Target, a Action) (string, error) {
+	if a.Kind == KindDelete && a.Subject != "" {
+		switch ok, err := t.ManifestExists(ctx, a.Repository, a.Subject); {
+		case err != nil:
+			return "", fmt.Errorf("check subject %s: %w", a.Subject, err)
+		case ok:
+			return fmt.Sprintf("subject %s still exists; referrer kept", a.Subject), nil
+		}
+	}
 	for _, tag := range a.Tags {
 		d, err := t.ResolveTag(ctx, a.Repository, tag)
 		switch {

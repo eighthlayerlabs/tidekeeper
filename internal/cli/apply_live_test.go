@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -52,6 +53,23 @@ func (p deletingProvider) ResolveTag(_ context.Context, repo, tag string) (core.
 	}
 	return "", errors.New("manifest unknown")
 }
+
+func (p deletingProvider) ManifestExists(ctx context.Context, repo string, d core.Digest) (bool, error) {
+	ms, err := p.ListManifests(ctx, repo)
+	if err != nil {
+		return false, err
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for _, m := range ms {
+		if m.Digest == d && !slices.Contains(*p.deleted, d) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+var _ providers.TagResolver = deletingProvider{}
 
 func applyBinary(t *testing.T) (Binary, *[]core.Digest) {
 	t.Helper()

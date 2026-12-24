@@ -122,6 +122,11 @@ func (a *Adapter) DeletePermission(context.Context, string) (providers.Permissio
 	return providers.PermissionUnverifiable, "ECR offers no side-effect-free check of ecr:BatchDeleteImage", nil
 }
 
+// ManifestExists implements providers.TagResolver through the Distribution API.
+func (a *Adapter) ManifestExists(ctx context.Context, repo string, digest core.Digest) (bool, error) {
+	return a.reg.ManifestExists(ctx, repo, digest)
+}
+
 // ResolveTag implements providers.TagResolver through DescribeImages.
 func (a *Adapter) ResolveTag(ctx context.Context, repo, tag string) (core.Digest, error) {
 	d, err := a.describeTag(ctx, repo, tag)

@@ -306,3 +306,35 @@ func TestFactory(t *testing.T) {
 		t.Error("a token without organization or username must fail")
 	}
 }
+
+// TestContractReferrers (ADR 0048): signatures come from the referrers API,
+// without a manifest GET; without the API, listing goes on and the API is
+// not asked for again.
+func TestContractReferrers(t *testing.T) {
+	s := newScenario(t)
+	s.reg.ReferrersAPI = true
+	sig, _ := s.reg.Referrer(repo, s.v1, "application/vnd.dev.cosign.artifact.sig.v1+json", "sig", map[string]string{"org.opencontainers.image.created": "2026-12-01T00:00:00Z"})
+	ms, err := s.a.ListManifests(t.Context(), repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m := byDigest(ms)[sig]; m.Subject != core.Digest(s.v1) || m.Created.IsZero() {
+		t.Errorf("signature: %+v", m)
+	}
+	if len(s.reg.ManifestGets) != 0 {
+		t.Errorf("no manifest GET (a pull on Docker Hub): %v", s.reg.ManifestGets)
+	}
+
+	s = newScenario(t) // ReferrersAPI off
+	for range 2 {
+		if ms, err := s.a.ListManifests(t.Context(), repo); err != nil || len(ms) != 6 {
+			t.Fatalf("listing without the referrers API: %d %v", len(ms), err)
+		}
+	}
+	if len(s.reg.ManifestGets) != 0 {
+		t.Errorf("no tag-schema fallback (a GET): %v", s.reg.ManifestGets)
+	}
+	if len(s.reg.ReferrersGets) != 1 {
+		t.Errorf("an API Hub lacks is asked for once: %v", s.reg.ReferrersGets)
+	}
+}

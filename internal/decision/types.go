@@ -44,9 +44,12 @@ type Input struct {
 
 // Item is the decision for one manifest, ready for the report.
 type Item struct {
-	Digest    core.Digest     `json:"digest"`
-	Tags      []string        `json:"tags"`
-	MediaType string          `json:"mediaType,omitempty"`
+	Digest    core.Digest `json:"digest"`
+	Tags      []string    `json:"tags"`
+	MediaType string      `json:"mediaType,omitempty"`
+	// Subject is the manifest a referrer (signature, SBOM, attestation)
+	// points to; empty for anything else.
+	Subject   core.Digest     `json:"subject,omitempty"`
 	Created   time.Time       `json:"created"`
 	Updated   time.Time       `json:"updated"`
 	SizeBytes int64           `json:"sizeBytes"`

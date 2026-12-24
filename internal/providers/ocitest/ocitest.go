@@ -1,7 +1,8 @@
 // Package ocitest is an in-memory OCI Distribution registry for the unit
 // and contract tests of adapters that read the manifest graph through the
-// oci adapter (GHCR, Docker Hub, DigitalOcean). It serves tags, manifests
-// and blobs, deletes manifests and checks optional basic auth;
+// oci adapter (oci, GHCR, Docker Hub, DigitalOcean). It serves tags,
+// manifests, blobs and, optionally, the referrers API, deletes manifests
+// and checks optional basic auth;
 // it is never linked into a binary.
 package ocitest
 
@@ -34,11 +35,19 @@ type Registry struct {
 	// ManifestGets lists repo:ref of every manifest GET (a pull on Docker
 	// Hub); HEADs are not recorded.
 	ManifestGets []string
+	// ReferrersAPI serves GET /v2/<repo>/referrers/<digest>; without it
+	// that route is a 404, as on registries that only have the referrers
+	// tag schema. ReferrersGets lists repo@digest of every referrers call.
+	ReferrersAPI  bool
+	ReferrersGets []string
 }
 
 type manifest struct {
-	mediaType string
-	body      []byte
+	mediaType    string
+	body         []byte
+	artifactType string
+	subject      string
+	annotations  map[string]string
 }
 
 // Platform of an image or index entry.
@@ -93,6 +102,34 @@ func (r *Registry) Image(repo, seed string, p Platform, tags ...string) (string,
 	}, tags...)
 }
 
+// Referrer stores an artifact manifest whose subject is subject (a
+// signature, an SBOM), with optional annotations; seed makes it unique.
+func (r *Registry) Referrer(repo, subject, artifactType, seed string, annotations map[string]string, tags ...string) (string, int) {
+	r.mu.Lock()
+	ld, ls := r.blob([]byte(seed))
+	sm, ok := r.manifests[repo][subject]
+	r.mu.Unlock()
+	if !ok {
+		sm = manifest{mediaType: "application/vnd.oci.image.manifest.v1+json"}
+	}
+	body := map[string]any{
+		"schemaVersion": 2, "mediaType": "application/vnd.oci.image.manifest.v1+json", "artifactType": artifactType,
+		"config":  map[string]any{"mediaType": "application/vnd.oci.empty.v1+json", "digest": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a", "size": 2},
+		"layers":  []any{map[string]any{"mediaType": "application/octet-stream", "digest": ld, "size": ls}},
+		"subject": map[string]any{"mediaType": sm.mediaType, "digest": subject, "size": len(sm.body)},
+	}
+	if len(annotations) > 0 {
+		body["annotations"] = annotations
+	}
+	d, n := r.Manifest(repo, "application/vnd.oci.image.manifest.v1+json", body, tags...)
+	r.mu.Lock()
+	m := r.manifests[repo][d]
+	m.artifactType, m.subject, m.annotations = artifactType, subject, annotations
+	r.manifests[repo][d] = m
+	r.mu.Unlock()
+	return d, n
+}
+
 // Child is an index entry.
 type Child struct {
 	Digest   string
@@ -131,19 +168,56 @@ func (r *Registry) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	case strings.HasSuffix(path, "/tags/list"):
 		r.serveTags(w, strings.TrimSuffix(path, "/tags/list"))
+	case strings.Contains(path, "/referrers/"):
+		repo, d, _ := strings.Cut(path, "/referrers/")
+		r.serveReferrers(w, repo, d)
 	case strings.Contains(path, "/manifests/"):
 		repo, ref, _ := strings.Cut(path, "/manifests/")
-		if req.Method == http.MethodDelete {
-			r.deleteManifest(w, repo, ref)
-		} else {
-			r.serveManifest(w, req, repo, ref)
-		}
+		r.manifestRoute(w, req, repo, ref)
 	case strings.Contains(path, "/blobs/"):
 		_, d, _ := strings.Cut(path, "/blobs/")
 		r.serveBlob(w, req, d)
 	default:
 		writeErr(w, http.StatusNotFound, "UNSUPPORTED")
 	}
+}
+
+func (r *Registry) manifestRoute(w http.ResponseWriter, req *http.Request, repo, ref string) {
+	if req.Method == http.MethodDelete {
+		r.deleteManifest(w, repo, ref)
+		return
+	}
+	r.serveManifest(w, req, repo, ref)
+}
+
+// serveReferrers answers the referrers API: an index of the manifests whose
+// subject is d (an empty index when there are none, as the spec requires),
+// or a 404 without ReferrersAPI.
+func (r *Registry) serveReferrers(w http.ResponseWriter, repo, d string) {
+	r.ReferrersGets = append(r.ReferrersGets, repo+"@"+d)
+	if !r.ReferrersAPI {
+		writeErr(w, http.StatusNotFound, "UNSUPPORTED")
+		return
+	}
+	ds := []map[string]any{}
+	digests := make([]string, 0, len(r.manifests[repo]))
+	for md := range r.manifests[repo] {
+		digests = append(digests, md)
+	}
+	slices.Sort(digests)
+	for _, md := range digests {
+		m := r.manifests[repo][md]
+		if m.subject != d {
+			continue
+		}
+		e := map[string]any{"mediaType": m.mediaType, "digest": md, "size": len(m.body), "artifactType": m.artifactType}
+		if len(m.annotations) > 0 {
+			e["annotations"] = m.annotations
+		}
+		ds = append(ds, e)
+	}
+	w.Header().Set("Content-Type", "application/vnd.oci.image.index.v1+json")
+	_ = json.NewEncoder(w).Encode(map[string]any{"schemaVersion": 2, "mediaType": "application/vnd.oci.image.index.v1+json", "manifests": ds})
 }
 
 func (r *Registry) serveTags(w http.ResponseWriter, repo string) {

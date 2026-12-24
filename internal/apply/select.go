@@ -28,8 +28,11 @@ type Action struct {
 	Kind       string      `json:"kind"`
 	// Tags: for a delete, the tags the digest had when planned (revalidated);
 	// for an untag, the tags to remove.
-	Tags  []string `json:"tags,omitempty"`
-	Index bool     `json:"-"`
+	Tags []string `json:"tags,omitempty"`
+	// Subject, for a referrer, is the manifest it points to: the delete
+	// runs only once that manifest is gone (ADR 0048).
+	Subject core.Digest `json:"subject,omitempty"`
+	Index   bool        `json:"-"`
 }
 
 // Outcome of an action in the report.
@@ -144,7 +147,7 @@ func items(r plan.Registry) map[key]decision.Item {
 func actionOf(k key, it decision.Item) (Action, bool) {
 	switch it.Decision {
 	case core.DecisionDelete:
-		return Action{Repository: k.repo, Digest: k.digest, Kind: KindDelete, Tags: sorted(it.Tags), Index: isIndex(it.MediaType)}, true
+		return Action{Repository: k.repo, Digest: k.digest, Kind: KindDelete, Tags: sorted(it.Tags), Subject: it.Subject, Index: isIndex(it.MediaType)}, true
 	case core.DecisionUntag:
 		return Action{Repository: k.repo, Digest: k.digest, Kind: KindUntag, Tags: sorted(it.UntagTags)}, true
 	}
@@ -157,7 +160,8 @@ func isIndex(mediaType string) bool {
 
 // sortActions: untags first (they never remove a manifest), then indexes
 // before manifests (a deleted child must not leave a dangling index that is
-// still pullable), then by repository and digest.
+// still pullable), then referrers, after their subjects (ADR 0048), then by
+// repository and digest.
 func sortActions(as []Action) {
 	slices.SortStableFunc(as, compareAction)
 }
@@ -174,6 +178,8 @@ func rank(a Action) int {
 	switch {
 	case a.Kind == KindUntag:
 		return 0
+	case a.Subject != "":
+		return 3
 	case a.Index:
 		return 1
 	}

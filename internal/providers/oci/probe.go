@@ -12,6 +12,8 @@ import (
 	"sync"
 	"time"
 
+	godigest "github.com/opencontainers/go-digest"
+
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 	"oras.land/oras-go/v2/errdef"
 	"oras.land/oras-go/v2/registry"
@@ -197,6 +199,15 @@ func (a *Adapter) Head(ctx context.Context, repo, ref string) (ocispec.Descripto
 		return ocispec.Descriptor{}, false, fmt.Errorf("resolve %s:%s: %w", repo, ref, classify(err))
 	}
 	return desc, true, nil
+}
+
+// ManifestExists reports whether repo@digest exists (HEAD by digest).
+func (a *Adapter) ManifestExists(ctx context.Context, repo string, digest core.Digest) (bool, error) {
+	if err := godigest.Digest(digest).Validate(); err != nil {
+		return false, fmt.Errorf("check %s@%s: %w", repo, digest, err)
+	}
+	_, ok, err := a.Head(ctx, repo, string(digest))
+	return ok, err
 }
 
 // ResolveTag returns the digest repo:tag points to (HEAD of the manifest).
