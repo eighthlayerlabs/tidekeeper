@@ -79,7 +79,7 @@ test-harbor: DEV_NETWORK = container:nginx
 test-harbor: ## Harbor adapter tests against the local Harbor (needs harbor-up)
 	$(DEV) env TK_HARBOR_ADMIN_PASSWORD="$$(cat tmp/harbor/admin.password 2>/dev/null)" hack/test.sh harbor
 test-usage: DEV_NETWORK = kind
-test-usage: ## Cluster tests against kind: preflight now, the collector in F7 (needs kind-up; registry-up optional)
+test-usage: ## Cluster tests against kind: cluster preflight and the usage collector (needs kind-up; registry-up optional)
 	$(DEV) hack/test.sh usage
 test-e2e: DEV_NETWORK = kind
 test-e2e: ## Chart end-to-end test in kind against registry:3 (needs kind-up, registry-up)
@@ -98,7 +98,7 @@ test-all: ## Every test suite implemented so far
 	$(DEV) hack/test.sh all
 
 ## --- Run --------------------------------------------------------------------
-.PHONY: demo validate-config preflight run-local run-in-kind
+.PHONY: demo validate-config preflight run-local
 demo: ## Offline plan of the samples (FORMAT=table|markdown|json DEMO_CONFIG=file DEMO_REGISTRY=name|all DEMO_ARGS=flags)
 	@$(DEV) env DEMO_CONFIG=$(DEMO_CONFIG) DEMO_REGISTRY=$(DEMO_REGISTRY) hack/demo.sh $(or $(FORMAT),table) $(DEMO_ARGS)
 validate-config: ## Validate every example with the built binaries
@@ -109,8 +109,6 @@ preflight: ## Seed the local registry and run preflight (phases 1-6) against it
 run-local: DEV_NETWORK = $(REGISTRY_NET)
 run-local: ## Seed the local registry and plan against it (needs registry-up)
 	$(DEV) env FORMAT=$(FORMAT) hack/run-local.sh plan
-run-in-kind: ## Install the chart in kind and run it (F11)
-	$(DEV) hack/pending.sh F11 run-in-kind
 
 ## --- Local infrastructure ----------------------------------------------------
 .PHONY: registry-up registry-ls registry-down harbor-up harbor-down kind-up kind-down

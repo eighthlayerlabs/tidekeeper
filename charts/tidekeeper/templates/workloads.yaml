@@ -67,11 +67,10 @@ spec:
     matchLabels:
       {{- include "tidekeeper.selectorLabels" $root | nindent 6 }}
       tidekeeper.io/instance: {{ $w.instance }}
+      tidekeeper.io/workload: {{ $w.name | trunc 63 | trimSuffix "-" }}
   template:
     metadata:
-      {{- include "tidekeeper.podMeta" (dict "root" $root "w" $w) | nindent 6 }}
-      annotations:
-        checksum/config: {{ $checksum }}
+      {{- include "tidekeeper.podMeta" (dict "root" $root "w" $w "annotations" (dict "checksum/config" $checksum)) | nindent 6 }}
     spec:
       {{- $args := list "run" "--config" "/etc/tidekeeper/config.yaml" "--schedule" (printf "CRON_TZ=%s %s" $root.Values.schedules.timeZone $schedule) "--heartbeat-file" "/tmp/tidekeeper/heartbeat" }}
       {{- $probe := dict "exec" (dict "command" (list "/usr/local/bin/tidekeeper" "health" "--heartbeat-file" "/tmp/tidekeeper/heartbeat" "--max-run" $root.Values.deployment.maxRun)) "initialDelaySeconds" 30 "periodSeconds" 60 "failureThreshold" 3 }}

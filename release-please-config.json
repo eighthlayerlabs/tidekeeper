@@ -65,16 +65,8 @@
           "path": "charts/tidekeeper/Chart.yaml",
           "jsonpath": "$.appVersion"
         }
-      ]
+      ],
+      "release-as": "0.1.0"
     }
-  },
-  "plugins": [
-    {
-      "type": "linked-versions",
-      "groupName": "tidekeeper",
-      "components": [
-        "tidekeeper"
-      ]
-    }
-  ]
+  }
 }

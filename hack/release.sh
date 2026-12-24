@@ -22,7 +22,6 @@ PLATFORMS=(linux/amd64 linux/arm64 darwin/amd64 darwin/arm64)
 LDFLAGS="-s -w -X github.com/eighthlayerlabs/tidekeeper/internal/buildinfo.version=${VERSION} -X github.com/eighthlayerlabs/tidekeeper/internal/buildinfo.commit=${COMMIT} -X github.com/eighthlayerlabs/tidekeeper/internal/buildinfo.date=${DATE}"
 
 rm -rf "$DIST" && mkdir -p "$DIST" "$KEYDIR"
-git config --global --add safe.directory "$PWD" 2> /dev/null || true
 
 # binaries: name, module directory, package.
 binaries() {

@@ -17,6 +17,20 @@ updates:
       go-acr:
         patterns: ["*"]
   - package-ecosystem: gomod
+    directories: ["/providers/ecr"]
+    schedule:
+      interval: weekly
+    groups:
+      go-ecr:
+        patterns: ["*"]
+  - package-ecosystem: gomod
+    directories: ["/providers/gar"]
+    schedule:
+      interval: weekly
+    groups:
+      go-gar:
+        patterns: ["*"]
+  - package-ecosystem: gomod
     directories: ["/allinone"]
     schedule:
       interval: weekly

@@ -92,7 +92,8 @@ providers: {}
 #    resources: {}
 
 serviceAccount:
-  # -- Create one ServiceAccount per provider instance.
+  # -- Create one ServiceAccount per provider instance. With `false`, pods still use the
+  # generated name `<fullname>-<instance>`, so a ServiceAccount with that name must exist.
   create: true
   # -- Annotations added to every ServiceAccount (per instance: `providers.NAME.serviceAccount`).
   annotations: {}
@@ -105,7 +106,8 @@ rbac:
 
 validation:
   # -- Run `tidekeeper validate` in a pre-install/pre-upgrade hook: an invalid configuration
-  # blocks the release (ADR 0026).
+  # blocks the release (ADR 0026). With `externalSecrets`, pre-upgrade only: their Secrets
+  # do not exist before the first install.
   hook: true
   # -- Run `tidekeeper validate` before every run (initContainer).
   initContainer: true

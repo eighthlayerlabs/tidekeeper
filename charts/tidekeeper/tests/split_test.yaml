@@ -25,3 +25,21 @@ tests:
         documentIndex: 1
       - matchRegex: {path: 'data["config.yaml"]', pattern: "clusters:\\n- inCluster: true\\n  name: in-cluster"}
         documentIndex: 1
+  - it: gives split Deployments selectors that do not overlap
+    template: templates/workloads.yaml
+    set: {mode: deployment, podAnnotations: {team: platform}}
+    asserts:
+      - hasDocuments: {count: 2}
+      - notEqual: {path: 'spec.selector.matchLabels["tidekeeper.io/workload"]', value: ""}
+        documentIndex: 0
+      - isSubset:
+          path: spec.template.metadata.labels
+          content: {tidekeeper.io/workload: t-tidekeeper-ecr-archive}
+        documentIndex: 1
+      - equal: {path: 'spec.selector.matchLabels["tidekeeper.io/workload"]', value: t-tidekeeper-ecr-archive}
+        documentIndex: 1
+      # podAnnotations and the config checksum share one annotations map.
+      - equal: {path: 'spec.template.metadata.annotations.team', value: platform}
+        documentIndex: 1
+      - exists: {path: 'spec.template.metadata.annotations["checksum/config"]'}
+        documentIndex: 1

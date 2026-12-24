@@ -92,6 +92,30 @@ linters:
             - github.com/Azure/azure-sdk-for-go/sdk/azcore
             - github.com/Azure/azure-sdk-for-go/sdk/azidentity
             - github.com/Azure/azure-sdk-for-go/sdk/containers/azcontainerregistry
+        # ECR module: the core plus the AWS SDK (ADR 0043).
+        ecr:
+          list-mode: strict
+          files:
+            - "**/providers/ecr/**"
+          allow:
+            - $gostd
+            - github.com/eighthlayerlabs/tidekeeper
+            - oras.land/oras-go/v2
+            - github.com/opencontainers/image-spec
+            - github.com/opencontainers/go-digest
+            - github.com/aws/aws-sdk-go-v2
+            - github.com/aws/smithy-go
+        # GAR module: the core plus golang.org/x/oauth2 for Google credentials (ADR 0043).
+        gar:
+          list-mode: strict
+          files:
+            - "**/providers/gar/**"
+          allow:
+            - $gostd
+            - github.com/eighthlayerlabs/tidekeeper
+            - oras.land/oras-go/v2
+            - github.com/opencontainers/go-digest
+            - golang.org/x/oauth2
         # All-in-one: only tidekeeper packages (adapters bring their own deps).
         allinone:
           list-mode: strict

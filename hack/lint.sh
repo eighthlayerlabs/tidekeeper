@@ -29,6 +29,4 @@ actionlint
 info "markdownlint"
 markdownlint-cli2
 
-if [[ -d charts ]]; then
-  for c in charts/*/; do info "helm lint ${c}"; helm lint "$c"; done
-fi
+# helm lint --strict runs in make test-chart.

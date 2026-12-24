@@ -14,6 +14,8 @@ items") and from the phases since. Everything else is automated in the repositor
       (`tidekeeper-*`, `charts/tidekeeper`): GitHub creates them private.
 - [ ] Check the release with the commands in [Operating tidekeeper](operations.md), "Verifying
       a release".
+- [ ] Remove `"release-as": "0.1.0"` from `release-please-config.json` (it pins the first
+      version only); otherwise every later release PR proposes 0.1.0 again.
 
 ## Before v1.0 (release gate, `docs/status.md`)
 
