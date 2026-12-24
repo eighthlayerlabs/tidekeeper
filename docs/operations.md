@@ -73,3 +73,7 @@ cosign verify ghcr.io/eighthlayerlabs/tidekeeper-oci:<version> \
 
 Every archive has an SPDX SBOM next to it (`*.spdx.json`), and every image carries an SBOM and
 provenance attestation.
+
+The nested Go modules (`providers/<p>`, `allinone`) are tagged on release commits outside
+`main`, so that `go install …@<version>` works for every binary (ADR 0049); the release
+workflow installs each one to prove it. `git show providers/acr/<version>` shows that commit.

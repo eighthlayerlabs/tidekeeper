@@ -129,7 +129,7 @@ kind-down: ## Delete the kind cluster "tidekeeper"
 	$(DEV) hack/kind.sh down
 
 ## --- Docs and release --------------------------------------------------------
-.PHONY: docs demos illustrations release release-dry-run clean
+.PHONY: docs demos illustrations release release-dry-run release-modules clean
 illustrations: ## Draw the isometric diagrams, SVG and animated GIF (SCENE=name for one)
 	$(DEV) env SCENE=$(SCENE) hack/illustrations.sh
 demos: DEV_NETWORK = $(REGISTRY_NET)
@@ -142,5 +142,7 @@ release: ## Release assets for the release workflow (binaries, SBOMs, chart, che
 release-dry-run: DEV_NETWORK = $(REGISTRY_NET)
 release-dry-run: ## Every binary and platform, SBOMs, chart, checksums and images, signed with a test key and verified; images scanned (needs registry-up)
 	$(DEV) env VERSION=$(VERSION) hack/release.sh
+release-modules: ## Tag the nested Go modules so every binary installs with go install @version (VERSION=vX.Y.Z PUSH=1 in the release workflow; otherwise a dry run on a scratch clone)
+	$(DEV) hack/release-modules.sh $(if $(PUSH),$(VERSION) --push,--dry-run)
 clean: ## Remove build output
 	rm -rf bin dist coverage.out

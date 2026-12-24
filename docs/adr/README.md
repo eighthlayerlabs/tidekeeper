@@ -50,6 +50,7 @@
 | [0046](0046-release-and-reference-docs.md) | Release pipeline and generated reference documents | accepted |
 | [0047](0047-orphan-referrers.md) | `orphanReferrers` | accepted |
 | [0048](0048-referrers-follow-their-subject.md) | Referrers follow their subject | accepted |
+| [0049](0049-go-install-for-every-binary.md) | `go install` for every binary | accepted |
 
 ADRs decided by the owner during the grilling are binding; ADRs delegated to the implementer
 can be reverted by the owner with a superseding ADR.

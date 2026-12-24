@@ -90,12 +90,12 @@ jobs:
           out="$(helm push "dist/tidekeeper-$VERSION.tgz" "oci://$IMAGES/charts" 2>&1)"; echo "$out"
           digest="$(printf '%s\n' "$out" | awk '/^Digest:/ {print $2}')"
           cosign sign --yes "$IMAGES/charts/tidekeeper@$digest"
-      - name: Tag the nested Go modules (ADR 0021)
+      - name: Tag the nested Go modules so every binary installs with go install (ADR 0021, 0049)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sha="$(git rev-list -n 1 "$TAG")"
-          for m in allinone providers/*/; do
-            m="${m%/}"
-            gh api "repos/${{ github.repository }}/git/refs" -f ref="refs/tags/$m/$TAG" -f sha="$sha" > /dev/null
-          done
+          # Two release commits outside main pin providers/* and allinone to
+          # $TAG without replace; their tags are pushed, then every binary is
+          # installed with go install @$TAG to prove it.
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          make release-modules VERSION="$TAG" PUSH=1

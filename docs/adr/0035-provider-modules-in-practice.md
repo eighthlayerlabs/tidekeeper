@@ -17,7 +17,8 @@ tags, so the Go proxy cannot resolve it, and `go mod tidy` does not read `go.wor
    modules at the zero pseudo-version and points them at the working tree with `replace`
    (`../..`, `../providers/<p>`). `go.work` lists every module for builds and tests.
 2. Consequently `go install github.com/eighthlayerlabs/tidekeeper/providers/<p>/cmd/…@version`
-   is **not supported** (Go refuses `replace` in the installed module). Binaries ship as release
+   is **not supported** (Go refuses `replace` in the installed module). *Superseded by ADR
+   0049: release commits outside `main` drop the replaces, so every binary installs.* Binaries ship as release
    assets and images; `tidekeeper-oci` in the root module stays `go install`-able.
 3. The all-in-one binary moved to `allinone/cmd/tidekeeper` (ADR 0029 amendment), linking every
    live adapter. `hack/build.sh`, `hack/deps.sh`, `build/Dockerfile` (`PROVIDER=all`) and
