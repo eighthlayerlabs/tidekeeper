@@ -97,3 +97,30 @@ func TestApplySummary(t *testing.T) {
 		t.Errorf("digests must be abbreviated:\n%s", out)
 	}
 }
+
+func TestApplyMarkdown(t *testing.T) {
+	r := apply.Report{PlanHash: "sha256:p", Interrupted: true, Disclaimer: "Use at your own risk.", Registries: []apply.RegistryReport{
+		{Name: "idle", Status: apply.StatusNotAuthorized, Message: "deployment: --apply not set"},
+		{Name: "main", Status: apply.StatusApplied, Counts: map[apply.Outcome]int{apply.OutcomeChanged: 1, apply.OutcomeDeleted: 1}, Results: []apply.Result{
+			{Action: apply.Action{Repository: "app", Digest: core.Digest("sha256:" + strings.Repeat("c", 64)), Kind: apply.KindDelete, Tags: []string{"v1"}}, Outcome: apply.OutcomeChanged, Message: "tag v1 | moved"},
+			{Action: apply.Action{Repository: "app", Digest: core.Digest("sha256:" + strings.Repeat("d", 64)), Kind: apply.KindDelete}, Outcome: apply.OutcomeDeleted},
+		}},
+	}}
+	var b bytes.Buffer
+	if err := RenderApply(&b, r, Options{Format: FormatMarkdown}); err != nil {
+		t.Fatal(err)
+	}
+	out := b.String()
+	for _, want := range []string{
+		"# tidekeeper apply", "- **Interrupted**", "## Registry `idle`", "- Status: **not-authorized**",
+		"- Status: **applied** (deleted=1 skipped-changed=1)", "| Outcome | Kind |",
+		"| skipped-changed | delete | `app` | v1 | `sha256:cccccccccccc` | tag v1 \\| moved |", "> Use at your own risk.",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "dddddddddddd") || strings.Count(out, "| Outcome |") != 1 {
+		t.Errorf("deleted actions only with Verbose; a table only where there are rows:\n%s", out)
+	}
+}
