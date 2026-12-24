@@ -121,3 +121,65 @@ func TestGoldenLogs(t *testing.T) {
 		})
 	}
 }
+
+func TestRedactorPatterns(t *testing.T) {
+	r := NewRedactor()
+	for in, want := range map[string]string{
+		"got Authorization: Basic dXNlcjpzM2NyM3QtdmFsdWU= back":  "got Authorization: Basic [REDACTED] back",
+		"bearer abcdefgh.ijklmnop-qrst":                           "bearer [REDACTED]",
+		"token eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ4In0.c2lnbmF0dXJl": "token [REDACTED]",
+		// A challenge is not a credential.
+		`WWW-Authenticate: Bearer realm="https://auth.example.com/token"`: `WWW-Authenticate: Bearer realm="https://auth.example.com/token"`,
+		`Basic realm="Registry Realm"`:                                    `Basic realm="Registry Realm"`,
+	} {
+		if got := r.String(in); got != want {
+			t.Errorf("%q\n got %q\nwant %q", in, got, want)
+		}
+	}
+}
+
+func TestWriterRedactsAcrossWrites(t *testing.T) {
+	r := NewRedactor()
+	r.Add("s3cr3t-value")
+	var out bytes.Buffer
+	w := NewWriter(&out, r)
+	for _, p := range []string{"first line s3c", "r3t-value end\nsecond ", "line s3cr3t-", "value"} {
+		if _, err := w.Write([]byte(p)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if strings.Contains(out.String(), "second") {
+		t.Errorf("an incomplete line waits for its newline: %q", out.String())
+	}
+	if err := w.Flush(); err != nil {
+		t.Fatal(err)
+	}
+	if want := "first line [REDACTED] end\nsecond line [REDACTED]"; out.String() != want {
+		t.Errorf("got %q want %q", out.String(), want)
+	}
+}
+
+func TestStructRedactsEveryString(t *testing.T) {
+	type reason struct{ Message string }
+	type kind string
+	type report struct {
+		Name    string
+		Reason  *reason
+		Notes   []string
+		ByKey   map[string]kind
+		Nested  map[string]reason
+		private string
+	}
+	r := NewRedactor()
+	r.Add(`pa"ss\word`)
+	rep := report{
+		Name: "x", Reason: &reason{Message: `denied: pa"ss\word`}, Notes: []string{`a pa"ss\word`},
+		ByKey: map[string]kind{"k": `pa"ss\word`}, Nested: map[string]reason{"n": {Message: `pa"ss\word!`}},
+		private: `pa"ss\word`,
+	}
+	r.Struct(&rep)
+	if rep.Reason.Message != "denied: [REDACTED]" || rep.Notes[0] != "a [REDACTED]" || rep.ByKey["k"] != Redacted ||
+		rep.Nested["n"].Message != "[REDACTED]!" || rep.Name != "x" {
+		t.Errorf("%+v %+v", rep, *rep.Reason)
+	}
+}

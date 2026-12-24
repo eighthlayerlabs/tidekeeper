@@ -3,6 +3,7 @@ package cli
 import (
 	"flag"
 	"fmt"
+	"io"
 	"log/slog"
 	"os"
 	"strconv"
@@ -99,8 +100,9 @@ func validateConfig(b Binary, c common, rt Runtime, registry string) validate.Re
 	})
 }
 
-// withOutput calls write with stdout or the --output-file.
-func withOutput(c common, write func(w *os.File) error, fallback func() error) error {
+// withOutput calls write with stdout or the --output-file, redacted like
+// stdout.
+func withOutput(c common, write func(w io.Writer) error, fallback func() error) error {
 	if c.outputFile == "" {
 		return fallback()
 	}
@@ -108,6 +110,14 @@ func withOutput(c common, write func(w *os.File) error, fallback func() error) e
 	if err != nil {
 		return err
 	}
-	defer func() { _ = fh.Close() }()
-	return write(fh)
+	w := logging.NewWriter(fh, redactor)
+	if err := write(w); err != nil {
+		_ = fh.Close()
+		return err
+	}
+	if err := w.Flush(); err != nil {
+		_ = fh.Close()
+		return err
+	}
+	return fh.Close()
 }

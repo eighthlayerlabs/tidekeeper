@@ -147,8 +147,14 @@ func planAfterValidation(b Binary, c common, in planInputs, registry string, rt 
 		log.Error("cannot build plan", logging.Err(err))
 		return ExitInternal
 	}
+	// Redacted before it is hashed, so a saved plan stays verifiable.
+	redactor.Struct(&p)
+	if p.PlanHash, err = plan.Hash(p); err != nil {
+		log.Error("cannot build plan", logging.Err(err))
+		return ExitInternal
+	}
 	render := func(w io.Writer) error { return output.Render(w, p, c.renderOptions()) }
-	if err := withOutput(c, func(f *os.File) error { return render(f) }, func() error { return render(rt.Stdout) }); err != nil {
+	if err := withOutput(c, func(f io.Writer) error { return render(f) }, func() error { return render(rt.Stdout) }); err != nil {
 		log.Error("cannot write plan", logging.Err(err))
 		return ExitInternal
 	}
