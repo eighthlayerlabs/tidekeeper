@@ -131,15 +131,18 @@ kind-down: ## Delete the kind cluster "tidekeeper"
 	$(DEV) hack/kind.sh down
 
 ## --- Docs and release --------------------------------------------------------
-.PHONY: docs demos illustrations release-dry-run clean
+.PHONY: docs demos illustrations release release-dry-run clean
 illustrations: ## Draw the isometric diagrams, SVG and animated GIF (SCENE=name for one)
 	$(DEV) env SCENE=$(SCENE) hack/illustrations.sh
 demos: DEV_NETWORK = $(REGISTRY_NET)
 demos: ## Record the documentation GIFs with VHS (needs registry-up; DEMO=name for one)
 	$(DEV) env DEMO=$(DEMO) hack/demos.sh
-docs: ## Regenerate reference docs (F12)
-	$(DEV) hack/pending.sh F12 docs
-release-dry-run: ## Build, checksum, SBOM, sign with a test key (F12)
-	$(DEV) hack/pending.sh F12 release-dry-run
+docs: ## Regenerate docs/reference, the chart schema and README (CHECK=1: fail if they change)
+	$(DEV) env CHECK=$(CHECK) hack/docs.sh
+release: ## Release assets for the release workflow (binaries, SBOMs, chart, checksums; no signing, no images)
+	$(DEV) env VERSION=$(VERSION) PUBLISH=1 hack/release.sh
+release-dry-run: DEV_NETWORK = $(REGISTRY_NET)
+release-dry-run: ## Every binary and platform, SBOMs, chart, checksums and images, signed with a test key and verified; images scanned (needs registry-up)
+	$(DEV) env VERSION=$(VERSION) hack/release.sh
 clean: ## Remove build output
 	rm -rf bin dist coverage.out

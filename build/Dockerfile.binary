@@ -1,0 +1,18 @@
+# Image from a binary built by hack/release.sh (or the e2e test): the
+# release images contain exactly the released binaries. Same pinned
+# distroless base as build/Dockerfile (no shell, no package manager),
+# nonroot. Context: a directory with <arch>/tidekeeper per architecture;
+# buildx sets TARGETARCH, the classic builder needs --build-arg TARGETARCH.
+ARG RUNTIME_IMAGE=gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
+FROM ${RUNTIME_IMAGE}
+ARG PROVIDER=oci
+ARG VERSION=dev
+ARG TARGETARCH=amd64
+LABEL org.opencontainers.image.source="https://github.com/eighthlayerlabs/tidekeeper" \
+      org.opencontainers.image.licenses="Apache-2.0" \
+      org.opencontainers.image.title="tidekeeper-${PROVIDER}" \
+      org.opencontainers.image.version="${VERSION}"
+COPY ${TARGETARCH}/tidekeeper /usr/local/bin/tidekeeper
+# 65532 is the distroless "nonroot" user; numeric so Kubernetes can verify runAsNonRoot.
+USER 65532:65532
+ENTRYPOINT ["/usr/local/bin/tidekeeper"]

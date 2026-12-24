@@ -19,6 +19,10 @@ hadolint build/Dockerfile build/Dockerfile.dev
 info "yamllint"
 yamllint -s .
 
+info "release images share one pinned base"
+[[ "$(sed -n 's/^ARG RUNTIME_IMAGE=//p' build/Dockerfile)" == "$(sed -n 's/^ARG RUNTIME_IMAGE=//p' build/Dockerfile.binary)" ]] ||
+  die "build/Dockerfile and build/Dockerfile.binary pin different RUNTIME_IMAGE values"
+
 info "actionlint"
 actionlint
 

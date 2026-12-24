@@ -52,6 +52,8 @@ jobs:
         run: make test-wizard
       - name: Chart tests (schema, lint, unittest, kubeconform, Go/Helm parity)
         run: make test-chart
+      - name: Generated documents up to date
+        run: make docs CHECK=1
       - name: Build and scan the provider images
         run: |
           for p in oci acr ecr gar harbor ghcr dockerhub do; do
