@@ -57,6 +57,7 @@ More in [how tidekeeper works](docs/guides/concepts.md).
 Nothing is released yet; build from source or use the development container:
 
 ```sh
+tidekeeper-init                                    # assistant: writes tidekeeper.yaml and its setup steps
 tidekeeper-oci validate --config tidekeeper.yaml   # offline validation
 tidekeeper-oci preflight --config tidekeeper.yaml  # connectivity and permissions, no changes
 tidekeeper-oci plan --config tidekeeper.yaml       # JSON report of what would be deleted
@@ -98,8 +99,9 @@ Every authentication method: [`docs/auth/`](docs/auth/README.md). Provider detai
 
 - [Design](docs/design.md) and [architecture decisions](docs/adr/README.md)
 - Guides: [how it works](docs/guides/concepts.md), [getting started](docs/guides/getting-started.md),
-  [applying a plan](docs/guides/apply.md), [scheduling](docs/guides/scheduling.md),
-  [cluster access and topology](docs/guides/cluster-access.md)
+  [the configuration assistant](docs/guides/init.md), [applying a plan](docs/guides/apply.md),
+  [scheduling](docs/guides/scheduling.md), [cluster access and topology](docs/guides/cluster-access.md)
+- [Agent skills](skills/README.md) that guide setup from Claude Code, OpenCode and similar agents
 - How the documentation [GIFs](docs/demos/README.md) and [diagrams](docs/illustrations/README.md)
   are made
 - [Dependencies](docs/dependencies.md) and the generated [dependency report](docs/deps-report.md)

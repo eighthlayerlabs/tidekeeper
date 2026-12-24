@@ -33,7 +33,7 @@
 | [0029](0029-repository-layout.md) | Repository layout with nested modules | accepted |
 | [0030](0030-secret-file-permissions.md) | Secret file permissions | accepted |
 | [0031](0031-disclaimer.md) | Liability disclaimer | accepted |
-| [0032](0032-agent-skills.md) | Agent skills | proposed |
+| [0032](0032-agent-skills.md) | Agent skills | accepted (ADR 0044) |
 | [0033](0033-oci-adapter-and-discovery.md) | Generic OCI adapter: discovery, transport, listing | accepted |
 | [0034](0034-unknown-dates-fail-closed.md) | Unknown dates never make a manifest deletable | accepted |
 | [0035](0035-provider-modules-in-practice.md) | Provider modules in practice: replaces, all-in-one, contract tests | accepted |
@@ -45,6 +45,7 @@
 | [0041](0041-internal-scheduler.md) | Internal scheduler: `run --schedule` | accepted |
 | [0042](0042-harbor-adapter.md) | Harbor adapter | accepted |
 | [0043](0043-cloud-adapters.md) | GHCR, Docker Hub, DigitalOcean, GAR and ECR adapters | accepted |
+| [0044](0044-init-wizard-and-skills.md) | The init wizard and the agent skills (D22) | accepted |
 
 ADRs decided by the owner during the grilling are binding; ADRs delegated to the implementer
 can be reverted by the owner with a superseding ADR.

@@ -28,8 +28,9 @@ Start a new session in the repository root with:
 | F8b `run --schedule` (internal scheduler) | done (ADR 0041) |
 | F9a Harbor/OVH adapter, tested against a local Harbor v2.16.0 (`make harbor-up`, `make test-harbor`) | done (ADR 0042) |
 | F9b GHCR, Docker Hub, DigitalOcean, GAR, ECR adapters, experimental until a sandbox | done (ADR 0043) |
-| F10 `init` wizard, agent skills | **next** |
-| F11-F12 | pending (spec phases; `docs/design.md` §11) |
+| F10 `init` wizard (`tidekeeper-init`), agent skills (D22) | done (ADR 0044) |
+| F11 Helm chart, e2e in kind, `explain --schedules`, liveness | **next** |
+| F12 | pending (spec phases; `docs/design.md` §11) |
 
 Repository: <https://github.com/eighthlayerlabs/tidekeeper>, **public since 2026-12-22**
 (private before), branch `main`. Commits are signed off (DCO) as `Gustavo Esteban Borragán <eighthlayerlabs@proton.me>`
@@ -83,7 +84,7 @@ local file outside the repository (e.g. `~/.config/tidekeeper/sandbox.env`, mode
 - F3: with `protectInUse`, a registry needs a usage source or `acknowledgeUnmonitoredClusters`.
   Only `snapshot: {file}` sources work until F7; others fail closed. `--registry` limits
   phases 4-5 to that registry. The all-in-one binary moved to `allinone/` in F5 (ADR 0035).
-- Liability disclaimer approved (R3, ADR 0031). Agent skills (R1) to be settled as D22 in F10.
+- Liability disclaimer approved (R3, ADR 0031). Agent skills (R1) settled as D22 in ADR 0044.
 - F4 (implementer ADRs, accepted by the owner on 2026-12-22): `discovery.repositories`, `transport.caFile`,
   `transport.plainHTTP` (anonymous or loopback only), `authType: anonymous` (discouraged) for
   `oci` (ADR 0033); unknown dates never match date rules and are skipped by `minAge`

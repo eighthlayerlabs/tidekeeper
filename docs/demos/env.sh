@@ -11,7 +11,7 @@ cd /vhs/tmp/demos/harbor || return
 # a previous recording deleted (same content, same digests).
 tk-seed >/dev/null 2>&1
 cp snapshots/prod.json prod-usage.json
-rm -f plan.json
+rm -f plan.json new.yaml new.setup.md
 
 SKY=$'\e[38;2;125;211;252m'
 SEA=$'\e[38;2;56;189;248m'

@@ -14,6 +14,7 @@ info "preparing the harbor in ${out}"
 rm -rf "$out" && mkdir -p "$out/bin" "$out/harbor/snapshots"
 CGO_ENABLED=0 go build -trimpath -o "$out/bin/tidekeeper-oci" ./cmd/tidekeeper-oci
 CGO_ENABLED=0 go build -trimpath -o "$out/bin/tk-seed" ./test/integration/seed/cmd/tk-seed
+CGO_ENABLED=0 go build -trimpath -o "$out/bin/tidekeeper-init" ./cmd/tidekeeper-init
 cp docs/demos/harbor/* "$out/harbor/"
 "$out/bin/tk-seed" -endpoint "$ep" 2> /dev/null
 

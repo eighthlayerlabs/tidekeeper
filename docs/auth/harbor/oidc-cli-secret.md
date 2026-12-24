@@ -1,31 +1,38 @@
 # Harbor / OVHcloud — OIDC user CLI secret
 
-- Provider: `harbor` — authType: `oidc-cli-secret` — status: **supported (tied to a human)**
+- Provider: `harbor` (or `ovh`) — authType: `oidc-cli-secret` — status: **supported**
 - Facts and sources: [`docs/providers/harbor.md`](../../providers/harbor.md), section 8.
-- Skeleton created in F0 (2026-12-17); completed when the adapter is implemented (F5/F9) and
-  reviewed in F12. The `init` wizard and the setup skill render this same content.
+- Adapter tested against Harbor v2.16.0 (F9a, 2026-12-23) with robot accounts; the CLI secret
+  path is not separately tested. The `init` wizard and the setup skill render this same content.
 
 ## Requirements
 
-TODO
+- Harbor in OIDC authentication mode. Each OIDC user has a CLI secret that Harbor accepts as the
+  password for API and registry calls.
+- The secret belongs to a person: if that person leaves or regenerates it, tidekeeper stops
+  working. Prefer a [project robot account](robot-account.md) for unattended runs.
 
 ## Minimum permissions
 
-| Mode | Role / policy / scopes |
+| Mode | Role of the OIDC user |
 |---|---|
-| plan (read-only) | TODO |
-| apply (delete/untag) | TODO |
+| plan (read-only) | project member with at least the Guest role |
+| apply (delete/untag) | a role that may delete artifacts and tags (Maintainer or Project Admin; **UNVERIFIED**: check Harbor's role matrix) |
+
+`preflight` reads the user's own permissions (`/users/current/permissions`) and fails without
+`artifact:delete`.
 
 ## Steps
 
-TODO — commands to create the identity and grant permissions (read-only examples with fictitious values).
+Harbor UI, logged in as the OIDC user: **user menu → User Profile → CLI secret**, copy it (or
+generate a new one; the old one stops working).
 
 ## Values to copy
 
 | Where | Key | Example (fictitious) |
 |---|---|---|
-| config | `registries[].authRef` | TODO |
-| chart values | TODO | TODO |
+| config | `registries[].authRef` | `{authType: oidc-cli-secret, params: {username: jane.doe}, secretRefs: {password: {env: HARBOR_CLI_SECRET}}}` |
+| Kubernetes Secret | `password` | the CLI secret |
 
 ## Verify
 
@@ -37,4 +44,5 @@ tidekeeper-harbor preflight --config config.yaml --registry <name>
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| TODO | | |
+| `401 UNAUTHORIZED` | the CLI secret was regenerated, or the user's OIDC session expired | copy the current CLI secret |
+| `delete-permission` fails in `preflight` | the user's project role cannot delete | change the role, or use a robot account |
