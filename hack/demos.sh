@@ -51,7 +51,7 @@ fi
 
 tapes=("${DEMO:-}")
 if [[ -z "${DEMO:-}" ]]; then
-  tapes=(quickstart validate explain apply)
+  tapes=(quickstart validate explain apply ci)
   if kind_ready; then tapes+=(push); else info "kind cluster not found: skipping push (make kind-up)"; fi
 fi
 for t in "${tapes[@]}"; do

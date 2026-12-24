@@ -1,0 +1,19 @@
+# Use case: plan in CI (a pull request job) without access to any cluster.
+# A collector in each cluster publishes its usage snapshot to the registry
+# (`tidekeeper-oci collect --cluster prod-eu --publish ...`); the plan reads
+# those snapshots, and fails closed if one is missing or older than maxAge.
+# Workflow: examples/ci/github-actions-plan.yml; guide: docs/guides/ci.md.
+# All names and endpoints are fictitious.
+version: 1
+provider: oci
+registries:
+  - name: main
+    endpoint: registry.example.com
+    # Read-only credentials are enough to plan; the job never applies.
+    authRef: {authType: basic, params: {username: ci-readonly}, secretRefs: {password: {env: REGISTRY_PASSWORD}}}
+    usageSources:
+      - snapshot: {oci: "registry.example.com/tidekeeper/usage:prod-eu", maxAge: 2h}
+      - snapshot: {oci: "registry.example.com/tidekeeper/usage:prod-us", maxAge: 2h}
+    rules:
+      - {id: old, delete: {olderThanDays: 30}}
+      - {id: releases, keep: {tagRegex: '^v\d+\.\d+\.\d+$', newest: 20}}
