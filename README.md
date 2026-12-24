@@ -97,6 +97,9 @@ Every authentication method: [`docs/auth/`](docs/auth/README.md). Provider detai
 
 ## Documentation
 
+- [Operating tidekeeper](docs/operations.md): roll-out, day to day, recovery, verifying a release
+- Reference: [configuration](docs/reference/config.md), [command line](docs/reference/cli.md),
+  [chart values](charts/tidekeeper/README.md#values)
 - [Design](docs/design.md) and [architecture decisions](docs/adr/README.md)
 - Guides: [how it works](docs/guides/concepts.md), [getting started](docs/guides/getting-started.md),
   [the configuration assistant](docs/guides/init.md), [applying a plan](docs/guides/apply.md),

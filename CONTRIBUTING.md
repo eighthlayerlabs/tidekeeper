@@ -55,6 +55,16 @@ make chart-docs     # after changing values.yaml comments or README.md.gotmpl
 make registry-up kind-up test-e2e   # install the chart in kind against registry:3
 ```
 
+### Generated documents and releases
+
+```sh
+make docs                          # docs/reference, chart schema and README; CI checks they are current
+make registry-up release-dry-run   # every binary and platform, SBOMs, chart, signed checksums, signed and scanned images
+```
+
+Releases come from release-please: merging its pull request tags `vX.Y.Z` and the `release`
+workflow publishes everything (ADR 0046).
+
 ### The local Harbor
 
 The Harbor adapter is tested against a real Harbor (v2.16.0, the official installer; its amd64
