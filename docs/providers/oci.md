@@ -258,6 +258,15 @@ Observed against `registry:3` (distribution v3.1.4, `REGISTRY_STORAGE_DELETE_ENA
   Deleting an index leaves its children fetchable by digest (no cascade).
 - `NAME_UNKNOWN` (404) for a repository that does not exist is reported as an error, not a no-op.
 
+Observed against Zot v2.1.24 (`make zot-up test-zot`, the same suite, 2026-12-24):
+
+- The referrers API answers, so oras-go writes no `sha256-<hex>` tag and referrers are discovered through the API
+  (ADR 0048).
+- Deletes work without an access policy. Deleting a manifest that an index still references is refused with
+  **405 `DENIED`** ("manifest is part of an index image"): `apply` deletes an index before its children, so this only
+  happens to a child shared with a kept index, which the plan already protects. The adapter reports it as an
+  unsupported operation for that action, not as a permission error that would stop the registry.
+
 Dates: the adapter uses the `org.opencontainers.image.created` annotation, then the image config `created`; missing,
 invalid and epoch (≤ 1970-01-01) dates are unknown, and unknown dates never match date rules nor pass `minAge`
 ([ADR 0034](../adr/0034-unknown-dates-fail-closed.md)).
