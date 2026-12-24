@@ -1,0 +1,13 @@
+# GAR with Workload Identity Federation for GKE (service account impersonation).
+providers:
+  gar:
+    serviceAccount:
+      annotations: {iam.gke.io/gcp-service-account: tidekeeper@my-project.iam.gserviceaccount.com}
+    config:
+      registries:
+        - name: main
+          endpoint: europe-west1-docker.pkg.dev
+          authRef: {authType: workload-identity}
+          discovery: {repositories: [my-project/apps/web]}
+          usageSources: [{kubernetes: {clusters: [in-cluster]}}]
+          rules: [{id: untagged, delete: {untagged: true}}]

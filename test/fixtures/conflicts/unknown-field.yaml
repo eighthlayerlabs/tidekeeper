@@ -1,0 +1,11 @@
+# A misspelt field.
+version: 1
+provider: oci
+registries:
+  - name: main
+    endpoint: a.example.com
+    authRef: {authType: basic, params: {username: u}, secretRefs: {password: {env: P}}}
+    acknowledgeUnmonitoredClusters: {reason: test fixture}
+    rulez: []
+    rules:
+      - {id: old, delete: {olderThanDays: 3}}

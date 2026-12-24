@@ -63,7 +63,7 @@ cover: ## Coverage with thresholds (ADR 0019)
 	$(DEV) hack/cover.sh
 
 ## --- Tests ------------------------------------------------------------------
-.PHONY: test-unit test-race test-fuzz test-contract test-integration test-harbor test-usage test-e2e test-chart test-security test-wizard test-all
+.PHONY: chart-schema chart-docs test-unit test-race test-fuzz test-contract test-integration test-harbor test-usage test-e2e test-chart test-security test-wizard test-all
 test-unit: ## Unit tests for every module
 	$(DEV) hack/test.sh unit
 test-race: ## Unit tests with the race detector
@@ -81,10 +81,15 @@ test-harbor: ## Harbor adapter tests against the local Harbor (needs harbor-up)
 test-usage: DEV_NETWORK = kind
 test-usage: ## Cluster tests against kind: preflight now, the collector in F7 (needs kind-up; registry-up optional)
 	$(DEV) hack/test.sh usage
-test-e2e: ## Chart end-to-end tests in kind (F11)
+test-e2e: DEV_NETWORK = kind
+test-e2e: ## Chart end-to-end test in kind against registry:3 (needs kind-up, registry-up)
 	$(DEV) hack/test.sh e2e
-test-chart: ## Chart lint, unittest, kubeconform, schema (F11)
+test-chart: ## Chart: schema and README up to date, lint, unittest, kubeconform, Go/Helm parity
 	$(DEV) hack/test.sh chart
+chart-schema: ## Regenerate charts/tidekeeper/values.schema.json from the config schema
+	$(DEV) hack/chart.sh schema
+chart-docs: ## Regenerate charts/tidekeeper/README.md (helm-docs)
+	$(DEV) hack/chart.sh docs
 test-security: ## Secret scanning and output redaction tests
 	$(DEV) hack/test.sh security
 test-wizard: ## init wizard: answer files per provider must produce valid configurations

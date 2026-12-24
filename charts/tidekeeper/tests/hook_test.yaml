@@ -1,0 +1,18 @@
+suite: validation hook
+templates: [templates/validate-hook.yaml]
+values: [../ci/oci-values.yaml]
+release:
+  name: t
+tests:
+  - it: validates the configuration before install and upgrade
+    asserts:
+      - hasDocuments: {count: 2}
+      - equal: {path: 'metadata.annotations["helm.sh/hook"]', value: "pre-install,pre-upgrade"}
+      - equal: {path: 'spec.template.spec.automountServiceAccountToken', value: false}
+        documentIndex: 1
+      - equal: {path: 'spec.template.spec.containers[0].args[0]', value: validate}
+        documentIndex: 1
+  - it: can be disabled
+    set: {validation.hook: false}
+    asserts:
+      - hasDocuments: {count: 0}

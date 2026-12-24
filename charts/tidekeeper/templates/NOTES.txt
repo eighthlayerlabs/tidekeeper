@@ -1,0 +1,18 @@
+tidekeeper {{ .Chart.AppVersion }} installed as {{ .Values.mode }}.
+{{ $root := . }}
+{{- range $w := include "tidekeeper.workloads" . | fromJsonArray }}
+- {{ $w.name }} ({{ $w.provider }}): {{ include "tidekeeper.schedule" (dict "root" $root "name" $w.name "explicit" $w.explicit) }} {{ $root.Values.schedules.timeZone }}; registries: {{ join ", " $w.registries | default "from existingConfigMap" }}
+{{- end }}
+
+{{ if .Values.apply.enabled -}}
+Apply key: ON. A registry is deleted from only when its configuration also says dryRun: false.
+{{- else -}}
+Apply key: OFF. Every run is a plan: nothing is deleted. Review the plans in the Job logs, then
+set apply.enabled=true and dryRun: false in the registries you trust (docs/guides/apply.md).
+{{- end }}
+
+When do the runs happen, and do they overlap?
+  helm template {{ .Release.Name }} <chart> -f <values> | tidekeeper explain --schedules - --output-format table
+
+tidekeeper is provided "AS IS", without warranties or conditions of any kind (Apache License 2.0,
+sections 7 and 8). Always review a plan before applying it.

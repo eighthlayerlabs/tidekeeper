@@ -1,0 +1,23 @@
+suite: identity and RBAC
+templates: [templates/serviceaccount.yaml, templates/rbac.yaml, templates/workloads.yaml]
+values: [../ci/acr-workload-identity.yaml]
+release:
+  name: t
+tests:
+  - it: annotates the instance ServiceAccount
+    template: templates/serviceaccount.yaml
+    asserts:
+      - equal: {path: 'metadata.annotations["azure.workload.identity/client-id"]', value: 00000000-0000-0000-0000-000000000000}
+  - it: labels the pod for the Azure webhook
+    template: templates/workloads.yaml
+    asserts:
+      - equal: {path: 'spec.jobTemplate.spec.template.metadata.labels["azure.workload.identity/use"]', value: "true"}
+  - it: grants only get and list on workloads, and writes only Leases
+    template: templates/rbac.yaml
+    asserts:
+      - equal: {path: 'rules[0]', value: {apiGroups: [""], resources: [namespaces, pods], verbs: [get, list]}}
+        documentIndex: 0
+      - equal: {path: 'rules[2].verbs', value: [get, list]}
+        documentIndex: 0
+      - equal: {path: 'rules', value: [{apiGroups: [coordination.k8s.io], resources: [leases], verbs: [get, create, update]}]}
+        documentIndex: 2

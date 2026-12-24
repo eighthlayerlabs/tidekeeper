@@ -1,0 +1,18 @@
+# ACR with Microsoft Entra Workload ID: ServiceAccount annotation plus pod label.
+apply:
+  enabled: true
+providers:
+  acr:
+    serviceAccount:
+      annotations: {azure.workload.identity/client-id: 00000000-0000-0000-0000-000000000000}
+    podLabels: {azure.workload.identity/use: "true"}
+    config:
+      registries:
+        - name: main
+          endpoint: myregistry.azurecr.io
+          authRef: {authType: workload-identity}
+          usageSources: [{kubernetes: {clusters: [in-cluster]}}]
+          dryRun: false
+          rules:
+            - {id: old, delete: {olderThanDays: 30}}
+            - {id: recent, keep: {keepLast: 10}}
