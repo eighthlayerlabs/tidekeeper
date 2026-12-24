@@ -30,7 +30,8 @@ Start a new session in the repository root with:
 | F9b GHCR, Docker Hub, DigitalOcean, GAR, ECR adapters, experimental until a sandbox | done (ADR 0043) |
 | F10 `init` wizard (`tidekeeper-init`), agent skills (D22) | done (ADR 0044) |
 | F11 Helm chart, e2e in kind, `explain --schedules`, liveness | done (ADR 0045) |
-| F12 reference docs, release (binaries, checksums, SBOM, signing, images) | **next** |
+| F12 reference docs, operations, release pipeline (dry run signed and verified) | done (ADR 0046) |
+| v0.1.0 | **next**: merge the release PR (owner); then the release gate for v1.0 (`docs/owner-checklist.md`) |
 
 Repository: <https://github.com/eighthlayerlabs/tidekeeper>, **public since 2026-12-22**
 (private before), branch `main`. Commits are signed off (DCO) as `Gustavo Esteban Borragán <eighthlayerlabs@proton.me>`
