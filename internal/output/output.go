@@ -45,6 +45,9 @@ func renderJSON(w io.Writer, p plan.Plan, pretty bool) error {
 	return writeJSON(w, p, pretty)
 }
 
+// JSON writes any report (for example explain --schedules) like the plan.
+func JSON(w io.Writer, v any, pretty bool) error { return writeJSON(w, v, pretty) }
+
 // writeJSON encodes any value as one JSON document (indented when pretty).
 func writeJSON(w io.Writer, v any, pretty bool) error {
 	var buf bytes.Buffer

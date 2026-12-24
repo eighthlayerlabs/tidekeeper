@@ -18,6 +18,7 @@ import (
 type explainFlags struct {
 	common
 	registry, repository, digest string
+	schedules                    string
 	planInputs
 }
 
@@ -31,8 +32,12 @@ func runExplain(b Binary, args []string, rt Runtime) int {
 	fs.StringVar(&f.registry, "registry", "", "explain only this registry")
 	fs.StringVar(&f.repository, "repository", "", "resolve this repository name")
 	fs.StringVar(&f.digest, "digest", "", "with --inventory-file: explain this manifest's decision")
+	fs.StringVar(&f.schedules, "schedules", "", "list the runs of rendered chart manifests (helm template output; - for stdin)")
 	if err := fs.Parse(args); err != nil {
 		return ExitUsage
+	}
+	if f.schedules != "" {
+		return explainSchedules(f, rt)
 	}
 	if f.config == "" {
 		writeLine(rt.Stderr, "explain: "+errNoConfig.Error())
@@ -58,6 +63,42 @@ func runExplain(b Binary, args []string, rt Runtime) int {
 	if err := withOutput(f.common, func(fh *os.File) error { return render(fh) }, func() error { return render(rt.Stdout) }); err != nil {
 		writeLine(rt.Stderr, "explain: "+err.Error())
 		return ExitInternal
+	}
+	return ExitOK
+}
+
+// explainSchedules reports when each tidekeeper workload of a rendered
+// chart runs, registries managed twice (exit 30) and overlapping runs.
+func explainSchedules(f explainFlags, rt Runtime) int {
+	in := rt.Stdin
+	if f.schedules != "-" {
+		fh, err := os.Open(f.schedules) // #nosec G304 -- the operator's rendered manifests
+		if err != nil {
+			writeLine(rt.Stderr, "explain: "+err.Error())
+			return ExitInput
+		}
+		defer func() { _ = fh.Close() }()
+		in = fh
+	} else if in == nil {
+		in = os.Stdin
+	}
+	rep, err := explain.Schedules(in, rt.Clock.Now(), 3)
+	if err != nil {
+		writeLine(rt.Stderr, "explain: "+err.Error())
+		return ExitInput
+	}
+	render := func(w io.Writer) error {
+		if f.outputFormat == output.FormatTable {
+			return explain.RenderSchedules(w, rep)
+		}
+		return output.JSON(w, rep, f.pretty)
+	}
+	if err := withOutput(f.common, func(fh *os.File) error { return render(fh) }, func() error { return render(rt.Stdout) }); err != nil {
+		writeLine(rt.Stderr, "explain: "+err.Error())
+		return ExitInternal
+	}
+	if len(rep.Errors) > 0 {
+		return ExitSemantic
 	}
 	return ExitOK
 }
