@@ -189,17 +189,10 @@ func next(cur *url.URL, links json.RawMessage) (*url.URL, error) {
 			Next string `json:"next"`
 		} `json:"pages"`
 	}
-	if len(links) == 0 || json.Unmarshal(links, &l) != nil || l.Pages.Next == "" {
+	if len(links) == 0 || json.Unmarshal(links, &l) != nil {
 		return nil, nil
 	}
-	u, err := cur.Parse(l.Pages.Next)
-	if err != nil {
-		return nil, err
-	}
-	if u.Scheme != cur.Scheme || u.Host != cur.Host {
-		return nil, fmt.Errorf("pagination points to another origin (%s://%s)", u.Scheme, u.Host)
-	}
-	return u, nil
+	return providers.SameOrigin(cur, l.Pages.Next)
 }
 
 // ListRepositories lists every repository of every registry the token sees.

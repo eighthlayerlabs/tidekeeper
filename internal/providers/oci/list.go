@@ -7,6 +7,8 @@ import (
 	"slices"
 	"sync"
 
+	godigest "github.com/opencontainers/go-digest"
+
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 	"oras.land/oras-go/v2/content"
 	"oras.land/oras-go/v2/errdef"
@@ -138,6 +140,11 @@ func (a *Adapter) resolveTags(ctx context.Context, r *remote.Repository, tags []
 func (a *Adapter) resolveRoots(ctx context.Context, r *remote.Repository, g *graph, roots []core.Digest) ([]ocispec.Descriptor, error) {
 	var todo []core.Digest
 	for _, d := range roots {
+		// Never a tag: a provider's root that is not a digest fails the
+		// listing rather than be resolved as a tag.
+		if err := godigest.Digest(d).Validate(); err != nil {
+			return nil, fmt.Errorf("root %q is not a digest: %w", d, err)
+		}
 		if _, tagged := g.tags[d]; !tagged && !slices.Contains(todo, d) {
 			todo = append(todo, d)
 		}
