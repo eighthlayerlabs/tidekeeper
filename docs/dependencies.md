@@ -252,6 +252,19 @@ OSV).
 | License | BSD-3-Clause (verify) |
 | Transitive modules | `golang.org/x/sys` (verify) |
 
+## Dependency review exceptions
+
+GitHub's dependency review (CI) reports a compound license for three modules because it also
+scans non-code files. The code is under an allowed license, so they are listed in
+`allow-dependencies-licenses` (added in F9b, 2026-12-24, when the nested `providers/ecr` and
+`providers/gar` modules required them again):
+
+| Module | Code license | Extra license detected |
+|---|---|---|
+| `github.com/opencontainers/go-digest` | Apache-2.0 | CC-BY-SA-4.0 for its documentation (`LICENSE.docs` in the repository, not in the module) |
+| `github.com/opencontainers/image-spec` | Apache-2.0 | a scanner reference (`LicenseRef-…`) in non-code files |
+| `golang.org/x/sys` | BSD-3-Clause | Google's patent grant (`PATENTS` file), reported as a `LicenseRef-scancode-…` |
+
 ## Toolchain (not linked into binaries)
 
 Pinned by version and verified by checksum or signature in `build/Dockerfile.dev` and the
