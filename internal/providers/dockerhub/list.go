@@ -166,26 +166,11 @@ func (a *Adapter) listTags(ctx context.Context, repo string) ([]tag, error) {
 			return nil, err
 		}
 		out = append(out, page.Results...)
-		if u, err = a.nextPage(u, page.Next); err != nil {
+		if u, err = providers.SameOrigin(u, page.Next); err != nil {
 			return nil, err
 		}
 	}
 	return out, nil
-}
-
-// nextPage follows Hub's absolute "next" URL on the same origin only.
-func (a *Adapter) nextPage(cur *url.URL, next string) (*url.URL, error) {
-	if next == "" {
-		return nil, nil
-	}
-	u, err := cur.Parse(next)
-	if err != nil {
-		return nil, err
-	}
-	if u.Scheme != cur.Scheme || u.Host != cur.Host {
-		return nil, fmt.Errorf("pagination points to another origin (%s://%s)", u.Scheme, u.Host)
-	}
-	return u, nil
 }
 
 // resolve HEADs every tag (no pull is counted).

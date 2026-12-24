@@ -101,6 +101,9 @@ func (a *Adapter) ListManifests(ctx context.Context, repo string) ([]core.Manife
 		return nil, err
 	}
 	ms := buildManifests(attrs, tags)
+	if err := providers.CheckDigests(ms); err != nil {
+		return nil, fmt.Errorf("%s: %w", repo, err)
+	}
 	providers.MarkSignatureTags(ms)
 	return ms, nil
 }

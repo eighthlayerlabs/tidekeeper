@@ -173,19 +173,9 @@ func (a *Adapter) ListManifests(ctx context.Context, repo string) ([]core.Manife
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", repo, err)
 	}
-	recs := make([]oci.Record, 0, len(versions))
-	roots := make([]core.Digest, 0, len(versions))
-	for _, v := range versions {
-		d := core.Digest(lastSegment(v.Name))
-		// Fail closed: a version not named by its digest would be walked as a tag.
-		if err := godigest.Digest(d).Validate(); err != nil {
-			return nil, fmt.Errorf("%s: version %q is not named by a digest", repo, v.Name)
-		}
-		rec := oci.Record{Digest: d, Created: known(v.CreateTime), Updated: known(v.UpdateTime), SizeBytes: int64(v.Metadata.ImageSizeBytes)}
-		for _, t := range tags[d] {
-			rec.Tags = append(rec.Tags, core.Tag{Name: t, Created: rec.Updated, Updated: rec.Updated})
-		}
-		recs, roots = append(recs, rec), append(roots, d)
+	recs, roots, err := records(versions, tags)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", repo, err)
 	}
 	graph, err := a.reg.ListManifestsFrom(ctx, repo, roots)
 	if err != nil {
@@ -199,6 +189,26 @@ func (a *Adapter) ListManifests(ctx context.Context, repo string) ([]core.Manife
 	}
 	providers.MarkSignatureTags(ms)
 	return ms, nil
+}
+
+// records turns the Artifact Registry versions and their tags into merge
+// records and walk roots.
+func records(versions []version, tags map[core.Digest][]string) ([]oci.Record, []core.Digest, error) {
+	recs := make([]oci.Record, 0, len(versions))
+	roots := make([]core.Digest, 0, len(versions))
+	for _, v := range versions {
+		d := core.Digest(lastSegment(v.Name))
+		// Fail closed: a version not named by its digest would be walked as a tag.
+		if err := godigest.Digest(d).Validate(); err != nil {
+			return nil, nil, fmt.Errorf("version %q is not named by a digest", v.Name)
+		}
+		rec := oci.Record{Digest: d, Created: known(v.CreateTime), Updated: known(v.UpdateTime), SizeBytes: int64(v.Metadata.ImageSizeBytes)}
+		for _, t := range tags[d] {
+			rec.Tags = append(rec.Tags, core.Tag{Name: t, Created: rec.Updated, Updated: rec.Updated})
+		}
+		recs, roots = append(recs, rec), append(roots, d)
+	}
+	return recs, roots, nil
 }
 
 // warnCleanupPolicies: native delete policies know nothing about

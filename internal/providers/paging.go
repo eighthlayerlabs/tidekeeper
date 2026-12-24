@@ -14,23 +14,34 @@ var linkNextRe = regexp.MustCompile(`<([^>]+)>\s*;\s*rel="?next"?`)
 
 // NextPage resolves the rel="next" Link of a paginated response against the
 // request URL. It returns nil when there is no next page. A next page on a
-// different scheme or host is rejected: following it would send credentials
-// to another server and allow probing internal networks (the class of
-// GO-2026-6497 in oras-go).
+// different scheme or host is rejected (SameOrigin).
 func NextPage(current *url.URL, link string) (*url.URL, error) {
 	m := linkNextRe.FindStringSubmatch(link)
 	if m == nil {
 		return nil, nil
 	}
-	ref, err := url.Parse(strings.TrimSpace(m[1]))
+	return SameOrigin(current, strings.TrimSpace(m[1]))
+}
+
+// SameOrigin resolves a provider's "next page" reference against the
+// request URL and returns nil when next is empty. A next page on a
+// different scheme or host is an error: following it would send the
+// credentials to another server and allow probing internal networks (the
+// class of GO-2026-6497 in oras-go). Every paginated listing goes through
+// it.
+func SameOrigin(current *url.URL, next string) (*url.URL, error) {
+	if next == "" {
+		return nil, nil
+	}
+	ref, err := url.Parse(next)
 	if err != nil {
-		return nil, fmt.Errorf("invalid Link header: %w", err)
+		return nil, fmt.Errorf("invalid next page %q: %w", next, err)
 	}
-	next := current.ResolveReference(ref)
-	if next.Scheme != current.Scheme || next.Host != current.Host {
-		return nil, fmt.Errorf("pagination Link points to another origin (%s://%s)", next.Scheme, next.Host)
+	u := current.ResolveReference(ref)
+	if u.Scheme != current.Scheme || u.Host != current.Host {
+		return nil, fmt.Errorf("pagination points to another origin (%s://%s)", u.Scheme, u.Host)
 	}
-	return next, nil
+	return u, nil
 }
 
 // SignatureTagArtifactType marks manifests reachable only through cosign's

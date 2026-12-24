@@ -124,6 +124,9 @@ func (a *Adapter) ListManifests(ctx context.Context, repo string) ([]core.Manife
 	for _, art := range arts {
 		out = append(out, toManifest(art))
 	}
+	if err := providers.CheckDigests(out); err != nil {
+		return nil, fmt.Errorf("%s: %w", repo, err)
+	}
 	slices.SortFunc(out, func(x, y core.Manifest) int { return strings.Compare(string(x.Digest), string(y.Digest)) })
 	providers.MarkSignatureTags(out)
 	return out, nil
