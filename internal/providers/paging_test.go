@@ -56,3 +56,26 @@ func TestMarkSignatureTags(t *testing.T) {
 		}
 	}
 }
+
+// FuzzSameOrigin: whatever a provider puts in its "next page" field, the
+// next request never leaves the origin of the current one (credentials).
+func FuzzSameOrigin(f *testing.F) {
+	for _, s := range []string{
+		"", "/v2/x?page=2", "https://api.example.com/v2/x?page=2", "https://evil.example.com/x",
+		"//evil.example.com/x", "http://api.example.com/x", "https://api.example.com:444/x",
+		"https://api.example.com@evil.example.com/", "\\\\evil.example.com", "%2F%2Fevil", "page=2",
+	} {
+		f.Add(s)
+	}
+	cur, _ := url.Parse("https://api.example.com/v2/repositories?page=1")
+	f.Fuzz(func(t *testing.T, next string) {
+		u, err := SameOrigin(cur, next)
+		if err == nil && u != nil && (u.Scheme != cur.Scheme || u.Host != cur.Host) {
+			t.Fatalf("next %q left the origin: %s", next, u)
+		}
+		u, err = NextPage(cur, "<"+next+`>; rel="next"`)
+		if err == nil && u != nil && (u.Scheme != cur.Scheme || u.Host != cur.Host) {
+			t.Fatalf("Link %q left the origin: %s", next, u)
+		}
+	})
+}

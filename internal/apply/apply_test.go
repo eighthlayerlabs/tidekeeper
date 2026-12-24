@@ -2,6 +2,7 @@ package apply
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math/rand/v2"
@@ -408,4 +409,27 @@ func TestSelectNeverExceedsEitherPlan(t *testing.T) {
 			}
 		}
 	}
+}
+
+// FuzzCheckReviewed: a plan file is user input: verifying it never panics,
+// and a file whose content does not match its hash is always rejected.
+func FuzzCheckReviewed(f *testing.F) {
+	fresh := plan.Plan{Mode: "plan", Provider: "oci", ConfigHash: "sha256:c", ReferenceTime: time.Date(2026, 12, 17, 0, 0, 0, 0, time.UTC)}
+	good := fresh
+	good.ReferenceTime = fresh.ReferenceTime.Add(-time.Hour)
+	good.PlanHash, _ = plan.Hash(good)
+	b, _ := json.Marshal(good)
+	f.Add(b)
+	f.Add([]byte(`{"mode":"plan","provider":"oci","planHash":"sha256:x"}`))
+	f.Add([]byte(`{}`))
+	f.Fuzz(func(t *testing.T, raw []byte) {
+		var reviewed plan.Plan
+		if json.Unmarshal(raw, &reviewed) != nil {
+			return
+		}
+		err := CheckReviewed(reviewed, fresh, 24*time.Hour)
+		if h, herr := plan.Hash(reviewed); herr == nil && h != reviewed.PlanHash && err == nil {
+			t.Fatalf("a plan whose hash does not match was accepted: %s", raw)
+		}
+	})
 }
