@@ -63,7 +63,7 @@ cover: ## Coverage with thresholds (ADR 0019)
 	$(DEV) hack/cover.sh
 
 ## --- Tests ------------------------------------------------------------------
-.PHONY: chart-schema chart-docs test-unit test-race test-fuzz test-contract test-integration test-harbor test-usage test-e2e test-chart test-security test-wizard test-all
+.PHONY: chart-schema chart-docs test-unit test-race test-fuzz test-contract test-integration test-zot test-harbor test-usage test-e2e test-chart test-security test-wizard test-all
 test-unit: ## Unit tests for every module
 	$(DEV) hack/test.sh unit
 test-race: ## Unit tests with the race detector
@@ -75,6 +75,9 @@ test-contract: ## Provider contract tests against recorded/spec-shaped HTTP fixt
 test-integration: DEV_NETWORK = $(REGISTRY_NET)
 test-integration: ## Tests against the local OCI registry (needs registry-up)
 	$(DEV) hack/test.sh integration
+test-zot: DEV_NETWORK = container:tidekeeper-zot
+test-zot: ## The integration tests against Zot, which has the referrers API (needs zot-up)
+	$(DEV) env TK_REGISTRY=localhost:5000 hack/test.sh integration
 test-harbor: DEV_NETWORK = container:nginx
 test-harbor: ## Harbor adapter tests against the local Harbor (needs harbor-up)
 	$(DEV) env TK_HARBOR_ADMIN_PASSWORD="$$(cat tmp/harbor/admin.password 2>/dev/null)" hack/test.sh harbor
@@ -111,12 +114,16 @@ run-local: ## Seed the local registry and plan against it (needs registry-up)
 	$(DEV) env FORMAT=$(FORMAT) hack/run-local.sh plan
 
 ## --- Local infrastructure ----------------------------------------------------
-.PHONY: registry-up registry-ls registry-down harbor-up harbor-down kind-up kind-down
+.PHONY: registry-up registry-ls registry-down zot-up zot-down harbor-up harbor-down kind-up kind-down
 registry-up: ## Start distribution/distribution on localhost:5000 (deletes enabled)
 	$(DEV) hack/registry.sh up
 registry-ls: DEV_NETWORK = $(REGISTRY_NET)
 registry-ls: ## List the local registry: repository, tag, digest, kind, created (REPO=prefix)
 	$(DEV) env REPO=$(REPO) hack/registry-ls.sh
+zot-up: ## Start Zot on localhost:5001, a second registry with the referrers API (for test-zot)
+	$(DEV) hack/zot.sh up
+zot-down: ## Stop Zot
+	$(DEV) hack/zot.sh down
 registry-down: ## Stop the local registry
 	$(DEV) hack/registry.sh down
 harbor-up: ## Start a throwaway local Harbor on :8090 for the Harbor adapter (host; amd64 images)

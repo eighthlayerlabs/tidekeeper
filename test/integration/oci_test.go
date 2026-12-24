@@ -121,10 +121,11 @@ func TestListing(t *testing.T) {
 	idx := pushed(p.Index(ctx, repo, []ocispec.Descriptor{c1, c2}, []seed.Platform{amd64, arm64}, "multi"))
 	pushed(p.Referrer(ctx, repo, img, "application/vnd.example.signature"))
 
-	// registry:3 has no referrers API: oras-go must have created the
-	// tag-schema tag, otherwise the exclusion checked below is vacuous.
-	if raw := rawTags(t, repo); !strings.Contains(raw, `"sha256-`) {
-		t.Fatalf("expected a referrers tag-schema tag, got %s", raw)
+	// Without the referrers API (registry:3), oras-go must have created the
+	// tag-schema tag, otherwise the exclusion checked below is vacuous; with
+	// it (Zot), there is no such tag.
+	if raw := rawTags(t, repo); strings.Contains(raw, `"sha256-`) == hasReferrersAPI(t, repo, img) {
+		t.Fatalf("referrers API %v, but tags %s", hasReferrersAPI(t, repo, img), raw)
 	}
 	a := adapter(t)
 	repos := must[[]string](t)(a.ListRepositories(ctx))
@@ -156,6 +157,19 @@ func TestListing(t *testing.T) {
 			}
 		}
 	}
+}
+
+// hasReferrersAPI reports whether the registry answers the referrers API
+// for subject (Zot does, registry:3 does not).
+func hasReferrersAPI(t *testing.T, repo string, subject ocispec.Descriptor) bool {
+	t.Helper()
+	req, _ := http.NewRequestWithContext(context.Background(), http.MethodGet, "http://"+endpoint+"/v2/"+repo+"/referrers/"+subject.Digest.String(), nil)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	return resp.StatusCode == http.StatusOK
 }
 
 // rawTags returns the registry's tags/list response body.
@@ -360,12 +374,15 @@ func TestPlanThenAdapterDelete(t *testing.T) {
 		t.Fatalf("plan:\n%s", first)
 	}
 
+	// In apply's order: an index before its children (Zot refuses to delete
+	// a manifest an index still references, with 405 DENIED).
+	var deletes []core.Digest
+	for _, name := range []string{"oldindex", "old", "oldchild-a", "oldchild-b"} {
+		deletes = append(deletes, d[name])
+	}
 	a := adapter(t)
 	for pass, wantOutcome := range []providers.Outcome{providers.Deleted, providers.NoOp} {
-		for dg, dec := range got {
-			if dec != core.DecisionDelete {
-				continue
-			}
+		for _, dg := range deletes {
 			if o, err := a.Delete(ctx, repo, dg); err != nil || o != wantOutcome {
 				t.Fatalf("pass %d delete %s: %v %v", pass, dg, o, err)
 			}
