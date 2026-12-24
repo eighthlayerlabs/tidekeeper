@@ -93,7 +93,7 @@ chart-schema: ## Regenerate charts/tidekeeper/values.schema.json from the config
 	$(DEV) hack/chart.sh schema
 chart-docs: ## Regenerate charts/tidekeeper/README.md (helm-docs)
 	$(DEV) hack/chart.sh docs
-test-security: ## Secret scanning and output redaction tests
+test-security: ## Secret scanning and the security invariants of test/security (secrets, deletes by digest, redirects, token realms, fail-closed usage)
 	$(DEV) hack/test.sh security
 test-wizard: ## init wizard: answer files per provider must produce valid configurations
 	$(DEV) hack/test.sh wizard

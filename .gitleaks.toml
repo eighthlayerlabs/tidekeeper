@@ -1,0 +1,10 @@
+# gitleaks: the default rules, minus the gitignored local directories that
+# hold throwaway credentials (tmp/: the local Harbor, kind and the dry-run
+# signing key; dist/ and bin/: build output). They are never committed, and
+# `gitleaks git` still scans the whole history.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "gitignored local artifacts"
+paths = ['''^(\./)?(tmp|dist|bin|\.cache)/''']
