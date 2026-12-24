@@ -1,0 +1,97 @@
+name: release
+
+# release-please opens and updates the release PR from Conventional Commits;
+# merging it tags vX.Y.Z and creates the GitHub release. Then the assets
+# are built by the same script as `make release-dry-run`, signed keylessly
+# with this workflow's identity (Sigstore), and the images and the chart
+# are pushed to ghcr.io and signed (ADR 0021, 0046).
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      created: ${{ steps.rp.outputs.release_created }}
+      tag: ${{ steps.rp.outputs.tag_name }}
+      version: ${{ steps.rp.outputs.version }}
+    steps:
+      - id: rp
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  publish:
+    needs: release-please
+    if: needs.release-please.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # release assets, nested module tags
+      packages: write   # ghcr.io images and chart
+      id-token: write   # keyless signing
+    env:
+      VERSION: ${{ needs.release-please.outputs.version }}
+      TAG: ${{ needs.release-please.outputs.tag }}
+      IMAGES: ghcr.io/${{ github.repository_owner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.tag }}
+          persist-credentials: false
+      - name: Build the development image
+        run: make dev-image
+      - name: Binaries, SBOMs, chart, checksums
+        run: make release VERSION="$VERSION"
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Sign the checksums (keyless)
+        run: cosign sign-blob --yes --bundle dist/SHA256SUMS.sigstore.json dist/SHA256SUMS
+      - name: Upload the release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$TAG" --clobber dist/*.tar.gz dist/*.spdx.json dist/tidekeeper-*.tgz \
+            dist/SHA256SUMS dist/SHA256SUMS.sigstore.json
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Multi-arch images from the released binaries, signed
+        run: |
+          for dir in dist/images/*; do
+            name="$(basename "$dir")"; provider="${name#tidekeeper-}"; [ "$name" = tidekeeper ] && provider=all
+            ref="$IMAGES/$name:$VERSION"
+            docker buildx build --platform linux/amd64,linux/arm64 -f build/Dockerfile.binary \
+              --build-arg PROVIDER="$provider" --build-arg VERSION="$VERSION" \
+              --provenance=mode=max --sbom=true --push --metadata-file "/tmp/$name.json" -t "$ref" "$dir"
+            digest="$(jq -r '."containerimage.digest"' "/tmp/$name.json")"
+            cosign sign --yes "$IMAGES/$name@$digest"
+          done
+      - name: Push the chart (OCI) and sign it
+        run: |
+          out="$(helm push "dist/tidekeeper-$VERSION.tgz" "oci://$IMAGES/charts" 2>&1)"; echo "$out"
+          digest="$(printf '%s\n' "$out" | awk '/^Digest:/ {print $2}')"
+          cosign sign --yes "$IMAGES/charts/tidekeeper@$digest"
+      - name: Tag the nested Go modules (ADR 0021)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha="$(git rev-list -n 1 "$TAG")"
+          for m in allinone providers/*/; do
+            m="${m%/}"
+            gh api "repos/${{ github.repository }}/git/refs" -f ref="refs/tags/$m/$TAG" -f sha="$sha" > /dev/null
+          done

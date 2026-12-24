@@ -24,16 +24,15 @@ ctx="$(kubectl config current-context)"
 docker inspect tidekeeper-registry > /dev/null 2>&1 || die "no local registry: run 'make registry-up' first"
 docker network connect kind tidekeeper-registry 2> /dev/null || true
 
-# The release Dockerfile needs BuildKit, which the dev container's docker
-# client lacks; the e2e image is the same static binary on the same pinned
-# distroless base (CI builds and scans the release images).
+# Like the release images: the static binary packaged by
+# build/Dockerfile.binary (the dev container's docker has no BuildKit).
 info "building ${IMAGE_REPO}/tidekeeper-oci:${TAG} and loading it into kind"
 ctxdir=tmp/e2e/image
 mkdir -p "$ctxdir"
-CGO_ENABLED=0 GOOS=linux GOARCH="$(go env GOARCH)" go build -trimpath -ldflags '-s -w' -o "$ctxdir/tidekeeper" ./cmd/tidekeeper-oci
-runtime="$(sed -n 's/^ARG RUNTIME_IMAGE=//p' build/Dockerfile)"
-printf 'FROM %s\nCOPY tidekeeper /usr/local/bin/tidekeeper\nUSER 65532:65532\nENTRYPOINT ["/usr/local/bin/tidekeeper"]\n' "$runtime" > "$ctxdir/Dockerfile"
-docker build -q -t "${IMAGE_REPO}/tidekeeper-oci:${TAG}" "$ctxdir" > /dev/null
+arch="$(go env GOARCH)"
+CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -ldflags '-s -w' -o "$ctxdir/$arch/tidekeeper" ./cmd/tidekeeper-oci
+cp build/Dockerfile.binary "$ctxdir/Dockerfile"
+docker build -q --build-arg TARGETARCH="$arch" -t "${IMAGE_REPO}/tidekeeper-oci:${TAG}" "$ctxdir" > /dev/null
 kind load docker-image "${IMAGE_REPO}/tidekeeper-oci:${TAG}" --name "$NAME" > /dev/null
 
 info "seeding the demo images"
