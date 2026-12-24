@@ -1,0 +1,9 @@
+provider: ghcr
+registries:
+  - name: main
+    endpoint: ghcr.io
+    repositories: [example-org/web, example-org/tools/cli]
+    auth: {type: static-token, secrets: {token: env:GHCR_TOKEN}}
+    delete: {olderThanDays: 30, untagged: true}
+    keep: {newest: 10}
+unmonitoredReason: images run on VMs outside Kubernetes, reviewed by hand

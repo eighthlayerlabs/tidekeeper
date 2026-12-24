@@ -1,0 +1,9 @@
+provider: oci
+registries:
+  - name: mirror
+    endpoint: registry.example.com
+    auth: {type: basic, params: {username: ci}, secrets: {password: env:REGISTRY_PASSWORD}}
+    delete: {olderThanDays: 30}
+    keep: {newest: 10, tags: [latest]}
+clusters:
+  - {name: prod-eu, inCluster: true}

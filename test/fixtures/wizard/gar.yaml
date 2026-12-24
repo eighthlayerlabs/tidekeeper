@@ -1,0 +1,10 @@
+provider: gar
+registries:
+  - name: main
+    endpoint: europe-west1-docker.pkg.dev
+    repositories: [my-project/apps/web, my-project/apps/api]
+    auth: {type: workload-identity}
+    delete: {olderThanDays: 60}
+    keep: {newest: 5}
+clusters:
+  - {name: prod-eu, inCluster: true}

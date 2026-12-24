@@ -1,0 +1,11 @@
+# Answers the rules skill produces for: "keep the last 5 builds and every
+# release, delete what is older than two weeks or untagged".
+provider: oci
+registries:
+  - name: main
+    endpoint: registry.example.com
+    auth: {type: basic, params: {username: ci}, secrets: {password: env:REGISTRY_PASSWORD}}
+    delete: {olderThanDays: 14, untagged: true}
+    keep: {newest: 5, prefixes: [release-], semverPerMajor: 3}
+clusters:
+  - {name: prod-eu, inCluster: true}

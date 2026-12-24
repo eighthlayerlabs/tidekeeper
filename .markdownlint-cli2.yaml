@@ -12,6 +12,7 @@ globs:
   - "**/*.md"
 ignores:
   - "bin/**"
+  - "tmp/**"
   - "dist/**"
   - "CODE_OF_CONDUCT.md"
   - "docs/deps-report.md"

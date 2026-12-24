@@ -1,0 +1,15 @@
+# Answers the setup skill produces for: self-hosted Harbor, robot account,
+# keep the 10 newest and releases, delete untagged and 60-day-old images.
+provider: harbor
+registries:
+  - name: harbor
+    endpoint: harbor.example.com
+    auth:
+      type: robot-account
+      params: {username: "robot$team-a+tidekeeper"}
+      secrets: {password: env:HARBOR_PASSWORD}
+    delete: {olderThanDays: 60, untagged: true}
+    keep: {newest: 10, prefixes: [release-]}
+clusters:
+  - {name: prod-eu, inCluster: true}
+safeguards: {minAge: 7d, minKeep: 3, maxDeletePercent: 50}

@@ -87,7 +87,7 @@ test-chart: ## Chart lint, unittest, kubeconform, schema (F11)
 	$(DEV) hack/test.sh chart
 test-security: ## Secret scanning and output redaction tests
 	$(DEV) hack/test.sh security
-test-wizard: ## Wizard tests (F10)
+test-wizard: ## init wizard: answer files per provider must produce valid configurations
 	$(DEV) hack/test.sh wizard
 test-all: ## Every test suite implemented so far
 	$(DEV) hack/test.sh all

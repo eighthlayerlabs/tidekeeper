@@ -23,7 +23,7 @@ OSV).
 | `tidekeeper-gar` | + `golang.org/x/oauth2` (`google` package) | 6.6 MB / 2 |
 | `tidekeeper-do` | core only (REST over net/http, per `providers/digitalocean.md`) | stdlib baseline |
 | `tidekeeper` (all-in-one; in the root module until F5, ADR 0029) | union of the above | ≈ 50 MB / up to ~96 with all SDKs; lower with identity-only SDKs |
-| `tidekeeper-init` | core + `golang.org/x/term` | not measured |
+| `tidekeeper-init` | core only (F10: line-based prompts, no `golang.org/x/term`) | measured: 6.9 MB / 3 modules |
 
 ## Entries
 
@@ -241,10 +241,11 @@ OSV).
 | License | MIT (verify if ever added) |
 | Transitive modules | 6 measured |
 
-### golang.org/x/term
+### golang.org/x/term (not added)
 
 | Field | Value |
 |---|---|
+| Status | **Not added (F10, ADR 0044):** the wizard uses line-based prompts with numbered choices (`bufio`), so it needs no raw mode |
 | Purpose | Raw terminal mode for interactive selection in the wizard |
 | Binaries | `tidekeeper-init`, all-in-one (`init`) |
 | Stdlib alternative | line-based prompts only (`bufio`) |

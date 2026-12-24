@@ -1,0 +1,9 @@
+provider: digitalocean
+registries:
+  - name: do
+    endpoint: registry.digitalocean.com
+    auth: {type: static-token, secrets: {token: file:/var/run/secrets/tidekeeper/do-token}}
+    delete: {olderThanDays: 14, untagged: true}
+    keep: {newest: 5}
+clusters:
+  - {name: prod-ams, inCluster: true}

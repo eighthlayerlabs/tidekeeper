@@ -1,0 +1,10 @@
+provider: harbor
+registries:
+  - name: harbor
+    endpoint: harbor.example.com
+    auth: {type: robot-account, params: {username: "robot$team-a+tidekeeper"}, secrets: {password: env:HARBOR_PASSWORD}}
+    transport: {caFile: /etc/tidekeeper/ca.pem}
+    delete: {notPulledSinceDays: 60, untagged: true}
+    keep: {newest: 10, prefixes: [release-]}
+clusters:
+  - {name: prod-eu, inCluster: true}
