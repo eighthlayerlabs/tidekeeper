@@ -109,8 +109,6 @@ local file outside the repository (e.g. `~/.config/tidekeeper/sandbox.env`, mode
 - Cloud workload identity (EKS/GKE/AKS tokens) towards remote clusters is not implemented;
   validation rejects `workload-identity` for clusters.
 - Text log colors: not implemented (plain text).
-- Provider modules use `replace` to the working tree (ADR 0035): `go install …@version` works
-  only for `tidekeeper-oci`.
 - ACR adapter never contacted a real registry: contract fixtures are synthesized from the
   OpenAPI spec. Open items in `docs/providers/acr.md` §10-11 need a sandbox registry and the
   owner's explicit permission (spec 11.3).

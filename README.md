@@ -55,6 +55,14 @@ More in [how tidekeeper works](docs/guides/concepts.md).
 - **Binaries:** release archives for Linux and macOS (amd64, arm64) on
   [GitHub Releases](https://github.com/eighthlayerlabs/tidekeeper/releases), with a signed
   `SHA256SUMS`. Verify them as described in [`docs/operations.md`](docs/operations.md#verifying-a-release).
+- **Go:** every binary installs with `go install`, for example
+
+  ```sh
+  go install github.com/eighthlayerlabs/tidekeeper/cmd/tidekeeper-oci@latest
+  go install github.com/eighthlayerlabs/tidekeeper/providers/acr/cmd/tidekeeper-acr@latest
+  go install github.com/eighthlayerlabs/tidekeeper/allinone/cmd/tidekeeper@latest
+  ```
+
 - **Container images:** one per binary of the [Providers](#providers) table, for example
   `ghcr.io/eighthlayerlabs/tidekeeper-oci`, signed like the archives.
 - **Helm chart:** one chart for every provider ([chart README](charts/tidekeeper/README.md)):
