@@ -29,8 +29,8 @@ Start a new session in the repository root with:
 | F9a Harbor/OVH adapter, tested against a local Harbor v2.16.0 (`make harbor-up`, `make test-harbor`) | done (ADR 0042) |
 | F9b GHCR, Docker Hub, DigitalOcean, GAR, ECR adapters, experimental until a sandbox | done (ADR 0043) |
 | F10 `init` wizard (`tidekeeper-init`), agent skills (D22) | done (ADR 0044) |
-| F11 Helm chart, e2e in kind, `explain --schedules`, liveness | **next** |
-| F12 | pending (spec phases; `docs/design.md` §11) |
+| F11 Helm chart, e2e in kind, `explain --schedules`, liveness | done (ADR 0045) |
+| F12 reference docs, release (binaries, checksums, SBOM, signing, images) | **next** |
 
 Repository: <https://github.com/eighthlayerlabs/tidekeeper>, **public since 2026-12-22**
 (private before), branch `main`. Commits are signed off (DCO) as `Gustavo Esteban Borragán <eighthlayerlabs@proton.me>`
@@ -104,7 +104,7 @@ local file outside the repository (e.g. `~/.config/tidekeeper/sandbox.env`, mode
 
 ## Known pending items
 
-- `explain --schedules` and Go/Helm validation parity: F11.
+- `explain --schedules` and Go/Helm validation parity: done in F11 (ADR 0045).
 - Text log colors: not implemented (plain text).
 - Provider modules use `replace` to the working tree (ADR 0035): `go install …@version` works
   only for `tidekeeper-oci`.
