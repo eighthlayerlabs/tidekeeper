@@ -52,7 +52,7 @@ ls /var/lib/registry/docker/registry/v2/repositories/demo/web/_manifests/tags/
 make test-chart     # schema and README up to date, helm lint, unittest, kubeconform, Go/Helm parity
 make chart-schema   # after changing schema/config.v1.schema.json or values.schema.tmpl.json
 make chart-docs     # after changing values.yaml comments or README.md.gotmpl
-make registry-up kind-up test-e2e   # install the chart in kind against registry:3
+make registry-up kind-up test-e2e   # install the chart in kind against registry:3, in each mode
 ```
 
 ### Generated documents and releases

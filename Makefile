@@ -82,7 +82,7 @@ test-usage: DEV_NETWORK = kind
 test-usage: ## Cluster tests against kind: cluster preflight and the usage collector (needs kind-up; registry-up optional)
 	$(DEV) hack/test.sh usage
 test-e2e: DEV_NETWORK = kind
-test-e2e: ## Chart end-to-end test in kind against registry:3 (needs kind-up, registry-up)
+test-e2e: ## Chart end-to-end test in kind against registry:3, Job, CronJob and Deployment modes (needs kind-up, registry-up)
 	$(DEV) hack/test.sh e2e
 test-chart: ## Chart: schema and README up to date, lint, unittest, kubeconform, Go/Helm parity
 	$(DEV) hack/test.sh chart
