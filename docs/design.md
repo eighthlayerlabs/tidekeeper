@@ -211,7 +211,13 @@ Remote cluster access: `research/cluster-access.md` (to become `guides/cluster-a
 - Collector RBAC: get/list on workload kinds and namespaces only; no secrets (except opt-in Helm
   collector with its own ServiceAccount and namespaced Roles).
 - Secrets only by reference (env, file, mounted Secret, external manager); never logged; central
-  redaction; discouraged authTypes blocked without an explicit, recorded exception.
+  redaction of every value read, of Authorization values and JWTs, in logs, command output and
+  report files (a plan is redacted before it is hashed); discouraged authTypes blocked without
+  an explicit, recorded exception.
+- `make test-security` (CI) checks these invariants black-box in `test/security`: no secret in
+  any output even when a registry echoes it, deletes only by digest, credentials never follow a
+  redirect to another host, token realms on internal addresses refused, unknown usage deletes
+  nothing.
 - Cluster allowlist: only declared clusters are contacted.
 - Images: distroless/static or scratch, nonroot, no shell; signed with cosign; SBOM attached.
 - Disclaimer and recovery guidance (ADR 0031).

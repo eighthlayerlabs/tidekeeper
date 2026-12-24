@@ -47,10 +47,8 @@ harbor() {
 security() {
   info "gitleaks (working tree)"
   gitleaks dir --no-banner --redact .
-  # Security-tagged tests (build tag "security") run when test/security exists.
-  if compgen -G "test/security/*_test.go" > /dev/null; then
-    go test -tags security ./test/security/...
-  fi
+  info "security invariants (test/security)"
+  go test -count=1 -tags security ./test/security/...
 }
 
 case "${1:?suite required}" in

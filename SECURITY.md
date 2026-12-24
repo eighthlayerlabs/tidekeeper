@@ -20,6 +20,8 @@ Until 1.0, only the latest release receives security fixes.
   is in use according to its declared usage sources, or deletes with only one of the two apply
   keys, is treated as a security issue.
 - Secrets must never appear in logs, reports or images; any leak is a security issue.
+- `test/security` (`make test-security`, run in CI) holds a black-box test per invariant; a fix
+  for a reported issue adds one.
 
 ## Disclaimer
 
