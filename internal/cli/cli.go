@@ -85,6 +85,7 @@ var commands = map[string]func(Binary, []string, Runtime) int{
 	"collect":   runCollect,
 	"apply":     runApply,
 	"run":       runScheduled,
+	"health":    runHealth,
 }
 
 // RunWith executes the command line with an explicit runtime.
@@ -135,6 +136,7 @@ func printUsage(b Binary, w io.Writer) {
 		"  plan      compute a plan (never deletes)\n"+
 		"  apply     delete what a fresh plan (and --plan-file, if given) decides; needs both keys\n"+
 		"  run       apply on a cron schedule (--schedule or the file's schedule), one run at a time\n"+
+		"  health    liveness check of run --heartbeat-file\n"+
 		"  version   print build information", b.Name, strings.Join(b.Providers, ", ")))
 	names := make([]string, 0, len(b.Extra))
 	for n := range b.Extra {
