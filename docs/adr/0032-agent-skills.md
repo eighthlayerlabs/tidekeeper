@@ -1,6 +1,6 @@
 # 0032. Agent skills for guided setup
 
-- Status: proposed (shape to be settled as D22 in F10)
+- Status: accepted (shape settled as D22 in ADR 0044, F10)
 - Date: 2026-12-17
 - Deciders: owner (R1)
 
