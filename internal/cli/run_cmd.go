@@ -15,11 +15,12 @@ import (
 // that run. Without both keys each run is a plan.
 func runScheduled(b Binary, args []string, rt Runtime) int {
 	var c common
-	var registry, spec string
+	var registry, spec, heartbeatFile string
 	fs := newFlagSet("run", rt)
 	c.register(fs, rt)
 	fs.StringVar(&registry, "registry", "", "run only this registry")
 	fs.StringVar(&spec, "schedule", "", "cron expression (5 fields, @daily..., CRON_TZ=Zone prefix); default: the file's schedule")
+	fs.StringVar(&heartbeatFile, "heartbeat-file", "", "keep this file fresh for a liveness probe (`health`)")
 	if err := fs.Parse(args); err != nil {
 		return ExitUsage
 	}
@@ -47,8 +48,29 @@ func runScheduled(b Binary, args []string, rt Runtime) int {
 	if sleep == nil {
 		sleep = schedule.RealSleep
 	}
+	job, err := withHeartbeat(scheduledJob(b, c, rt, registry, log), heartbeatFile, rt)
+	if err != nil {
+		writeLine(rt.Stderr, "run: heartbeat: "+err.Error())
+		return ExitUsage
+	}
 	log.Info("scheduler started", "schedule", sched.String(), "apply", c.apply)
-	return schedule.Loop(rt.context(), sched, rt.Clock, sleep, scheduledJob(b, c, rt, registry, log), log)
+	return schedule.Loop(rt.context(), sched, rt.Clock, sleep, job, log)
+}
+
+// withHeartbeat marks each run in the heartbeat file, when one is set.
+func withHeartbeat(job schedule.Job, file string, rt Runtime) (schedule.Job, error) {
+	if file == "" {
+		return job, nil
+	}
+	hb, err := startHeartbeat(rt.context(), file, rt.Clock.Now)
+	if err != nil {
+		return nil, err
+	}
+	return func(ctx context.Context) int {
+		hb.set("running")
+		defer hb.set("idle")
+		return job(ctx)
+	}, nil
 }
 
 func scheduleFor(flag, file string) (*schedule.Schedule, error) {
