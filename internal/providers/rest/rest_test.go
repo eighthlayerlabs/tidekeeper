@@ -138,3 +138,17 @@ func TestCancelWhileWaiting(t *testing.T) {
 		t.Error("garbage has no message")
 	}
 }
+
+// FuzzRetryAfter: a server's Retry-After never yields a negative wait
+// (an overflow would retry at once, hammering a rate-limited API).
+func FuzzRetryAfter(f *testing.F) {
+	for _, s := range []string{"", "0", "30", "-1", "9223372036854775807", "99999999999", "Wed, 21 Oct 2026 07:28:00 GMT", "1e9"} {
+		f.Add(s)
+	}
+	f.Fuzz(func(t *testing.T, v string) {
+		resp := &http.Response{StatusCode: http.StatusTooManyRequests, Header: http.Header{"Retry-After": {v}}}
+		if d, limited := RetryAfter(resp, time.Now()); !limited || d < 0 {
+			t.Fatalf("Retry-After %q: %v %v", v, d, limited)
+		}
+	})
+}

@@ -225,10 +225,13 @@ Remote cluster access: `research/cluster-access.md` (to become `guides/cluster-a
 ## 10. Testing strategy
 
 Spec section 7. Unit (rules, safeguards, config, validation, decision properties), fuzzing
-(parsers, references, cron, semver), golden files (plans, logs), contract tests per provider with
-sanitized HTTP fixtures, integration against `distribution/distribution` in a container, usage
-tests and E2E in kind, chart tests (lint, unittest, kubeconform, schema, Go/Helm validator
-parity), security tests (no secrets in output/fixtures), dependency isolation checks per binary.
+(configuration, manifests, references, cron, semver, and everything read from outside: provider
+responses, pagination links, `Retry-After`, referrers, usage snapshots, kubeconfigs, plan
+files; every `Fuzz*` target runs in CI for 10 s and nightly for longer), golden files (plans,
+logs), contract tests per provider with sanitized HTTP fixtures, integration against
+`distribution/distribution` in a container, usage tests and E2E in kind, chart tests (lint,
+unittest, kubeconform, schema, Go/Helm validator parity), security tests (`test/security`),
+dependency isolation checks per binary.
 Coverage thresholds: ADR 0019.
 
 ## 11. Phases

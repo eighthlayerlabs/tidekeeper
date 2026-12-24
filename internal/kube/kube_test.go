@@ -190,3 +190,30 @@ func TestUnsupportedAndInvalid(t *testing.T) {
 		}
 	}
 }
+
+// FuzzKubeconfig: a kubeconfig is read from a secret: whatever it holds,
+// parsing never panics, never disables TLS verification, and a server
+// other than the allowlisted endpoint is refused.
+func FuzzKubeconfig(f *testing.F) {
+	const endpoint = "https://k8s.example.com:6443"
+	ca := base64.StdEncoding.EncodeToString([]byte("not a certificate"))
+	for _, user := range []string{"{token: t}", "{}", "{exec: {command: x}}", "{client-certificate-data: AA==, client-key-data: AA==}"} {
+		f.Add(kubeconfigYAML(endpoint, ca, user))
+	}
+	f.Add(strings.Replace(kubeconfigYAML(endpoint, ca, "{token: t}"), "server:", "insecure-skip-tls-verify: true, server:", 1))
+	f.Add(kubeconfigYAML("https://10.0.0.1:6443", ca, "{token: t}"))
+	f.Add(":\n- [")
+	f.Fuzz(func(t *testing.T, kc string) {
+		cl := config.Cluster{Name: "c", Endpoint: endpoint, Auth: config.AuthRef{AuthType: "kubeconfig", SecretRefs: map[string]config.SecretRef{"kubeconfig": {Env: "KC"}}}}
+		cfg, err := ConfigFor(cl, env(t.TempDir(), map[string]string{"KC": kc}))
+		if err != nil {
+			return
+		}
+		if cfg.TLS != nil && cfg.TLS.InsecureSkipVerify {
+			t.Fatalf("TLS verification disabled by:\n%s", kc)
+		}
+		if cfg.Server == nil || "https://"+cfg.Server.Host != endpoint {
+			t.Fatalf("server %v is not the allowlisted endpoint:\n%s", cfg.Server, kc)
+		}
+	})
+}
