@@ -6,7 +6,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/eighthlayerlabs/tidekeeper/internal/auth"
 	"github.com/eighthlayerlabs/tidekeeper/internal/config"
@@ -60,18 +59,6 @@ func TestNoCredentialsOnRedirect(t *testing.T) {
 	a := fakeAdapter(t, srv, user)
 	if _, err := a.ListRepositories(t.Context()); err == nil || !strings.Contains(err.Error(), "302") {
 		t.Errorf("want the redirect reported as an error, got %v", err)
-	}
-}
-
-func TestKnown(t *testing.T) {
-	never := time.Date(1, 1, 1, 0, 0, 0, 0, time.UTC) // Harbor's "never pulled"
-	for _, in := range []time.Time{{}, never, time.Unix(0, 0)} {
-		if !known(in).IsZero() {
-			t.Errorf("%s must be unknown", in)
-		}
-	}
-	if at := time.Date(2026, 12, 23, 22, 40, 0, 0, time.FixedZone("x", 3600)); !known(at).Equal(at) || known(at).Location() != time.UTC {
-		t.Errorf("known dates are kept, in UTC: %s", known(at))
 	}
 }
 

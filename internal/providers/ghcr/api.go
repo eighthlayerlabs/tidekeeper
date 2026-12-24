@@ -15,13 +15,8 @@ import (
 
 const maxPages = 10000 // fail instead of looping
 
-// errNotFound and errRateLimited are the shared REST client's.
-var (
-	errNotFound    = rest.ErrNotFound
-	errRateLimited = rest.ErrRateLimited
-	maxRetries     = rest.MaxRetries
-	maxWait        = rest.MaxWait
-)
+// errNotFound is the shared REST client's.
+var errNotFound = rest.ErrNotFound
 
 func (a *Adapter) newClient(t http.RoundTripper) *rest.Client {
 	return &rest.Client{

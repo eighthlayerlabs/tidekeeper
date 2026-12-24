@@ -1,7 +1,7 @@
 // Package ocitest is an in-memory OCI Distribution registry for the unit
 // and contract tests of adapters that read the manifest graph through the
-// oci adapter (GHCR, Docker Hub, DigitalOcean, GAR, ECR). It serves tags,
-// manifests and blobs, deletes manifests and checks optional basic auth;
+// oci adapter (GHCR, Docker Hub, DigitalOcean). It serves tags, manifests
+// and blobs, deletes manifests and checks optional basic auth;
 // it is never linked into a binary.
 package ocitest
 
@@ -147,6 +147,10 @@ func (r *Registry) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 }
 
 func (r *Registry) serveTags(w http.ResponseWriter, repo string) {
+	if _, ok := r.manifests[repo]; !ok {
+		writeErr(w, http.StatusNotFound, "NAME_UNKNOWN") // as distribution answers
+		return
+	}
 	var tags []string
 	for t := range r.tags[repo] {
 		tags = append(tags, t)

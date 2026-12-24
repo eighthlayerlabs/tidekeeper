@@ -56,10 +56,7 @@ func (a *Adapter) batchDelete(ctx context.Context, repo string, id types.ImageId
 	out, err := a.api.BatchDeleteImage(ctx, &ecr.BatchDeleteImageInput{
 		RegistryId: aws.String(a.account), RepositoryName: aws.String(repo), ImageIds: []types.ImageIdentifier{id},
 	})
-	if errors.Is(classify(err), providers.ErrRepositoryNotFound) {
-		return providers.NoOp, nil
-	}
-	if err != nil {
+	if err != nil { // a missing repository is a configuration error, not a no-op
 		return "", fmt.Errorf("BatchDeleteImage %s: %w", repo, classify(err))
 	}
 	if len(out.Failures) == 0 {

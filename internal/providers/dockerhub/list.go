@@ -201,10 +201,10 @@ func build(tags []tag, descs map[string]ocispec.Descriptor, immutable func(strin
 		}
 		m := get(desc.Digest.String())
 		m.MediaType = desc.MediaType
-		pushed := known(t.TagLastPushed)
+		pushed := providers.KnownTime(t.TagLastPushed)
 		m.Tags = append(m.Tags, core.Tag{Name: t.Name, Created: pushed, Updated: pushed})
 		m.Immutable = m.Immutable || immutable(t.Name)
-		stamp(m, pushed, known(t.TagLastPulled))
+		stamp(m, pushed, providers.KnownTime(t.TagLastPulled))
 		if isIndex(desc.MediaType) {
 			addChildren(m, t.Images, get)
 		} else {
@@ -225,7 +225,7 @@ func addImage(m *core.Manifest, t tag) {
 	for _, im := range t.Images {
 		if core.Digest(im.Digest) == m.Digest {
 			m.Platform, m.SizeBytes = platform(im), im.Size
-			stamp(m, known(im.LastPushed), known(im.LastPulled))
+			stamp(m, providers.KnownTime(im.LastPushed), providers.KnownTime(im.LastPulled))
 		}
 	}
 	if m.SizeBytes == 0 {
@@ -244,7 +244,7 @@ func addChildren(m *core.Manifest, images []image, get func(string) *core.Manife
 		m.SizeBytes += im.Size
 		c := get(im.Digest)
 		c.Platform, c.SizeBytes = platform(im), im.Size
-		stamp(c, known(im.LastPushed), known(im.LastPulled))
+		stamp(c, providers.KnownTime(im.LastPushed), providers.KnownTime(im.LastPulled))
 	}
 }
 
@@ -272,11 +272,4 @@ func platform(im image) string {
 		p += "/" + im.Variant
 	}
 	return p
-}
-
-func known(t time.Time) time.Time {
-	if t.Unix() <= 0 {
-		return time.Time{}
-	}
-	return t.UTC()
 }

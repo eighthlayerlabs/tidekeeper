@@ -3,6 +3,7 @@ package providers
 import (
 	"context"
 	"crypto/tls"
+	"fmt"
 	"time"
 
 	"github.com/eighthlayerlabs/tidekeeper/internal/core"
@@ -56,4 +57,23 @@ type ArtifactStore interface {
 	// FetchArtifact returns the blob of repo:tag; it fails when the artifact
 	// type differs or the blob is larger than maxBytes.
 	FetchArtifact(ctx context.Context, repo, tag, mediaType string, maxBytes int64) ([]byte, core.Digest, error)
+}
+
+// RepositoryChecker is the part of Prober AbsentOrMissingRepository needs.
+type RepositoryChecker interface {
+	RepositoryExists(ctx context.Context, repo string) (bool, error)
+}
+
+// AbsentOrMissingRepository resolves an ambiguous 404 on a delete: an
+// absent manifest or tag is a no-op, but an absent repository is a
+// configuration error (ErrRepositoryNotFound), never a deletion.
+func AbsentOrMissingRepository(ctx context.Context, rc RepositoryChecker, repo string) (Outcome, error) {
+	ok, err := rc.RepositoryExists(ctx, repo)
+	switch {
+	case err != nil:
+		return "", err
+	case !ok:
+		return "", fmt.Errorf("%s: %w", repo, ErrRepositoryNotFound)
+	}
+	return NoOp, nil
 }

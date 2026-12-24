@@ -2,7 +2,6 @@ package gar
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 
 	"golang.org/x/oauth2"
@@ -11,8 +10,6 @@ import (
 	"github.com/eighthlayerlabs/tidekeeper/internal/config"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers"
 )
-
-func jsonUnmarshal(b []byte, v any) error { return json.Unmarshal(b, v) }
 
 // tokenSource maps an authType to Google credentials, checking the
 // credential type every time (the untyped CredentialsFromJSON is a

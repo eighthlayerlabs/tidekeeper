@@ -1,6 +1,5 @@
 // Command tidekeeper is the all-in-one binary: it handles every provider
-// (ADR 0004) and links every live adapter implemented so far. Providers
-// without one can still validate, explain and plan from --inventory-file.
+// (ADR 0004) and links every live adapter.
 package main
 
 import (

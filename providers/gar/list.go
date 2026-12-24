@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 
+	godigest "github.com/opencontainers/go-digest"
+
 	"github.com/eighthlayerlabs/tidekeeper/internal/core"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers/oci"
@@ -175,6 +177,10 @@ func (a *Adapter) ListManifests(ctx context.Context, repo string) ([]core.Manife
 	roots := make([]core.Digest, 0, len(versions))
 	for _, v := range versions {
 		d := core.Digest(lastSegment(v.Name))
+		// Fail closed: a version not named by its digest would be walked as a tag.
+		if err := godigest.Digest(d).Validate(); err != nil {
+			return nil, fmt.Errorf("%s: version %q is not named by a digest", repo, v.Name)
+		}
 		rec := oci.Record{Digest: d, Created: known(v.CreateTime), Updated: known(v.UpdateTime), SizeBytes: int64(v.Metadata.ImageSizeBytes)}
 		for _, t := range tags[d] {
 			rec.Tags = append(rec.Tags, core.Tag{Name: t, Created: rec.Updated, Updated: rec.Updated})
@@ -251,7 +257,9 @@ func lastSegment(name string) string {
 	return s
 }
 
-// known maps unset and migration-zeroed times (1970, docs §3) to unknown.
+// known maps unset and migration-zeroed times to unknown. Stricter than
+// providers.KnownTime: migrated gcr.io images can carry upload times on
+// 1970-01-01 itself (docs/providers/gar.md §3).
 func known(t time.Time) time.Time {
 	if t.Before(time.Unix(86400, 0)) {
 		return time.Time{}

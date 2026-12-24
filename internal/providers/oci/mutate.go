@@ -10,6 +10,8 @@ import (
 	"net/url"
 	"regexp"
 
+	godigest "github.com/opencontainers/go-digest"
+
 	"oras.land/oras-go/v2/errdef"
 	"oras.land/oras-go/v2/registry"
 	orasauth "oras.land/oras-go/v2/registry/remote/auth"
@@ -26,8 +28,14 @@ var tagRe = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$`)
 // Delete removes a manifest by digest. The manifest is resolved first so the
 // delete goes to the manifest endpoint with its media type (oras-go keeps the
 // referrers tag-schema index consistent for manifests with a subject). An
-// already absent manifest is a no-op.
+// already absent manifest is a no-op; an absent repository is an error (a
+// HEAD 404 has no body to tell them apart, so the repository is checked).
 func (a *Adapter) Delete(ctx context.Context, repo string, digest core.Digest) (providers.Outcome, error) {
+	// Never a tag: Resolve accepts tags, and the delete would remove the
+	// whole manifest behind it.
+	if err := godigest.Digest(digest).Validate(); err != nil {
+		return "", fmt.Errorf("delete %s@%s: %w", repo, digest, err)
+	}
 	r, err := a.repository(repo)
 	if err != nil {
 		return "", err
@@ -40,7 +48,7 @@ func (a *Adapter) Delete(ctx context.Context, repo string, digest core.Digest) (
 	case err == nil:
 		return providers.Deleted, nil
 	case isManifestUnknown(err):
-		return providers.NoOp, nil
+		return providers.AbsentOrMissingRepository(ctx, a, repo)
 	default:
 		return "", fmt.Errorf("delete %s@%s: %w", repo, digest, classify(err))
 	}

@@ -43,7 +43,6 @@ type Options struct {
 // Adapter implements providers.Provider for one ACR registry.
 type Adapter struct {
 	reg      *oci.Adapter
-	log      *slog.Logger
 	pageSize int
 }
 
@@ -58,15 +57,11 @@ func New(o Options) (*Adapter, error) {
 	if err != nil {
 		return nil, err
 	}
-	log := o.Logger
-	if log == nil {
-		log = slog.New(slog.DiscardHandler)
-	}
 	size := o.PageSize
 	if size <= 0 {
 		size = 100
 	}
-	return &Adapter{reg: reg, log: log, pageSize: size}, nil
+	return &Adapter{reg: reg, pageSize: size}, nil
 }
 
 // Factory builds the adapter for a configured registry (providers.Factory).

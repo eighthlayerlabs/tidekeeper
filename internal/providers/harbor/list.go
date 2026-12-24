@@ -164,10 +164,10 @@ func (a *Adapter) addChildren(ctx context.Context, project, name string, arts []
 func toManifest(art artifact) core.Manifest {
 	m := core.Manifest{
 		Digest: core.Digest(art.Digest), MediaType: art.ManifestMediaType, SizeBytes: art.Size,
-		Created: known(art.PushTime), Annotations: art.Annotations,
+		Created: providers.KnownTime(art.PushTime), Annotations: art.Annotations,
 	}
 	m.Updated = m.Created
-	if t := known(art.PullTime); !t.IsZero() {
+	if t := providers.KnownTime(art.PullTime); !t.IsZero() {
 		m.LastPulled = &t
 	}
 	if art.ArtifactType != "" && !slices.Contains(imageConfigTypes, art.ArtifactType) {
@@ -189,7 +189,7 @@ func toManifest(art artifact) core.Manifest {
 // addTags attaches the tags; an immutable tag makes the artifact immutable.
 func addTags(m *core.Manifest, tags []tag) {
 	for _, t := range tags {
-		pushed := known(t.PushTime)
+		pushed := providers.KnownTime(t.PushTime)
 		m.Tags = append(m.Tags, core.Tag{Name: t.Name, Created: pushed, Updated: pushed})
 		if pushed.After(m.Updated) {
 			m.Updated = pushed
@@ -197,13 +197,4 @@ func addTags(m *core.Manifest, tags []tag) {
 		m.Immutable = m.Immutable || t.Immutable
 	}
 	slices.SortFunc(m.Tags, func(x, y core.Tag) int { return strings.Compare(x.Name, y.Name) })
-}
-
-// known maps Harbor's "never" (0001-01-01, seen live for tags never
-// pulled) and anything at or before the Unix epoch to unknown (ADR 0034).
-func known(t time.Time) time.Time {
-	if t.Unix() <= 0 {
-		return time.Time{}
-	}
-	return t.UTC()
 }

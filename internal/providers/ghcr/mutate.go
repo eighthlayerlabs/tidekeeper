@@ -26,9 +26,7 @@ func (a *Adapter) Delete(ctx context.Context, repo string, digest core.Digest) (
 	}
 	id, ok, err := a.versionID(ctx, repo, digest)
 	switch {
-	case errors.Is(err, providers.ErrRepositoryNotFound):
-		return providers.NoOp, nil
-	case err != nil:
+	case err != nil: // a missing package or owner is a configuration error, not a no-op
 		return "", err
 	case !ok:
 		return providers.NoOp, nil // already gone

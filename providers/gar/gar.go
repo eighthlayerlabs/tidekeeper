@@ -9,6 +9,7 @@ package gar
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -161,7 +162,7 @@ func googleMessage(b []byte) string {
 			Status  string `json:"status"`
 		} `json:"error"`
 	}
-	if err := jsonUnmarshal(b, &e); err != nil || e.Error.Message == "" {
+	if err := json.Unmarshal(b, &e); err != nil || e.Error.Message == "" {
 		return ""
 	}
 	return e.Error.Status + ": " + e.Error.Message

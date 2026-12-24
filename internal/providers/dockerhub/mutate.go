@@ -26,6 +26,9 @@ func (a *Adapter) Delete(ctx context.Context, repo string, digest core.Digest) (
 	if err == nil {
 		return out, nil
 	}
+	if errors.Is(err, providers.ErrRepositoryNotFound) {
+		return "", err // HEAD would not find the manifest either: not a deletion
+	}
 	if _, exists, herr := a.reg.Head(ctx, repo, string(digest)); herr == nil && !exists {
 		return providers.Deleted, nil
 	}

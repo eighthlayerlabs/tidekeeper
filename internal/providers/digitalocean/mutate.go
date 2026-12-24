@@ -18,7 +18,8 @@ import (
 
 // Delete removes a manifest and its tags (DELETE .../digests/{digest}).
 // Space comes back only with DigitalOcean's garbage collection, which
-// tidekeeper never starts. 404 is a no-op.
+// tidekeeper never starts. An absent manifest is a no-op; an absent
+// repository is an error.
 func (a *Adapter) Delete(ctx context.Context, repo string, digest core.Digest) (providers.Outcome, error) {
 	if err := godigest.Digest(digest).Validate(); err != nil {
 		return "", fmt.Errorf("delete %s@%s: %w", repo, digest, err)
@@ -49,7 +50,7 @@ func (a *Adapter) remove(ctx context.Context, repo, sub string, done providers.O
 	}
 	resp, err := a.client.Do(ctx, http.MethodDelete, u, nil)
 	if errors.Is(err, rest.ErrNotFound) {
-		return providers.NoOp, nil
+		return providers.AbsentOrMissingRepository(ctx, a, repo)
 	}
 	if err != nil {
 		return "", err
@@ -97,7 +98,8 @@ func (a *Adapter) RepositoryExists(ctx context.Context, repo string) (bool, erro
 
 // DeletePermission implements providers.Prober. DigitalOcean exposes no
 // token scopes: a token that can read is "unverifiable"
-// (docs/providers/digitalocean.md §7).
+// (docs/providers/digitalocean.md §7). Whether the repository exists is
+// preflight's separate repository check.
 func (a *Adapter) DeletePermission(ctx context.Context, repo string) (providers.Permission, string, error) {
 	if _, err := a.RepositoryExists(ctx, repo); err != nil {
 		if errors.Is(err, providers.ErrDenied) {

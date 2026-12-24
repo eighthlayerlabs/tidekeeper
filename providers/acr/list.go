@@ -206,7 +206,7 @@ func buildManifests(attrs []manifestAttrs, tags []tagAttrs) []core.Manifest {
 
 func toManifest(a manifestAttrs, tags []tagAttrs, sizes map[string]int64) core.Manifest {
 	m := core.Manifest{
-		Digest: core.Digest(a.Digest), Created: a.CreatedTime.UTC(), Updated: a.LastUpdateTime.UTC(),
+		Digest: core.Digest(a.Digest), Created: providers.KnownTime(a.CreatedTime), Updated: providers.KnownTime(a.LastUpdateTime),
 		SizeBytes: a.ImageSize, Immutable: a.Changeable.locked(),
 	}
 	if a.OS != "" && a.Architecture != "" {
@@ -239,13 +239,13 @@ func mergeTags(a manifestAttrs, tags []tagAttrs, locked bool) ([]core.Tag, bool)
 	seen := map[string]bool{}
 	var out []core.Tag
 	for _, t := range tags {
-		out = append(out, core.Tag{Name: t.Name, Created: t.CreatedTime.UTC(), Updated: t.LastUpdateTime.UTC()})
+		out = append(out, core.Tag{Name: t.Name, Created: providers.KnownTime(t.CreatedTime), Updated: providers.KnownTime(t.LastUpdateTime)})
 		seen[t.Name] = true
 		locked = locked || t.Changeable.locked()
 	}
 	for _, n := range a.Tags {
 		if !seen[n] {
-			out = append(out, core.Tag{Name: n, Created: a.CreatedTime.UTC(), Updated: a.LastUpdateTime.UTC()})
+			out = append(out, core.Tag{Name: n, Created: providers.KnownTime(a.CreatedTime), Updated: providers.KnownTime(a.LastUpdateTime)})
 		}
 	}
 	slices.SortFunc(out, func(x, y core.Tag) int { return strings.Compare(x.Name, y.Name) })
