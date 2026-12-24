@@ -88,6 +88,16 @@ var commands = map[string]func(Binary, []string, Runtime) int{
 	"health":    runHealth,
 }
 
+// Commands lists the core subcommands, sorted (reference docs).
+func Commands() []string {
+	out := make([]string, 0, len(commands))
+	for n := range commands {
+		out = append(out, n)
+	}
+	sort.Strings(out)
+	return out
+}
+
 // RunWith executes the command line with an explicit runtime.
 func RunWith(b Binary, args []string, rt Runtime) int {
 	if len(args) == 0 {
