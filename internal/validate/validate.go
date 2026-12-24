@@ -32,6 +32,11 @@ type state struct {
 	doc     *config.Document
 	file    *config.File
 	baseDir string
+	// clusters are the clusters in effect: inline, or loaded from
+	// clustersFrom in phase 3 (phase 4 checks their credentials).
+	clusters []config.Cluster
+	// clustersAt prefixes their paths in messages.
+	clustersAt string
 }
 
 // Run executes phases 1 to 5 in order, stopping at the first failure.

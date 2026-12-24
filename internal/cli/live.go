@@ -6,8 +6,6 @@ import (
 	"log/slog"
 	"slices"
 
-	"github.com/eighthlayerlabs/tidekeeper/internal/auth"
-	"github.com/eighthlayerlabs/tidekeeper/internal/buildinfo"
 	"github.com/eighthlayerlabs/tidekeeper/internal/config"
 	"github.com/eighthlayerlabs/tidekeeper/internal/core"
 	"github.com/eighthlayerlabs/tidekeeper/internal/logging"
@@ -40,7 +38,7 @@ func listRegistries(ctx context.Context, b Binary, rt Runtime, f *config.File, b
 	invs := make([]core.Inventory, len(regs))
 	errs := make([]error, len(regs))
 	factory, ferr := adapterFor(b, f.Provider)
-	env := providers.Env{Secrets: auth.NewResolver(rt.LookupEnv, baseDir), Logger: log, UserAgent: "tidekeeper/" + buildinfo.Get().Version}
+	env := providerEnv(newResolver(rt, baseDir), log)
 	_ = par.Each(ctx, len(regs), maxConcurrentRegistries(f), func(ctx context.Context, i int) error {
 		if ferr != nil {
 			errs[i] = ferr
@@ -77,7 +75,7 @@ func adapterFor(b Binary, provider string) (providers.Factory, error) {
 	if f := b.Adapters[p.Name]; f != nil {
 		return f, nil
 	}
-	return nil, fmt.Errorf("provider %s has no live adapter in %s yet; use --inventory-file", p.Name, b.Name)
+	return nil, fmt.Errorf("provider %s has no live adapter in %s; use its own binary or --inventory-file", p.Name, b.Name)
 }
 
 func selectedRegistries(f *config.File, only string) []*config.Registry {

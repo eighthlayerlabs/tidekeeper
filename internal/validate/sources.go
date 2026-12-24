@@ -29,6 +29,10 @@ func checkClusters(st *state, c *collector) map[string]bool {
 		}
 		clusters = loaded
 	}
+	st.clusters, st.clustersAt = clusters, "clusters"
+	if f.ClustersFrom != "" {
+		st.clustersAt = "clustersFrom(" + f.ClustersFrom + ")"
+	}
 	names := map[string]bool{}
 	for i, cl := range clusters {
 		at := fmt.Sprintf("clusters[%d]", i)

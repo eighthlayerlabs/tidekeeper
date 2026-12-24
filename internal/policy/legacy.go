@@ -9,8 +9,9 @@ import (
 
 // expandedSpec is a rule spec after legacy expansion, with its config path.
 type expandedSpec struct {
-	spec RuleSpec
-	path string
+	spec  RuleSpec
+	path  string
+	index int // position in the configuration's rules list (before expansion)
 }
 
 // Expand replaces every legacy `strategy:` entry with equivalent rules.
@@ -22,7 +23,7 @@ func Expand(specs []RuleSpec, path string) ([]expandedSpec, error) {
 	for i, s := range specs {
 		p := fmt.Sprintf("%s[%d]", path, i)
 		if s.Strategy == "" {
-			out = append(out, expandedSpec{spec: s, path: p})
+			out = append(out, expandedSpec{spec: s, path: p, index: i})
 			continue
 		}
 		if s.Keep != nil || s.Delete != nil {
@@ -33,7 +34,7 @@ func Expand(specs []RuleSpec, path string) ([]expandedSpec, error) {
 			return nil, err
 		}
 		for _, r := range rules {
-			out = append(out, expandedSpec{spec: r, path: p})
+			out = append(out, expandedSpec{spec: r, path: p, index: i})
 		}
 	}
 	return out, nil
@@ -199,5 +200,6 @@ func unknownStrategy(name, path string) error {
 	return fieldErr(path+".strategy", "unknown strategy %q (save_<x> or delete_<x>, x in: %s)", name, strings.Join(known, ", "))
 }
 
-// legacyDateLayouts accepts RFC 3339 (go/ policies) and the compact form used by rr/.
+// legacyDateLayouts accepts RFC 3339 (go/ policies), the compact form used by
+// rr/ and a plain date.
 var legacyDateLayouts = []string{time.RFC3339, "20060102T150405Z", "2006-01-02"}

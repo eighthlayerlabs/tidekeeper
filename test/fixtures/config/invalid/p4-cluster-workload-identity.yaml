@@ -1,0 +1,16 @@
+# expect-exit: 40
+# expect-path: clusters[0].auth.authType
+# expect-message: not supported
+# Cloud workload identity towards remote clusters is not implemented.
+version: 1
+provider: oci
+clusters:
+  - name: remote
+    endpoint: https://k8s.example.com
+    auth: {authType: workload-identity}
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: TK_TEST_PASSWORD}}}
+    usageSources: [{kubernetes: {clusters: [remote]}}]
+    rules: [{id: old, delete: {olderThanDays: 30}}]

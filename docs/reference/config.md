@@ -9,7 +9,7 @@ Every field of the configuration file, from [`schema/config.v1.schema.json`](../
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `clusters` | list of [`cluster`](#cluster) |  | Allowlisted clusters. |
-| `clustersFrom` | string |  | File with the clusters list (mutually exclusive with clusters). |
+| `clustersFrom` | string |  | File with the clusters list (mutually exclusive with clusters). Not empty. |
 | `defaults` | [`settings`](#settings) |  | Defaults for every registry and repository. |
 | `externalUsageSources` | list of [`externalSource`](#externalsource) |  | Named external usage snapshots. |
 | `limits` | [object](#limits) |  |  |
@@ -17,7 +17,7 @@ Every field of the configuration file, from [`schema/config.v1.schema.json`](../
 | `planMaxAge` | string |  | Maximum age of a reviewed plan in apply --plan-file. Default 24h. |
 | `provider` | enum | yes | Provider of every registry in this file; must match the binary. One of `acr`, `ecr`, `gar`, `ghcr`, `dockerhub`, `digitalocean`, `do`, `harbor`, `ovh`, `oci`. |
 | `registries` | list of [`registry`](#registry) | yes | Registries managed by this file. |
-| `schedule` | string |  | Cron expression (5 fields, @daily..., optional CRON_TZ=Zone prefix) for run; not used by CronJobs. |
+| `schedule` | string |  | Cron expression (5 fields, @daily..., optional CRON_TZ=Zone prefix) for run; not used by CronJobs. Not empty. |
 | `strictSecretFilePermissions` | boolean |  | Fail instead of warn on group/world-readable secret files. |
 | `version` | integer | yes | Configuration schema version. Must be `1`. |
 
@@ -33,7 +33,7 @@ Explicit, reasoned opt-in.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `reason` | string | yes | Why this is acceptable. |
+| `reason` | string | yes | Why this is acceptable. Not empty. |
 
 ## `authRef`
 
@@ -42,7 +42,7 @@ How to authenticate.
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `allowDiscouragedAuth` | [`acknowledgement`](#acknowledgement) |  | Exception for a discouraged authType. |
-| `authType` | string | yes | Authentication type; allowed values depend on the provider. |
+| `authType` | string | yes | Authentication type; allowed values depend on the provider. Not empty. |
 | `params` | map of string |  | Non-secret parameters. |
 | `secretRefs` | object |  | Secret references by role (password, token...). |
 
@@ -53,7 +53,7 @@ Allowlisted Kubernetes cluster.
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `auth` | [`authRef`](#authref) |  |  |
-| `caFile` | string |  | CA bundle file. |
+| `caFile` | string |  | CA bundle file. Not empty. |
 | `endpoint` | string |  | API server URL. Pattern `^https://`. |
 | `extraWorkloadKinds` | list of object |  | Custom resources that can run images (opt-in). |
 | `helmReleases` | [object](#helmreleases) |  | Helm release history read by collect --source helm (ADR 0007). |
@@ -78,9 +78,9 @@ Keep the last complete snapshot and reuse it within maxAge when the cluster cann
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `file` | string |  | Local file. |
+| `file` | string |  | Local file. Not empty. |
 | `maxAge` | string |  | Maximum age of a reused snapshot (default 1h). |
-| `oci` | string |  | OCI artifact host/repository:tag. |
+| `oci` | string |  | OCI artifact host/repository:tag. Not empty. |
 
 ## `duplicates`
 
@@ -95,11 +95,11 @@ Remove surplus tags from manifests with several tags (delete rules only).
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `file` | string |  | Snapshot file. |
+| `file` | string |  | Snapshot file. Not empty. |
 | `https` | string |  | Snapshot URL. Pattern `^https://`. |
 | `maxAge` | string |  | Maximum snapshot age. Pattern `^(?:[0-9]+d(?:[0-9]+(?:\.[0-9]+)?(?:ns\|us\|µs\|ms\|s\|m\|h))*\|(?:[0-9]+(?:\.[0-9]+)?(?:ns\|us\|µs\|ms\|s\|m\|h))+)$`. |
-| `name` | string | yes | Unique name. |
-| `oci` | string |  | Snapshot OCI reference. |
+| `name` | string | yes | Unique name. Not empty. |
+| `oci` | string |  | Snapshot OCI reference. Not empty. |
 
 ## `kubernetesSource`
 
@@ -109,12 +109,14 @@ Remove surplus tags from manifests with several tags (delete rules only).
 
 ## `registry`
 
+Also accepts every field of [`settingsProperties`](#settingsproperties).
+
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `acknowledgeUnmonitoredClusters` | [`acknowledgement`](#acknowledgement) |  | Accept consumers outside the declared usage sources. |
 | `authRef` | [`authRef`](#authref) | yes |  |
 | `discovery` | [object](#discovery) |  | Which repositories are listed. Without it the provider catalog is used. |
-| `endpoint` | string | yes | Registry host (no scheme, no path). |
+| `endpoint` | string | yes | Registry host (no scheme, no path). Not empty. |
 | `name` | string | yes | Unique registry name. Pattern `^[a-z0-9]([-a-z0-9]*[a-z0-9])?$`. |
 | `preflight` | [object](#preflight) |  | Phase 6 (preflight) settings for this registry. |
 | `protectedReferences` | list of string |  | repo:tag, repo@digest or repository glob never deleted. |
@@ -145,14 +147,16 @@ Connection settings for self-hosted registries (providers oci and harbor).
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `caFile` | string |  | PEM CA bundle trusted in addition to the system roots. |
+| `caFile` | string |  | PEM CA bundle trusted in addition to the system roots. Not empty. |
 | `plainHTTP` | [`acknowledgement`](#acknowledgement) |  | Use plain HTTP instead of HTTPS. Only for anonymous access or loopback endpoints. |
 
 ## `repositoryOverride`
 
+Also accepts every field of [`settingsProperties`](#settingsproperties).
+
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `match` | string | yes | Exact repository name or path.Match glob. |
+| `match` | string | yes | Exact repository name or path.Match glob. Not empty. |
 
 ## `rule`
 
@@ -162,7 +166,7 @@ Exactly one of keep, delete or strategy.
 |---|---|---|---|
 | `comment` | string |  | Free text. |
 | `delete` | [`selector`](#selector) |  | Vote delete for the selected manifests. |
-| `id` | string |  | Rule identifier used in reports. |
+| `id` | string |  | Rule identifier used in reports. Not empty. |
 | `keep` | [`selector`](#selector) |  | Vote keep for the selected manifests. |
 | `params` | object |  | Legacy strategy parameters. |
 | `strategy` | string |  | Legacy save_*/delete_* strategy name. Pattern `^(save\|delete)_[a-z_]+$`. |
@@ -186,7 +190,7 @@ Reference to a secret; never the secret itself.
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `env` | string |  | Environment variable holding the secret. Pattern `^[A-Za-z_][A-Za-z0-9_]*$`. |
-| `file` | string |  | File holding the secret. |
+| `file` | string |  | File holding the secret. Not empty. |
 
 ## `selector`
 
@@ -213,13 +217,13 @@ Criteria of a rule; every criterion set must hold (AND).
 | `orderBy` | enum |  | Timestamp used by count operators. Default created. One of `created`, `updated`. |
 | `orphanReferrers` | boolean |  | Select referrers (signatures, SBOMs, attestations) whose subject is no longer in the repository. Only inside delete; those referrers are evaluated by these rules only. |
 | `perStream` | [`stream`](#stream) |  |  |
-| `platform` | string |  | os/arch, e.g. linux/amd64. |
+| `platform` | string |  | os/arch, e.g. linux/amd64. Not empty. |
 | `semverKeep` | [`semver`](#semver) |  |  |
 | `sizeQuota` | string |  | Delete the oldest until the repository is at or below this size (delete rules only). Pattern `^[0-9]+(\.[0-9]+)?\s*(B\|KB\|MB\|GB\|TB\|KiB\|MiB\|GiB\|TiB)$`. |
 | `smallerThan` | string |  | Smaller than a size with explicit unit. Pattern `^[0-9]+(\.[0-9]+)?\s*(B\|KB\|MB\|GB\|TB\|KiB\|MiB\|GiB\|TiB)$`. |
-| `tagPrefix` | string |  | Tag name prefix. |
-| `tagRegex` | string |  | RE2 regular expression, unanchored (use ^...$ to anchor). |
-| `tagSuffix` | string |  | Tag name suffix. |
+| `tagPrefix` | string |  | Tag name prefix. Not empty. |
+| `tagRegex` | string |  | RE2 regular expression, unanchored (use ^...$ to anchor). Not empty. |
+| `tagSuffix` | string |  | Tag name suffix. Not empty. |
 | `tags` | list of string |  | Exact tag names. |
 | `untagged` | boolean |  | Select manifests without tags. |
 | `updatedAfter` | string |  | Updated strictly after this date. |
@@ -236,6 +240,8 @@ Keep the highest N versions per major or major.minor.
 | `perMinor` | integer |  | Versions kept per major.minor. Minimum 1. |
 
 ## `settings`
+
+Also accepts every field of [`settingsProperties`](#settingsproperties).
 
 Type: object.
 
@@ -261,10 +267,10 @@ Keys valid at defaults, registry and repository level.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `file` | string |  | Snapshot file. |
+| `file` | string |  | Snapshot file. Not empty. |
 | `https` | string |  | Snapshot URL. Pattern `^https://`. |
 | `maxAge` | string |  | Maximum snapshot age. Pattern `^(?:[0-9]+d(?:[0-9]+(?:\.[0-9]+)?(?:ns\|us\|µs\|ms\|s\|m\|h))*\|(?:[0-9]+(?:\.[0-9]+)?(?:ns\|us\|µs\|ms\|s\|m\|h))+)$`. |
-| `oci` | string |  | Snapshot OCI artifact reference. |
+| `oci` | string |  | Snapshot OCI artifact reference. Not empty. |
 
 ## `stream`
 
@@ -273,7 +279,7 @@ Newest N per stream named by the regex's first capture group.
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `newest` | integer | yes | Manifests kept per stream. Minimum 1. |
-| `regex` | string | yes | Regex with a capture group. |
+| `regex` | string | yes | Regex with a capture group. Not empty. |
 
 ## `usageSource`
 
@@ -281,6 +287,6 @@ Exactly one source.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `external` | string |  | Name of an externalUsageSources entry. |
+| `external` | string |  | Name of an externalUsageSources entry. Not empty. |
 | `kubernetes` | [`kubernetesSource`](#kubernetessource) |  |  |
 | `snapshot` | [`snapshotSource`](#snapshotsource) |  |  |

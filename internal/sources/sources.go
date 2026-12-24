@@ -1,7 +1,8 @@
 // Package sources loads the usage snapshots declared by each registry's
 // usageSources (ADR 0003). Any source that cannot be read, is stale or is not
-// implemented yet yields an incomplete snapshot, so the decision engine fails
-// closed (unknown-usage) for that registry.
+// available in this run (offline, no collector) yields an incomplete
+// snapshot, so the decision engine fails closed (unknown-usage) for that
+// registry.
 package sources
 
 import (
@@ -153,7 +154,12 @@ func (l Loader) loadRemote(loc, maxAge string, fetch func(string) (usage.Snapsho
 	return snap, ""
 }
 
-// stale reports a snapshot older than maxAge (or DefaultMaxAge).
+// futureSkew is the clock difference tolerated for a snapshot collected
+// "in the future" (the same 5 minutes as the preflight clock check).
+const futureSkew = 5 * time.Minute
+
+// stale reports a snapshot older than maxAge (or DefaultMaxAge), or one
+// collected in the future, which a wrong clock produced.
 func stale(s usage.Snapshot, maxAge string, now time.Time) string {
 	limit := DefaultMaxAge
 	if maxAge != "" {
@@ -162,6 +168,9 @@ func stale(s usage.Snapshot, maxAge string, now time.Time) string {
 			return "invalid maxAge " + maxAge + "; usage unknown"
 		}
 		limit = d
+	}
+	if ahead := s.CollectedAt.Sub(now); ahead > futureSkew {
+		return fmt.Sprintf("snapshot %s was collected %s in the future (clock skew); usage unknown", s.Source, ahead.Round(time.Second))
 	}
 	if age := now.Sub(s.CollectedAt); age > limit {
 		return fmt.Sprintf("snapshot %s is %s old (maxAge %s); usage unknown", s.Source, age.Round(time.Second), limit)

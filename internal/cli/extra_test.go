@@ -5,6 +5,8 @@ import (
 	"io"
 	"strings"
 	"testing"
+
+	"github.com/eighthlayerlabs/tidekeeper/internal/config"
 )
 
 func TestExtraSubcommands(t *testing.T) {
@@ -31,5 +33,23 @@ func TestExtraSubcommands(t *testing.T) {
 	out.Reset()
 	if code := RunWith(Binary{Name: "tk"}, []string{"init"}, rt); code != ExitUsage {
 		t.Errorf("binaries without it reject init: %d", code)
+	}
+}
+
+// TestSecretsAreRedactedFromLogs: a secret value read through newResolver
+// never appears in a log line, in attributes or in the message.
+func TestSecretsAreRedactedFromLogs(t *testing.T) {
+	var logs bytes.Buffer
+	rt := Runtime{Stderr: &logs, LookupEnv: func(k string) (string, bool) { return "s3cr3t-value-123", k == "PW" }}
+	log, err := newLogger(common{logFormat: "json", logLevel: "info"}, rt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := newResolver(rt, "").Secret(config.SecretRef{Env: "PW"}); err != nil {
+		t.Fatal(err)
+	}
+	log.Info("failed with s3cr3t-value-123", "error.message", "auth s3cr3t-value-123 rejected")
+	if strings.Contains(logs.String(), "s3cr3t-value-123") || !strings.Contains(logs.String(), "[REDACTED]") {
+		t.Errorf("secret in logs: %s", logs.String())
 	}
 }

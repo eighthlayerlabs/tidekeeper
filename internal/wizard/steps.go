@@ -93,7 +93,8 @@ func notes(provider string, r Registry) []string {
 	return out
 }
 
-// demote shifts a guide's headings one level down, under the registry.
+// demote shifts a guide's headings two levels down ("#" becomes "###"),
+// under the "##" registry heading.
 func demote(md string) string {
 	lines := strings.Split(md, "\n")
 	inCode := false

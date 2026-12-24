@@ -41,6 +41,9 @@ func checkProtectedVsDeleted(d policy.Rule, protected []string, rulesPath string
 
 // checkKeepVsDelete reports delete rules a keep rule makes dead or overlaps.
 func checkKeepVsDelete(k, d policy.Rule, rulesPath string, c *collector) {
+	if d.Sel.OrphanReferrers {
+		return // keep rules never see the referrers it selects (ADR 0047)
+	}
 	switch {
 	case k.Sel.IsKeepEverything():
 		c.warn("rule-dead", rulesPath, fmt.Sprintf("rule %s can never delete anything: rule %s keeps every image", d.ID, k.ID))
@@ -70,7 +73,7 @@ func covers(keep, del policy.Selector) bool {
 // coversExact: every explicitly deleted tag is kept.
 func coversExact(keep, del policy.Selector) bool {
 	for t := range del.Tags {
-		if !keepMatchesLiteral(keep, t) {
+		if !keep.MatchTag(t) {
 			return false
 		}
 	}
@@ -83,20 +86,6 @@ func onlyPrefix(s policy.Selector) bool {
 
 func onlySuffix(s policy.Selector) bool {
 	return s.TagSuffix != "" && len(s.Tags) == 0 && s.TagRegex == nil && s.TagPrefix == ""
-}
-
-// keepMatchesLiteral evaluates the keep selector's tag criteria on one name.
-func keepMatchesLiteral(keep policy.Selector, tag string) bool {
-	if len(keep.Tags) > 0 && !keep.Tags[tag] {
-		return false
-	}
-	if keep.TagPrefix != "" && !strings.HasPrefix(tag, keep.TagPrefix) {
-		return false
-	}
-	if keep.TagSuffix != "" && !strings.HasSuffix(tag, keep.TagSuffix) {
-		return false
-	}
-	return keep.TagRegex == nil || keep.TagRegex.MatchString(tag)
 }
 
 func prefixesOverlap(k, d policy.Selector) bool {

@@ -12,7 +12,7 @@ import (
 // 0006, 0041). The schedule comes from --schedule or the file's schedule,
 // never both. Every run reads and validates the configuration again, so an
 // updated ConfigMap applies without a restart and a broken one only skips
-// that run. Without both keys each run is a plan.
+// that run; the schedule is read once, so changing it needs a restart. Without both keys each run is a plan.
 func runScheduled(b Binary, args []string, rt Runtime) int {
 	var c common
 	var registry, spec, heartbeatFile string
@@ -20,12 +20,12 @@ func runScheduled(b Binary, args []string, rt Runtime) int {
 	c.register(fs, rt)
 	fs.StringVar(&registry, "registry", "", "run only this registry")
 	fs.StringVar(&spec, "schedule", "", "cron expression (5 fields, @daily..., CRON_TZ=Zone prefix); default: the file's schedule")
-	fs.StringVar(&heartbeatFile, "heartbeat-file", "", "keep this file fresh for a liveness probe (`health`)")
+	fs.StringVar(&heartbeatFile, "heartbeat-file", "", "keep this file fresh for a liveness probe (see the health subcommand)")
 	if err := fs.Parse(args); err != nil {
 		return ExitUsage
 	}
 	if c.config == "" {
-		writeLine(rt.Stderr, "run: --config is required")
+		writeLine(rt.Stderr, "run: "+errNoConfig.Error())
 		return ExitUsage
 	}
 	log, err := newLogger(c, rt)

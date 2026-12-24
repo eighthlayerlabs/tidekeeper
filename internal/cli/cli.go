@@ -1,5 +1,5 @@
 // Package cli dispatches tidekeeper subcommands with the standard library's
-// flag package (ADR 0020). Subcommands arrive with their phases (docs/design.md).
+// flag package (ADR 0020).
 package cli
 
 import (
@@ -121,7 +121,7 @@ func RunWith(b Binary, args []string, rt Runtime) int {
 		}
 		return x.Run(args[1:], stdin, rt.Stdout, rt.Stderr)
 	}
-	writeLine(rt.Stderr, fmt.Sprintf("%s: unknown or not yet implemented subcommand %q", b.Name, args[0]))
+	writeLine(rt.Stderr, fmt.Sprintf("%s: unknown subcommand %q", b.Name, args[0]))
 	printUsage(b, rt.Stderr)
 	return ExitUsage
 }

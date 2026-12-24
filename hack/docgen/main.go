@@ -95,6 +95,11 @@ func configReference(path string) (string, error) {
 		if d.Description != "" {
 			b.WriteString(oneLine(d.Description) + "\n\n")
 		}
+		for _, a := range d.AllOf {
+			if a.Ref != "" {
+				fmt.Fprintf(&b, "Also accepts every field of %s.\n\n", typeOf(a))
+			}
+		}
 		if len(d.Properties) > 0 {
 			sections(&b, table(&b, d))
 		} else {
@@ -164,6 +169,9 @@ func describe(p *schema) string {
 	}
 	if p.Pattern != "" {
 		parts = append(parts, "Pattern `"+p.Pattern+"`.")
+	}
+	if p.MinLength != nil && *p.MinLength > 0 {
+		parts = append(parts, "Not empty.")
 	}
 	if p.Minimum != nil {
 		parts = append(parts, fmt.Sprintf("Minimum %v.", *p.Minimum))
@@ -253,9 +261,9 @@ func cliReference() string {
 		"| `TIDEKEEPER_APPLY` | `true`: the second apply key (ADR 0010); the first is `dryRun: false` |\n" +
 		"| `TIDEKEEPER_LOG_FORMAT`, `TIDEKEEPER_LOG_LEVEL` | defaults of `--log-format` and `--log-level` |\n" +
 		"| `TIDEKEEPER_SAFEGUARDS_MIN_AGE`, `…_MIN_KEEP`, `…_MAX_DELETE_PERCENT`, `…_MAX_DELETE_PER_RUN` | tighten the safeguards of every registry; they can never loosen them |\n" +
-		"| `TIDEKEEPER_WORKLOAD` | set by the chart (`cronjob`): validation rejects a schedule in the file |\n" +
-		"| `POD_NAME`, `POD_NAMESPACE` | set by the chart: run locks become Leases in that namespace |\n" +
-		"| `XDG_STATE_HOME` | where local locks and the last valid snapshots live (default `~/.local/state`) |\n")
+		"| `TIDEKEEPER_WORKLOAD` | set by the chart (`cronjob`, `job` or `deployment`): with `cronjob`, validation rejects a schedule in the file |\n" +
+		"| `POD_NAME`, `POD_NAMESPACE` | set by the chart: with `KUBERNETES_SERVICE_HOST` also set, run locks become Leases in that namespace |\n" +
+		"| `XDG_STATE_HOME` | where local locks live (default `~/.local/state`) |\n")
 	return s.String()
 }
 

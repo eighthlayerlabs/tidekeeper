@@ -62,12 +62,14 @@ func AuthNeeds(provider, authType string) AuthNeed {
 	return AuthNeed{Params: r.params, Secrets: r.secrets, Username: r.eitherUsername}
 }
 
-// clusterAuthTypes are the authentication types of remote clusters (ADR 0005).
+// clusterAuthTypes are the authentication types of remote clusters (ADR
+// 0005). Cloud workload identity for remote clusters (EKS, GKE, AKS tokens)
+// is not implemented: use a token, a client certificate, a kubeconfig or a
+// pushed snapshot.
 var clusterAuthTypes = map[string]authRequirement{
-	"token":             {secrets: []string{"token"}},
-	"client-cert":       {secrets: []string{"cert", "key"}},
-	"kubeconfig":        {secrets: []string{"kubeconfig"}},
-	"workload-identity": {},
+	"token":       {secrets: []string{"token"}},
+	"client-cert": {secrets: []string{"cert", "key"}},
+	"kubeconfig":  {secrets: []string{"kubeconfig"}},
 }
 
 var (
@@ -88,11 +90,11 @@ func phaseCredentials(st *state, c *collector) {
 		}
 		checkTransportFiles(st, &st.file.Registries[i], fmt.Sprintf("registries[%d]", i), c)
 	}
-	for i, cl := range st.file.Clusters {
+	for i, cl := range st.clusters {
 		if cl.Auth.AuthType == "" {
 			continue
 		}
-		at := fmt.Sprintf("clusters[%d].auth", i)
+		at := fmt.Sprintf("%s[%d].auth", st.clustersAt, i)
 		req, ok := clusterAuthTypes[cl.Auth.AuthType]
 		if !ok {
 			c.fail("auth-type", at+".authType", fmt.Sprintf("cluster authType %q is not supported (allowed: %s)", cl.Auth.AuthType, keys(clusterAuthTypes)))

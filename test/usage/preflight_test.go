@@ -1,9 +1,9 @@
 //go:build usage
 
 // Cluster tests against the kind cluster "tidekeeper" (make kind-up; make
-// test-usage prepares ServiceAccounts and tokens with hack/kind-fixtures.sh).
-// F6: preflight phase 6 against kind and the local registry. F7 adds the
-// usage collector here.
+// test-usage prepares ServiceAccounts and tokens with hack/kind-fixtures.sh):
+// preflight against kind and the local registry here, the usage collector
+// in collector_test.go.
 package usage
 
 import (

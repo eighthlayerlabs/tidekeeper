@@ -3,7 +3,6 @@ package validate
 import (
 	"fmt"
 	"path"
-	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -11,6 +10,7 @@ import (
 	"github.com/eighthlayerlabs/tidekeeper/internal/config"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers/spec"
 	"github.com/eighthlayerlabs/tidekeeper/internal/schedule"
+	"github.com/eighthlayerlabs/tidekeeper/internal/usage"
 	"github.com/eighthlayerlabs/tidekeeper/internal/x/units"
 )
 
@@ -101,11 +101,6 @@ func checkRegistryIdentity(f *config.File, p *spec.Provider, c *collector) {
 	}
 }
 
-var (
-	tagRe    = regexp.MustCompile(`^[\w][\w.-]{0,127}$`)
-	digestRe = regexp.MustCompile(`^[a-z0-9]+(?:[.+_-][a-z0-9]+)*:[a-zA-Z0-9=_-]{32,}$`)
-)
-
 // checkReferences validates protectedReferences entries.
 func checkReferences(r *config.Registry, p *spec.Provider, base string, c *collector) {
 	for j, e := range r.ProtectedReferences {
@@ -117,9 +112,9 @@ func checkReferences(r *config.Registry, p *spec.Provider, base string, c *colle
 		}
 		switch {
 		case !isRef:
-		case strings.Contains(e, "@") && !digestRe.MatchString(ref):
+		case strings.Contains(e, "@") && !usage.ValidDigest(ref):
 			c.fail("protected-reference", at, fmt.Sprintf("invalid digest %q", ref))
-		case !strings.Contains(e, "@") && !tagRe.MatchString(ref):
+		case !strings.Contains(e, "@") && !usage.ValidTag(ref):
 			c.fail("protected-reference", at, fmt.Sprintf("invalid tag %q", ref))
 		}
 	}

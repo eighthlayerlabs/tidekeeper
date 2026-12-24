@@ -1,7 +1,7 @@
 // Package kube is tidekeeper's minimal Kubernetes API client (ADR 0005): the
-// standard library only, read-only calls (version, SelfSubjectAccessReview
-// and, from F7, list), and the authentication methods of the cluster
-// allowlist. It never reads Secrets.
+// standard library only: read calls (version, SelfSubjectAccessReview,
+// list), create and update for the run Lease (ADR 0015), and the
+// authentication methods of the cluster allowlist. It never reads Secrets.
 package kube
 
 import (
@@ -26,7 +26,7 @@ const (
 	envSvcPort = "KUBERNETES_SERVICE_PORT"
 )
 
-// ErrUnsupportedAuth is returned for cluster authentication not available yet.
+// ErrUnsupportedAuth is returned for cluster authentication that is not supported.
 var ErrUnsupportedAuth = errors.New("cluster authentication method not supported")
 
 // Config is everything needed to talk to one API server.
@@ -118,9 +118,7 @@ func applyAuth(c *Config, cl config.Cluster, e Env) error {
 		return clientCert(c, cl.Auth, e.Secrets)
 	case "kubeconfig":
 		return fromKubeconfig(c, cl, e)
-	case "workload-identity":
-		return fmt.Errorf("%w: workload-identity for remote clusters arrives with the collector (F7); use a token, a client certificate or a snapshot", ErrUnsupportedAuth)
-	default:
+	default: // validation rejects anything else, workload-identity included
 		return fmt.Errorf("%w: %q", ErrUnsupportedAuth, cl.Auth.AuthType)
 	}
 	return nil

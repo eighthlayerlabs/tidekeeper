@@ -20,7 +20,7 @@ func runValidate(b Binary, args []string, rt Runtime) int {
 		return ExitUsage
 	}
 	if c.config == "" {
-		writeLine(rt.Stderr, "validate: --config is required")
+		writeLine(rt.Stderr, "validate: "+errNoConfig.Error())
 		return ExitUsage
 	}
 	res := validateConfig(b, c, rt, registry)

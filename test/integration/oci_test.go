@@ -331,10 +331,10 @@ func planDecisions(p plan.Plan) map[core.Digest]core.Decision {
 	return out
 }
 
-// TestPlanAndApplyAgainstRegistry: live plan, determinism, deletion of the
-// planned digests through the adapter and an idempotent second pass. F8
-// replaces the loop below with the real apply (two keys, lock, revalidation).
-func TestPlanAndApplyAgainstRegistry(t *testing.T) {
+// TestPlanThenAdapterDelete: live plan, determinism, deletion of the planned
+// digests through the adapter and an idempotent second pass (apply_test.go
+// covers the real apply).
+func TestPlanThenAdapterDelete(t *testing.T) {
 	ctx := context.Background()
 	repo := repoName(t, "web")
 	d := seedPlanRepo(t, repo)

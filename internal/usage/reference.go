@@ -20,6 +20,13 @@ type Reference struct {
 // dockerHub is the canonical registry name for Docker Hub references.
 const dockerHub = "docker.io"
 
+// ValidDigest reports whether a string is a well-formed digest, as the OCI
+// distribution specification writes it.
+func ValidDigest(s string) bool { return digestRe.MatchString(s) }
+
+// ValidTag reports whether a string is a well-formed tag.
+func ValidTag(s string) bool { return tagRe.MatchString(s) }
+
 var (
 	digestRe = regexp.MustCompile(`^[a-z0-9]+(?:[.+_-][a-z0-9]+)*:[a-zA-Z0-9=_-]{32,}$`)
 	tagRe    = regexp.MustCompile(`^[\w][\w.-]{0,127}$`)

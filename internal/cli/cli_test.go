@@ -16,7 +16,7 @@ func TestRun(t *testing.T) {
 		wantStderr string
 	}{
 		{name: "no args is a usage error", args: nil, wantCode: ExitUsage, wantStderr: "Usage:"},
-		{name: "unknown subcommand", args: []string{"frobnicate"}, wantCode: ExitUsage, wantStderr: "not yet implemented"},
+		{name: "unknown subcommand", args: []string{"frobnicate"}, wantCode: ExitUsage, wantStderr: "unknown subcommand"},
 		{name: "help goes to stdout", args: []string{"--help"}, wantCode: ExitOK, wantStdout: "AS IS"},
 		{name: "version", args: []string{"version"}, wantCode: ExitOK, wantStdout: `"version"`},
 	}

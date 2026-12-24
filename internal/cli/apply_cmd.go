@@ -11,7 +11,6 @@ import (
 	"path/filepath"
 
 	"github.com/eighthlayerlabs/tidekeeper/internal/apply"
-	"github.com/eighthlayerlabs/tidekeeper/internal/auth"
 	"github.com/eighthlayerlabs/tidekeeper/internal/buildinfo"
 	"github.com/eighthlayerlabs/tidekeeper/internal/config"
 	"github.com/eighthlayerlabs/tidekeeper/internal/kube"
@@ -19,7 +18,6 @@ import (
 	"github.com/eighthlayerlabs/tidekeeper/internal/logging"
 	"github.com/eighthlayerlabs/tidekeeper/internal/output"
 	"github.com/eighthlayerlabs/tidekeeper/internal/plan"
-	"github.com/eighthlayerlabs/tidekeeper/internal/providers"
 	"github.com/eighthlayerlabs/tidekeeper/internal/x/units"
 )
 
@@ -136,7 +134,7 @@ func registryOpener(b Binary, rt Runtime, f *config.File, baseDir string, log *s
 	if err != nil {
 		return nil, err
 	}
-	env := providers.Env{Secrets: auth.NewResolver(rt.LookupEnv, baseDir), Logger: log, UserAgent: "tidekeeper/" + buildinfo.Get().Version}
+	env := providerEnv(newResolver(rt, baseDir), log)
 	return func(name string) (apply.Target, error) {
 		for i := range f.Registries {
 			if f.Registries[i].Name != name {

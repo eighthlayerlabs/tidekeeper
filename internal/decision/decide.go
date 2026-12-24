@@ -22,7 +22,7 @@ func DecideRepository(in Input) RepoPlan {
 	for i, w := range ws {
 		plan.Items[i] = w.item
 	}
-	plan.Summary = summarize(ws)
+	plan.Summary = Summarize(plan.Items)
 	return plan
 }
 
@@ -101,14 +101,14 @@ func applyOutcome(w *work, o policy.Outcome) {
 	w.item.UntagTags = o.UntagTags
 }
 
-// summarize counts decisions and the bytes deletions would reclaim. Layers can
+// Summarize counts decisions and the bytes deletions would reclaim. Layers can
 // be shared between manifests, so the figure is an upper bound (ADR 0018).
-func summarize(ws []*work) Summary {
-	s := Summary{Total: len(ws), ByDecision: map[core.Decision]int{}, ReclaimIsBound: true}
-	for _, w := range ws {
-		s.ByDecision[w.item.Decision]++
-		if w.item.Decision == core.DecisionDelete {
-			s.ReclaimBytes += w.item.SizeBytes
+func Summarize(items []Item) Summary {
+	s := Summary{Total: len(items), ByDecision: map[core.Decision]int{}, ReclaimIsBound: true}
+	for _, it := range items {
+		s.ByDecision[it.Decision]++
+		if it.Decision == core.DecisionDelete {
+			s.ReclaimBytes += it.SizeBytes
 		}
 	}
 	return s

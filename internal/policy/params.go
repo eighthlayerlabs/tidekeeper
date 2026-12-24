@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/eighthlayerlabs/tidekeeper/internal/x/units"
 )
 
 // params reads typed legacy strategy parameters and tracks which were used so
@@ -91,7 +93,7 @@ func (p *params) mib(names ...string) (string, error) {
 	if !isNum || f < 0 {
 		return "", fieldErr(p.path+"."+n, "must be a number >= 0")
 	}
-	return fmt.Sprintf("%dB", int64(f*(1<<20))), nil
+	return fmt.Sprintf("%dB", units.MiB(f)), nil
 }
 
 // date normalises a legacy date to RFC 3339.
