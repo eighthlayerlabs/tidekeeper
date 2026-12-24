@@ -30,6 +30,15 @@ A consumer that cannot be read is never treated as a consumer that uses nothing.
 
 ![A kept index keeps its children; an old index is deleted before its children](../assets/illustrations/indexes.gif)
 
+## Signatures, SBOMs and attestations
+
+Referrers are artifacts, not images: rules leave them alone unless their type is listed in
+`artifactTypes` (ADR 0003). The one rule meant for them is `delete: {orphanReferrers: true}`.
+It selects referrers whose subject is no longer in the repository: an OCI `subject`, or the
+digest in cosign's `sha256-<digest>.sig`/`.att`/`.sbom` tags. Those referrers are evaluated by
+that rule only, so an age rule next to it never reaches a live image's signature (ADR 0047).
+Where a provider deletes referrers with their subject (Harbor, ACR), there is nothing to find.
+
 ## Time
 
 ![One reference time per run, checked against the registry and the API servers](../assets/illustrations/clock.gif)

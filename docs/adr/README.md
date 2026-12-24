@@ -48,6 +48,7 @@
 | [0044](0044-init-wizard-and-skills.md) | The init wizard and the agent skills (D22) | accepted |
 | [0045](0045-helm-chart.md) | The Helm chart, `explain --schedules` and liveness | accepted |
 | [0046](0046-release-and-reference-docs.md) | Release pipeline and generated reference documents | accepted |
+| [0047](0047-orphan-referrers.md) | `orphanReferrers` | accepted |
 
 ADRs decided by the owner during the grilling are binding; ADRs delegated to the implementer
 can be reverted by the owner with a superseding ADR.
