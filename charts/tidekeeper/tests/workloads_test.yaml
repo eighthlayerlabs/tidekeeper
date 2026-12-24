@@ -1,0 +1,74 @@
+suite: workloads
+templates: [templates/workloads.yaml]
+values: [../ci/oci-values.yaml]
+release:
+  name: t
+tests:
+  - it: runs apply as a CronJob that never overlaps
+    asserts:
+      - isKind: {of: CronJob}
+      - equal: {path: 'spec.concurrencyPolicy', value: Forbid}
+      - equal: {path: 'spec.timeZone', value: Etc/UTC}
+      - equal: {path: 'spec.jobTemplate.spec.template.spec.containers[0].args', value: [apply, --config, /etc/tidekeeper/config.yaml]}
+      - equal: {path: 'spec.jobTemplate.spec.template.spec.containers[0].image', value: ghcr.io/eighthlayerlabs/tidekeeper-oci:0.1.0}
+      - contains:
+          path: 'spec.jobTemplate.spec.template.spec.containers[0].env'
+          content: {name: TIDEKEEPER_WORKLOAD, value: cronjob}
+      - notContains:
+          path: 'spec.jobTemplate.spec.template.spec.containers[0].env'
+          content: {name: TIDEKEEPER_APPLY, value: "true"}
+      - equal: {path: 'spec.jobTemplate.spec.template.spec.initContainers[0].args[0]', value: validate}
+      - equal: {path: 'metadata.annotations["tidekeeper.io/registries"]', value: main}
+  - it: hardens the pod
+    asserts:
+      - equal: {path: 'spec.jobTemplate.spec.template.spec.securityContext.runAsNonRoot', value: true}
+      - equal: {path: 'spec.jobTemplate.spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem', value: true}
+      - equal: {path: 'spec.jobTemplate.spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation', value: false}
+      - equal: {path: 'spec.jobTemplate.spec.template.spec.containers[0].securityContext.capabilities.drop', value: [ALL]}
+  - it: derives a stable schedule inside the window when none is set
+    asserts:
+      - equal: {path: 'spec.schedule', value: "20 3 * * *"}
+  - it: keeps an explicit schedule
+    set: {providers.oci.schedule: "5 23 * * *"}
+    asserts:
+      - equal: {path: 'spec.schedule', value: "5 23 * * *"}
+  - it: sets the second apply key only with apply.enabled
+    set: {apply.enabled: true}
+    asserts:
+      - contains:
+          path: 'spec.jobTemplate.spec.template.spec.containers[0].env'
+          content: {name: TIDEKEEPER_APPLY, value: "true"}
+  - it: pins the image by digest
+    set: {image.digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000"}
+    asserts:
+      - matchRegex: {path: 'spec.jobTemplate.spec.template.spec.containers[0].image', pattern: "tidekeeper-oci@sha256:0+$"}
+  - it: runs once as a Job in job mode
+    set: {mode: job}
+    asserts:
+      - isKind: {of: Job}
+      - contains:
+          path: 'spec.template.spec.containers[0].env'
+          content: {name: TIDEKEEPER_WORKLOAD, value: job}
+  - it: runs the internal scheduler with a liveness probe in deployment mode
+    set: {mode: deployment}
+    asserts:
+      - isKind: {of: Deployment}
+      - equal: {path: 'spec.replicas', value: 1}
+      - equal: {path: 'spec.template.spec.containers[0].args[0]', value: run}
+      - contains: {path: 'spec.template.spec.containers[0].args', content: --heartbeat-file}
+      - equal: {path: 'spec.template.spec.containers[0].livenessProbe.exec.command[1]', value: health}
+      - equal: {path: 'metadata.annotations["tidekeeper.io/schedule"]', value: "20 3 * * *"}
+  - it: names the DigitalOcean image tidekeeper-do
+    set:
+      providers:
+        do:
+          provider: digitalocean
+          config:
+            registries:
+              - name: r
+                endpoint: registry.digitalocean.com
+                authRef: {authType: static-token, secretRefs: {token: {env: T}}}
+                rules: [{id: o, delete: {olderThanDays: 3}}]
+    asserts:
+      - matchRegex: {path: 'spec.jobTemplate.spec.template.spec.containers[0].image', pattern: "/tidekeeper-do:"}
+        documentSelector: {path: 'metadata.name', value: t-tidekeeper-do}

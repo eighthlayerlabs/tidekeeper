@@ -1,0 +1,5 @@
+tests/
+ci/
+README.md.gotmpl
+*.orig
+*.swp

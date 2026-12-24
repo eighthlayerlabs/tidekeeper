@@ -1,0 +1,48 @@
+suite: static validation
+templates: [templates/configmap.yaml]
+release:
+  name: t
+tests:
+  - it: rejects duplicate registry names
+    set:
+      providers:
+        oci:
+          config:
+            registries:
+              - {name: a, endpoint: x.example.com, authRef: {authType: anonymous}}
+              - {name: a, endpoint: y.example.com, authRef: {authType: anonymous}}
+    asserts:
+      - failedTemplate: {errorPattern: "duplicate registry name"}
+  - it: rejects clusters inside a provider configuration
+    set:
+      providers: {oci: {config: {clusters: [], registries: [{name: a, endpoint: x.example.com, authRef: {authType: anonymous}}]}}}
+    asserts:
+      - failedTemplate: {errorPattern: "define clusters once"}
+  - it: rejects a schedule inside the configuration
+    set:
+      providers: {oci: {config: {schedule: "0 1 * * *", registries: [{name: a, endpoint: x.example.com, authRef: {authType: anonymous}}]}}}
+    asserts:
+      - failedTemplate: {errorPattern: "schedules live in the chart"}
+  - it: rejects a registry schedule for an unknown registry
+    set:
+      providers:
+        oci:
+          registrySchedules: {nope: "0 1 * * *"}
+          config: {registries: [{name: a, endpoint: x.example.com, authRef: {authType: anonymous}}]}
+    asserts:
+      - failedTemplate: {errorPattern: "no such registry"}
+  - it: rejects one registry in two instances
+    set:
+      providers:
+        one: {provider: oci, config: {registries: [{name: a, endpoint: x.example.com, authRef: {authType: anonymous}}]}}
+        two: {provider: oci, config: {registries: [{name: b, endpoint: x.example.com, authRef: {authType: anonymous}}]}}
+    asserts:
+      - failedTemplate: {errorPattern: "one registry, one manager"}
+  - it: rejects an empty configuration (schema)
+    set:
+      providers: {oci: {config: {}}}
+    asserts:
+      - failedTemplate: {errorPattern: "missing property 'registries'"}
+  - it: renders nothing without providers
+    asserts:
+      - hasDocuments: {count: 0}

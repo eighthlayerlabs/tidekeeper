@@ -1,0 +1,27 @@
+suite: registry schedules
+templates: [templates/configmap.yaml, templates/workloads.yaml]
+values: [../ci/ecr-irsa-registry-schedule.yaml]
+release:
+  name: t
+tests:
+  - it: gives a registry with its own schedule its own CronJob
+    template: templates/workloads.yaml
+    asserts:
+      - hasDocuments: {count: 2}
+      - equal: {path: 'spec.schedule', value: "0 4 * * 0"}
+        documentIndex: 1
+      - equal: {path: 'metadata.annotations["tidekeeper.io/registries"]', value: archive}
+        documentIndex: 1
+      - equal: {path: 'metadata.annotations["tidekeeper.io/registries"]', value: main}
+        documentIndex: 0
+  - it: never puts one registry in two configurations
+    template: templates/configmap.yaml
+    asserts:
+      - matchRegex: {path: 'data["config.yaml"]', pattern: "name: main"}
+        documentIndex: 0
+      - notMatchRegex: {path: 'data["config.yaml"]', pattern: "name: archive"}
+        documentIndex: 0
+      - matchRegex: {path: 'data["config.yaml"]', pattern: "name: archive"}
+        documentIndex: 1
+      - matchRegex: {path: 'data["config.yaml"]', pattern: "clusters:\\n- inCluster: true\\n  name: in-cluster"}
+        documentIndex: 1

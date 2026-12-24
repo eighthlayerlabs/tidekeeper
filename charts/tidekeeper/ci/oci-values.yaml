@@ -1,0 +1,12 @@
+providers:
+  oci:
+    config:
+      registries:
+        - name: main
+          endpoint: registry.example.com
+          authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: REGISTRY_PASSWORD}}}
+          usageSources: [{kubernetes: {clusters: [in-cluster]}}]
+          rules: [{id: old, delete: {olderThanDays: 30}}]
+    env:
+      - name: REGISTRY_PASSWORD
+        valueFrom: {secretKeyRef: {name: registry, key: password}}

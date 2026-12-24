@@ -1,0 +1,10 @@
+# An acknowledgement without a real reason.
+version: 1
+provider: oci
+registries:
+  - name: main
+    endpoint: a.example.com
+    authRef: {authType: basic, params: {username: u}, secretRefs: {password: {env: P}}}
+    acknowledgeUnmonitoredClusters: {reason: "-"}
+    rules:
+      - {id: old, delete: {olderThanDays: 3}}

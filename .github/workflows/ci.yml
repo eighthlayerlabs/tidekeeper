@@ -48,6 +48,10 @@ jobs:
         run: make vuln
       - name: Contract tests
         run: make test-contract
+      - name: Wizard tests (answer files per provider, skill examples)
+        run: make test-wizard
+      - name: Chart tests (schema, lint, unittest, kubeconform, Go/Helm parity)
+        run: make test-chart
       - name: Build and scan the provider images
         run: |
           for p in oci acr ecr gar harbor ghcr dockerhub do; do

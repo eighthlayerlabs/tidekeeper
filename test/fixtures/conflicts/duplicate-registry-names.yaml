@@ -1,0 +1,16 @@
+# Two registries with the same name.
+version: 1
+provider: oci
+registries:
+  - name: main
+    endpoint: a.example.com
+    authRef: {authType: basic, params: {username: u}, secretRefs: {password: {env: P}}}
+    acknowledgeUnmonitoredClusters: {reason: test fixture}
+    rules:
+      - {id: old, delete: {olderThanDays: 3}}
+  - name: main
+    endpoint: b.example.com
+    authRef: {authType: basic, params: {username: u}, secretRefs: {password: {env: P}}}
+    acknowledgeUnmonitoredClusters: {reason: test fixture}
+    rules:
+      - {id: old, delete: {olderThanDays: 3}}

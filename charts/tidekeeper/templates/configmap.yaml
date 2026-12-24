@@ -1,0 +1,17 @@
+{{- include "tidekeeper.validate" . -}}
+{{- $root := . -}}
+{{- range $w := include "tidekeeper.workloads" . | fromJsonArray }}
+{{- if not $w.spec.existingConfigMap }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $w.name }}
+  labels:
+    {{- include "tidekeeper.labels" $root | nindent 4 }}
+    tidekeeper.io/instance: {{ $w.instance }}
+data:
+  config.yaml: |
+    {{- include "tidekeeper.config" (dict "root" $root "w" $w) | nindent 4 }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,11 @@
+# A schedule in the configuration while running as a CronJob (ADR 0006).
+version: 1
+provider: oci
+schedule: "0 3 * * *"
+registries:
+  - name: main
+    endpoint: a.example.com
+    authRef: {authType: basic, params: {username: u}, secretRefs: {password: {env: P}}}
+    acknowledgeUnmonitoredClusters: {reason: test fixture}
+    rules:
+      - {id: old, delete: {olderThanDays: 3}}

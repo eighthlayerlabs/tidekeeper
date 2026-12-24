@@ -1,0 +1,71 @@
+{{- if and .Values.rbac.create .Values.providers }}
+{{- $root := . -}}
+# Read-only usage collection (P6): the workloads that run images. Preflight
+# checks get and list on each (SelfSubjectAccessReview) and refuses to apply
+# on incomplete usage; the same rules as test/usage/testdata/collector-rbac.yaml.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "tidekeeper.fullname" . }}-read
+  labels: {{- include "tidekeeper.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: [namespaces, pods]
+    verbs: [get, list]
+  - apiGroups: [apps]
+    resources: [deployments, replicasets, statefulsets, daemonsets]
+    verbs: [get, list]
+  - apiGroups: [batch]
+    resources: [jobs, cronjobs]
+    verbs: [get, list]
+  {{- with .Values.rbac.extraRules }}
+  {{- toYaml . | nindent 2 }}
+  {{- end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "tidekeeper.fullname" . }}-read
+  labels: {{- include "tidekeeper.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "tidekeeper.fullname" . }}-read
+subjects:
+  {{- range $key, $spec := .Values.providers }}
+  {{- if ne (toString $spec.enabled) "false" }}
+  - kind: ServiceAccount
+    name: {{ include "tidekeeper.serviceAccountName" (dict "root" $root "instance" $key) }}
+    namespace: {{ $root.Release.Namespace }}
+  {{- end }}
+  {{- end }}
+---
+# The only write permission: one Lease per registry for run locks (ADR 0015).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "tidekeeper.fullname" . }}-leases
+  labels: {{- include "tidekeeper.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [coordination.k8s.io]
+    resources: [leases]
+    verbs: [get, create, update]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "tidekeeper.fullname" . }}-leases
+  labels: {{- include "tidekeeper.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "tidekeeper.fullname" . }}-leases
+subjects:
+  {{- range $key, $spec := .Values.providers }}
+  {{- if ne (toString $spec.enabled) "false" }}
+  - kind: ServiceAccount
+    name: {{ include "tidekeeper.serviceAccountName" (dict "root" $root "instance" $key) }}
+    namespace: {{ $root.Release.Namespace }}
+  {{- end }}
+  {{- end }}
+{{- end }}

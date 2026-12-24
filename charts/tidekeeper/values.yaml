@@ -1,0 +1,152 @@
+# tidekeeper: container registry retention that never deletes images in use.
+# Every key is documented in README.md (generated with helm-docs).
+
+# -- Override the chart name in resource names.
+nameOverride: ""
+# -- Override the full resource name prefix.
+fullnameOverride: ""
+
+image:
+  # -- Image repository prefix; the image is `<repository>/tidekeeper-<provider>` (DigitalOcean: `tidekeeper-do`).
+  repository: ghcr.io/eighthlayerlabs
+  # -- Image tag (default: the chart's appVersion).
+  tag: ""
+  # -- Image digest (`sha256:…`); pins the image and wins over the tag.
+  digest: ""
+  # -- Image pull policy.
+  pullPolicy: IfNotPresent
+# -- Pull secrets for the images.
+imagePullSecrets: []
+
+# -- How tidekeeper runs: `cronjob` (default), `job` (one run now) or `deployment`
+# (a long-lived process running `run --schedule`, one replica, liveness probe).
+mode: cronjob
+
+apply:
+  # -- Second apply key (`TIDEKEEPER_APPLY=true`). Deleting also needs `dryRun: false`
+  # in the registry configuration; without both, every run is a plan (ADR 0010).
+  enabled: false
+
+# -- Log format: `json` or `text`.
+logFormat: json
+# -- Log level: `debug`, `info`, `warn` or `error`.
+logLevel: info
+
+schedules:
+  # -- Time zone of every schedule (CronJob `timeZone`).
+  timeZone: Etc/UTC
+  # -- Window for schedules left empty: each workload gets a fixed minute and hour derived
+  # from a hash of its name, between `startHour` and `startHour + hours - 1` (ADR 0006).
+  window:
+    startHour: 1
+    hours: 4
+
+cronjob:
+  # -- Never start a run while the previous one is still going.
+  concurrencyPolicy: Forbid
+  # -- Seconds a missed run may start late.
+  startingDeadlineSeconds: 900
+  # -- Retries of a failed run (0: the next scheduled run is the retry).
+  backoffLimit: 0
+  # -- Upper bound of one run, in seconds.
+  activeDeadlineSeconds: 7200
+  # -- Finished Jobs kept.
+  successfulJobsHistoryLimit: 3
+  # -- Failed Jobs kept.
+  failedJobsHistoryLimit: 3
+
+deployment:
+  # -- Liveness: fail when a run lasts longer than this (Go duration).
+  maxRun: 2h
+
+# -- Clusters whose workloads protect images in use, injected into every provider's
+# configuration (ADR 0025). The default reads the cluster tidekeeper runs in.
+clusters:
+  - name: in-cluster
+    inCluster: true
+
+# -- One entry per provider instance (the key names it; `provider` defaults to the key).
+# Each instance gets its own ServiceAccount, configuration and CronJob. See README.md.
+providers: {}
+#  oci:
+#    provider: oci
+#    schedule: ""                 # empty: derived from the window
+#    registrySchedules: {}        # registry name -> cron: that registry gets its own CronJob
+#    config:                      # tidekeeper configuration without version, provider and clusters
+#      registries:
+#        - name: main
+#          endpoint: registry.example.com
+#          authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: REGISTRY_PASSWORD}}}
+#          usageSources: [{kubernetes: {clusters: [in-cluster]}}]
+#          rules: [{id: old, delete: {olderThanDays: 30}}]
+#    existingConfigMap: ""        # use this ConfigMap (key config.yaml) instead of config
+#    env:                         # secrets as environment variables
+#      - name: REGISTRY_PASSWORD
+#        valueFrom: {secretKeyRef: {name: registry, key: password}}
+#    envFrom: []
+#    volumes: []                  # secret files (authRef secretRefs.file)
+#    volumeMounts: []
+#    serviceAccount:
+#      annotations: {}            # workload identity: see README.md
+#    podLabels: {}
+#    resources: {}
+
+serviceAccount:
+  # -- Create one ServiceAccount per provider instance.
+  create: true
+  # -- Annotations added to every ServiceAccount (per instance: `providers.NAME.serviceAccount`).
+  annotations: {}
+
+rbac:
+  # -- Create the read-only ClusterRole for usage collection and the Role for run locks.
+  create: true
+  # -- Extra read rules, for example for `extraWorkloadKinds` custom resources.
+  extraRules: []
+
+validation:
+  # -- Run `tidekeeper validate` in a pre-install/pre-upgrade hook: an invalid configuration
+  # blocks the release (ADR 0026).
+  hook: true
+  # -- Run `tidekeeper validate` before every run (initContainer).
+  initContainer: true
+
+networkPolicy:
+  # -- Restrict egress to DNS, the Kubernetes API and the listed CIDRs (registries).
+  enabled: false
+  # -- CIDRs of the registries and token endpoints (NetworkPolicy cannot match host names).
+  egressCIDRs: []
+  # -- CIDRs of the Kubernetes API server.
+  apiServerCIDRs: []
+  # -- Ports allowed towards egressCIDRs.
+  egressPorts: [443]
+
+# -- ExternalSecret objects (external-secrets.io/v1) to create: name and spec.
+externalSecrets: []
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+
+# -- Default resources (per instance: `providers.NAME.resources`).
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 512Mi
+
+# -- Extra pod annotations.
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}

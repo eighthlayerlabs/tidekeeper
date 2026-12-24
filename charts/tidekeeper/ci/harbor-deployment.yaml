@@ -1,0 +1,33 @@
+# Harbor robot account, as a long-lived scheduler (run --schedule) with a
+# liveness probe, secret from an ExternalSecret, egress restricted.
+mode: deployment
+providers:
+  harbor:
+    schedule: "30 1 * * *"
+    config:
+      registries:
+        - name: harbor
+          endpoint: harbor.example.com
+          authRef:
+            authType: robot-account
+            params: {username: "robot$team-a+tidekeeper"}
+            secretRefs: {password: {file: /var/run/secrets/tidekeeper/password}}
+          usageSources: [{kubernetes: {clusters: [in-cluster]}}]
+          rules: [{id: unpulled, delete: {notPulledSinceDays: 60}}]
+    volumes:
+      - name: harbor
+        secret: {secretName: tidekeeper-harbor, defaultMode: 0400}
+    volumeMounts:
+      - {name: harbor, mountPath: /var/run/secrets/tidekeeper, readOnly: true}
+externalSecrets:
+  - name: tidekeeper-harbor
+    spec:
+      secretStoreRef: {name: vault, kind: ClusterSecretStore}
+      target: {name: tidekeeper-harbor}
+      data:
+        - secretKey: password
+          remoteRef: {key: tidekeeper/harbor, property: password}
+networkPolicy:
+  enabled: true
+  egressCIDRs: [203.0.113.10/32]
+  apiServerCIDRs: [10.0.0.1/32]

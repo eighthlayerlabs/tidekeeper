@@ -1,0 +1,80 @@
+{{- $root := . -}}
+{{- range $w := include "tidekeeper.workloads" . | fromJsonArray }}
+{{- $schedule := include "tidekeeper.schedule" (dict "root" $root "name" $w.name "explicit" $w.explicit) }}
+{{- $checksum := include "tidekeeper.config" (dict "root" $root "w" $w) | sha256sum }}
+---
+{{- if eq $root.Values.mode "cronjob" }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ $w.name }}
+  labels:
+    {{- include "tidekeeper.labels" $root | nindent 4 }}
+    tidekeeper.io/instance: {{ $w.instance }}
+  annotations:
+    {{- include "tidekeeper.workloadAnnotations" (dict "root" $root "w" $w) | nindent 4 }}
+spec:
+  schedule: {{ $schedule | quote }}
+  timeZone: {{ $root.Values.schedules.timeZone | quote }}
+  concurrencyPolicy: {{ $root.Values.cronjob.concurrencyPolicy }}
+  startingDeadlineSeconds: {{ $root.Values.cronjob.startingDeadlineSeconds }}
+  successfulJobsHistoryLimit: {{ $root.Values.cronjob.successfulJobsHistoryLimit }}
+  failedJobsHistoryLimit: {{ $root.Values.cronjob.failedJobsHistoryLimit }}
+  jobTemplate:
+    spec:
+      backoffLimit: {{ $root.Values.cronjob.backoffLimit }}
+      activeDeadlineSeconds: {{ $root.Values.cronjob.activeDeadlineSeconds }}
+      template:
+        metadata:
+          {{- include "tidekeeper.podMeta" (dict "root" $root "w" $w) | nindent 10 }}
+        spec:
+          {{- include "tidekeeper.pod" (dict "root" $root "w" $w "kind" "cronjob" "restartPolicy" "Never" "args" (list "apply" "--config" "/etc/tidekeeper/config.yaml")) | nindent 10 }}
+{{- else if eq $root.Values.mode "job" }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ printf "%s-%s" $w.name ($checksum | trunc 8) | trunc 63 | trimSuffix "-" }}
+  labels:
+    {{- include "tidekeeper.labels" $root | nindent 4 }}
+    tidekeeper.io/instance: {{ $w.instance }}
+  annotations:
+    {{- include "tidekeeper.workloadAnnotations" (dict "root" $root "w" $w) | nindent 4 }}
+spec:
+  backoffLimit: {{ $root.Values.cronjob.backoffLimit }}
+  activeDeadlineSeconds: {{ $root.Values.cronjob.activeDeadlineSeconds }}
+  template:
+    metadata:
+      {{- include "tidekeeper.podMeta" (dict "root" $root "w" $w) | nindent 6 }}
+    spec:
+      {{- include "tidekeeper.pod" (dict "root" $root "w" $w "kind" "job" "restartPolicy" "Never" "args" (list "apply" "--config" "/etc/tidekeeper/config.yaml")) | nindent 6 }}
+{{- else }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $w.name }}
+  labels:
+    {{- include "tidekeeper.labels" $root | nindent 4 }}
+    tidekeeper.io/instance: {{ $w.instance }}
+  annotations:
+    {{- include "tidekeeper.workloadAnnotations" (dict "root" $root "w" $w) | nindent 4 }}
+    tidekeeper.io/schedule: {{ $schedule | quote }}
+spec:
+  # One replica: the scheduler is not replicated; a Lease per registry
+  # also stops a second process (ADR 0015).
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels:
+      {{- include "tidekeeper.selectorLabels" $root | nindent 6 }}
+      tidekeeper.io/instance: {{ $w.instance }}
+  template:
+    metadata:
+      {{- include "tidekeeper.podMeta" (dict "root" $root "w" $w) | nindent 6 }}
+      annotations:
+        checksum/config: {{ $checksum }}
+    spec:
+      {{- $args := list "run" "--config" "/etc/tidekeeper/config.yaml" "--schedule" (printf "CRON_TZ=%s %s" $root.Values.schedules.timeZone $schedule) "--heartbeat-file" "/tmp/tidekeeper/heartbeat" }}
+      {{- $probe := dict "exec" (dict "command" (list "/usr/local/bin/tidekeeper" "health" "--heartbeat-file" "/tmp/tidekeeper/heartbeat" "--max-run" $root.Values.deployment.maxRun)) "initialDelaySeconds" 30 "periodSeconds" 60 "failureThreshold" 3 }}
+      {{- include "tidekeeper.pod" (dict "root" $root "w" $w "kind" "deployment" "args" $args "probe" $probe) | nindent 6 }}
+{{- end }}
+{{- end }}

@@ -63,8 +63,8 @@ case "${1:?suite required}" in
   integration) integration ;;
   harbor)      harbor ;;
   usage)       "$(dirname "$0")/kind-fixtures.sh" && TK_KIND_DIR="$PWD/tmp/kind" go test -count=1 -tags usage ./test/usage/... ;;
-  e2e)         exec "$(dirname "$0")/pending.sh" F11 test-e2e ;;
-  chart)       exec "$(dirname "$0")/pending.sh" F11 test-chart ;;
+  e2e)         exec "$(dirname "$0")/e2e.sh" ;;
+  chart)       exec "$(dirname "$0")/chart.sh" test ;;
   wizard)      go test -count=1 ./internal/wizard/... ./internal/cli/ -run 'Interview|Provider|Refusal|Guide|Extra|Skill' ;;
   all)         go_test -count=1; fuzz; security ;;
   *)           die "unknown suite $1" ;;

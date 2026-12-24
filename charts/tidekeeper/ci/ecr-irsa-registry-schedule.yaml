@@ -1,0 +1,20 @@
+# ECR with IRSA; the "archive" registry runs on its own weekly CronJob.
+providers:
+  ecr:
+    serviceAccount:
+      annotations: {eks.amazonaws.com/role-arn: "arn:aws:iam::123456789012:role/tidekeeper"}
+    schedule: "0 2 * * *"
+    registrySchedules:
+      archive: "0 4 * * 0"
+    config:
+      registries:
+        - name: main
+          endpoint: 123456789012.dkr.ecr.eu-west-1.amazonaws.com
+          authRef: {authType: workload-identity}
+          usageSources: [{kubernetes: {clusters: [in-cluster]}}]
+          rules: [{id: unpulled, delete: {notPulledSinceDays: 90}}]
+        - name: archive
+          endpoint: 210987654321.dkr.ecr.eu-west-1.amazonaws.com
+          authRef: {authType: workload-identity}
+          usageSources: [{kubernetes: {clusters: [in-cluster]}}]
+          rules: [{id: old, delete: {olderThanDays: 365}}]

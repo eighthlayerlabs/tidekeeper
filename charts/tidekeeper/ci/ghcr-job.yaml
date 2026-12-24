@@ -1,0 +1,15 @@
+# GHCR, one run now (mode job), with a classic PAT from a Secret.
+mode: job
+providers:
+  ghcr:
+    config:
+      registries:
+        - name: main
+          endpoint: ghcr.io
+          authRef: {authType: static-token, secretRefs: {token: {env: GHCR_TOKEN}}}
+          discovery: {repositories: [example-org/web]}
+          usageSources: [{kubernetes: {clusters: [in-cluster]}}]
+          rules: [{id: old, delete: {olderThanDays: 30}}]
+    env:
+      - name: GHCR_TOKEN
+        valueFrom: {secretKeyRef: {name: tidekeeper-ghcr, key: token}}
