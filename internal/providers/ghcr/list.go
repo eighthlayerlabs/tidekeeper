@@ -116,15 +116,19 @@ func (a *Adapter) ListManifests(ctx context.Context, repo string) ([]core.Manife
 	if err != nil {
 		return nil, err
 	}
-	roots := make([]core.Digest, 0, len(vs))
-	for _, v := range vs {
-		roots = append(roots, core.Digest(v.Name))
+	recs, err := records(vs)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", repo, err)
+	}
+	roots := make([]core.Digest, 0, len(recs))
+	for _, r := range recs {
+		roots = append(roots, r.Digest)
 	}
 	graph, err := a.reg.ListManifestsFrom(ctx, repo, roots)
 	if err != nil {
 		return nil, err
 	}
-	ms := oci.Merge(records(vs), graph)
+	ms := oci.Merge(recs, graph)
 	ids := make(map[core.Digest]int64, len(vs))
 	for _, v := range vs {
 		ids[core.Digest(v.Name)] = v.ID
@@ -139,14 +143,19 @@ func (a *Adapter) ListManifests(ctx context.Context, repo string) ([]core.Manife
 // records maps versions to oci.Merge records. Dates are GitHub's:
 // created_at and updated_at (moving a tag onto a version updates it);
 // tags carry the version's updated_at.
-func records(vs []version) []oci.Record {
+// A container version is named by its manifest digest; anything else fails
+// the listing (it would be walked as a tag).
+func records(vs []version) ([]oci.Record, error) {
 	out := make([]oci.Record, 0, len(vs))
 	for _, v := range vs {
+		if err := godigest.Digest(v.Name).Validate(); err != nil {
+			return nil, fmt.Errorf("version %d (%q) is not named by a digest", v.ID, v.Name)
+		}
 		r := oci.Record{Digest: core.Digest(v.Name), Created: providers.KnownTime(v.CreatedAt), Updated: providers.KnownTime(v.UpdatedAt)}
 		for _, t := range v.Metadata.Container.Tags {
 			r.Tags = append(r.Tags, core.Tag{Name: t, Created: r.Updated, Updated: r.Updated})
 		}
 		out = append(out, r)
 	}
-	return out
+	return out, nil
 }

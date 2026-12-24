@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -163,7 +164,10 @@ func RetryAfter(resp *http.Response, _ time.Time) (time.Duration, bool) {
 	if resp.StatusCode != http.StatusTooManyRequests {
 		return 0, false
 	}
-	if n, err := strconv.Atoi(resp.Header.Get("Retry-After")); err == nil && n >= 0 {
+	if n, err := strconv.ParseInt(resp.Header.Get("Retry-After"), 10, 64); err == nil && n >= 0 {
+		if n > int64(math.MaxInt64/time.Second) {
+			return time.Duration(math.MaxInt64), true // more than MaxWait: give up
+		}
 		return time.Duration(n) * time.Second, true
 	}
 	return time.Minute, true
