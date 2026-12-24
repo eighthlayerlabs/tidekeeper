@@ -38,7 +38,8 @@ func init() {
 		notes:    []string{"Space comes back only with DigitalOcean's garbage collection, which tidekeeper never starts."},
 	})
 	registerProvider(provider{
-		name: "harbor", endpointHelp: "harbor.example.com[:port]", repoHelp: "<project>/<name>", selfHosted: true,
+		name: "harbor", endpointHelp: "harbor.example.com[:port], or <id>.<cluster>.<region>.container-registry.ovh.net (OVHcloud)",
+		repoHelp: "<project>/<name>", selfHosted: true,
 		notes: []string{"Space comes back only with Harbor's garbage collection; immutable tags are protected."},
 	})
 	registerProvider(provider{

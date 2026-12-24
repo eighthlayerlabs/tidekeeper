@@ -17,6 +17,7 @@ make demos DEMO=apply                # just one
 | `explain.tape` | every effective setting and where it came from | `docs/guides/getting-started.md` |
 | `apply.tape` | two keys, a reviewed plan and a rollback during review | `docs/guides/apply.md` |
 | `push.tape` | a cleaner that never sees the cluster | `docs/guides/cluster-access.md` |
+| `ci.tape` | what the pull request job runs, and the Markdown plan it posts | `docs/guides/ci.md` |
 
 ## House style
 

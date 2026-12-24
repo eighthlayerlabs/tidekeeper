@@ -25,6 +25,7 @@ info "release images share one pinned base"
 
 info "actionlint"
 actionlint
+actionlint examples/ci/*.yml # workflows users copy
 
 info "markdownlint"
 markdownlint-cli2

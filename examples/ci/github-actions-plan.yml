@@ -1,0 +1,73 @@
+# Plan on every pull request that changes the retention configuration, and
+# post the plan as a pull request comment (Markdown). Copy it to
+# .github/workflows/ in the repository that holds your configuration, then
+# set CONFIG, BINARY and the secrets below. Guide: docs/guides/ci.md.
+#
+# Security: the plan sends the credentials the configuration references to
+# the endpoints the configuration declares. A pull request can change both,
+# so run this only for pull requests from this repository (GitHub gives no
+# secrets to pull requests from forks; never use pull_request_target here),
+# and keep the credentials read-only (listing needs no delete permission).
+name: tidekeeper plan
+
+on:
+  pull_request:
+    paths: ["deploy/tidekeeper.yaml"]
+
+permissions:
+  contents: read
+  pull-requests: write # the plan comment
+
+jobs:
+  plan:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      TIDEKEEPER_VERSION: "0.1.0"
+      BINARY: tidekeeper-oci # the binary of your provider: tidekeeper-acr, tidekeeper-ecr…
+      CONFIG: deploy/tidekeeper.yaml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Install tidekeeper, verified
+        run: |
+          base="https://github.com/eighthlayerlabs/tidekeeper/releases/download/v${TIDEKEEPER_VERSION}"
+          archive="${BINARY}_${TIDEKEEPER_VERSION}_linux_amd64.tar.gz"
+          curl -fsSLO "$base/$archive" -O "$base/SHA256SUMS" -O "$base/SHA256SUMS.sigstore.json"
+          cosign verify-blob SHA256SUMS --bundle SHA256SUMS.sigstore.json \
+            --certificate-identity-regexp '^https://github.com/eighthlayerlabs/tidekeeper/\.github/workflows/release\.yml@' \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com
+          sha256sum -c SHA256SUMS --ignore-missing
+          tar -xzf "$archive" "$BINARY"
+      - name: Validate
+        run: ./"$BINARY" validate --config "$CONFIG" --output-format table
+      - name: Plan
+        id: plan
+        env:
+          # The secrets your configuration's secretRefs name, read-only.
+          REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
+        run: |
+          code=0
+          ./"$BINARY" plan --config "$CONFIG" --output-format markdown --output-file plan.md || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: Comment the plan
+        if: always() && steps.plan.outcome != 'skipped'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          CODE: ${{ steps.plan.outputs.code }}
+        run: |
+          {
+            echo "<!-- tidekeeper plan -->"
+            echo "Exit code: \`${CODE}\` (0: planned; 80: some registries could not be planned; 60: none could)."
+            echo
+            cat plan.md 2> /dev/null || echo "No plan was written."
+          } > comment.md
+          gh pr comment "$PR" --body-file comment.md --edit-last --create-if-none
+      - name: Fail when a registry could not be planned
+        if: steps.plan.outputs.code != '0'
+        env:
+          CODE: ${{ steps.plan.outputs.code }}
+        run: exit "$CODE"

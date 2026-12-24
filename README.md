@@ -125,7 +125,8 @@ Every authentication method: [`docs/auth/`](docs/auth/README.md). Provider detai
 - [Design](docs/design.md) and [architecture decisions](docs/adr/README.md)
 - Guides: [how it works](docs/guides/concepts.md), [getting started](docs/guides/getting-started.md),
   [the configuration assistant](docs/guides/init.md), [applying a plan](docs/guides/apply.md),
-  [scheduling](docs/guides/scheduling.md), [cluster access and topology](docs/guides/cluster-access.md)
+  [scheduling](docs/guides/scheduling.md), [cluster access and topology](docs/guides/cluster-access.md),
+  [plans in pull requests](docs/guides/ci.md)
 - [Helm chart](charts/tidekeeper/README.md): CronJob, Job or Deployment, per-provider identity,
   values schema derived from the configuration schema
 - [Agent skills](skills/README.md) that guide setup from Claude Code, OpenCode and similar agents
