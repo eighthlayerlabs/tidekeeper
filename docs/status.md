@@ -27,8 +27,9 @@ Start a new session in the repository root with:
 | F8a `apply`: two keys, `--plan-file`, phase 7, revalidation, locks (flock, Lease), signals | done (ADR 0040) |
 | F8b `run --schedule` (internal scheduler) | done (ADR 0041) |
 | F9a Harbor/OVH adapter, tested against a local Harbor v2.16.0 (`make harbor-up`, `make test-harbor`) | done (ADR 0042) |
-| F9b more providers (ECR, GAR, Docker Hub, DigitalOcean, GHCR), experimental until a sandbox | **next** |
-| F10-F12 | pending (spec phases; `docs/design.md` §11) |
+| F9b GHCR, Docker Hub, DigitalOcean, GAR, ECR adapters, experimental until a sandbox | done (ADR 0043) |
+| F10 `init` wizard, agent skills | **next** |
+| F11-F12 | pending (spec phases; `docs/design.md` §11) |
 
 Repository: <https://github.com/eighthlayerlabs/tidekeeper>, **public since 2026-12-22**
 (private before), branch `main`. Commits are signed off (DCO) as `Gustavo Esteban Borragán <eighthlayerlabs@proton.me>`

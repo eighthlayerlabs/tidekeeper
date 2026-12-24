@@ -74,18 +74,18 @@ make registry-down
 | Provider | Binary | Preferred authentication | Status |
 |---|---|---|---|
 | Azure Container Registry | `tidekeeper-acr` | Microsoft Entra Workload ID | experimental¹ |
-| Amazon ECR | `tidekeeper-ecr` | IRSA / EKS Pod Identity | planned |
-| Google Artifact Registry (incl. `gcr.io`) | `tidekeeper-gar` | Workload Identity Federation | planned |
-| GitHub Container Registry | `tidekeeper-ghcr` | Personal access token (classic) | planned |
-| Docker Hub | `tidekeeper-dockerhub` | Organization access token | planned |
-| DigitalOcean Container Registry | `tidekeeper-do` | Personal access token with custom scopes | planned |
+| Amazon ECR | `tidekeeper-ecr` | IRSA / EKS Pod Identity | experimental¹ |
+| Google Artifact Registry (incl. `gcr.io`) | `tidekeeper-gar` | Workload Identity Federation | experimental¹ |
+| GitHub Container Registry | `tidekeeper-ghcr` | Personal access token (classic) | experimental¹ |
+| Docker Hub | `tidekeeper-dockerhub` | Organization access token | experimental¹ |
+| DigitalOcean Container Registry | `tidekeeper-do` | Personal access token with custom scopes | experimental¹ |
 | Harbor | `tidekeeper-harbor` | Project robot account | tested against Harbor v2.16.0 |
 | OVHcloud Managed Private Registry (Harbor-based) | `tidekeeper-harbor` | Project robot account | experimental¹ |
 | Any OCI Distribution registry | `tidekeeper-oci` | Basic, bearer token or mTLS | tested against `registry:3` |
 | All of the above | `tidekeeper` | — | per provider |
 
-¹ **Experimental: not validated against the real service.** Contract tests use fixtures built
-from the provider's published API specification; no live registry has been contacted yet.
+¹ **Experimental: not validated against the real service.** Contract tests use fakes built
+from the provider's published API documentation; no live registry has been contacted yet.
 Unclear provider behaviours are handled conservatively (locked or ambiguous artifacts are not
 touched), but listing or authentication may still fail against the real service. Run `plan`
 first and report problems. Each cloud adapter loses this label once validated in a sandbox

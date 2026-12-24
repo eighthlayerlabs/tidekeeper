@@ -44,6 +44,7 @@
 | [0040](0040-apply-execution.md) | Apply execution: fresh plan, intersection, sequential deletion | accepted |
 | [0041](0041-internal-scheduler.md) | Internal scheduler: `run --schedule` | accepted |
 | [0042](0042-harbor-adapter.md) | Harbor adapter | accepted |
+| [0043](0043-cloud-adapters.md) | GHCR, Docker Hub, DigitalOcean, GAR and ECR adapters | accepted |
 
 ADRs decided by the owner during the grilling are binding; ADRs delegated to the implementer
 can be reverted by the owner with a superseding ADR.
