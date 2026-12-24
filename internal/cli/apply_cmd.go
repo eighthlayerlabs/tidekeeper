@@ -95,7 +95,7 @@ func applyValidated(b Binary, c common, in planInputs, rt Runtime, f *config.Fil
 	}
 	report := apply.Run(ctx, ro)
 	render := func(w io.Writer) error { return output.RenderApply(w, report, c.renderOptions()) }
-	if err := withOutput(c, func(fh *os.File) error { return render(fh) }, func() error { return render(rt.Stdout) }); err != nil {
+	if err := withOutput(c, func(fh io.Writer) error { return render(fh) }, func() error { return render(rt.Stdout) }); err != nil {
 		log.Error("cannot write apply report", logging.Err(err))
 		return ExitInternal
 	}

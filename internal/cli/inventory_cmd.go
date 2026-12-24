@@ -3,7 +3,6 @@ package cli
 import (
 	"encoding/json"
 	"io"
-	"os"
 	"path/filepath"
 	"sort"
 
@@ -42,7 +41,7 @@ func runInventory(b Binary, args []string, rt Runtime) int {
 	listing := listRegistries(rt.context(), b, rt, res.File, filepath.Dir(c.config), registry, log, nil)
 	doc := inventoryDocument(listing)
 	write := func(w io.Writer) error { return encodeInventory(w, doc, c.pretty) }
-	if err := withOutput(c, func(f *os.File) error { return write(f) }, func() error { return write(rt.Stdout) }); err != nil {
+	if err := withOutput(c, func(f io.Writer) error { return write(f) }, func() error { return write(rt.Stdout) }); err != nil {
 		log.Error("cannot write inventory", logging.Err(err))
 		return ExitInternal
 	}

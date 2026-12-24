@@ -16,6 +16,7 @@ import (
 
 	"github.com/eighthlayerlabs/tidekeeper/internal/buildinfo"
 	"github.com/eighthlayerlabs/tidekeeper/internal/clock"
+	"github.com/eighthlayerlabs/tidekeeper/internal/logging"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers"
 )
 
@@ -112,6 +113,11 @@ func RunWith(b Binary, args []string, rt Runtime) int {
 		return ExitOK
 	}
 	if cmd, ok := commands[args[0]]; ok {
+		// Every secret read during the command is redacted from its output,
+		// logs and messages alike, not only from log attributes.
+		out, errw := logging.NewWriter(rt.Stdout, redactor), logging.NewWriter(rt.Stderr, redactor)
+		rt.Stdout, rt.Stderr = out, errw
+		defer func() { _, _ = out.Flush(), errw.Flush() }()
 		return cmd(b, args[1:], rt)
 	}
 	if x, ok := b.Extra[args[0]]; ok {

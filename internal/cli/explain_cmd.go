@@ -60,7 +60,7 @@ func runExplain(b Binary, args []string, rt Runtime) int {
 		}
 	}
 	render := func(w io.Writer) error { return output.RenderExplain(w, ex, f.renderOptions()) }
-	if err := withOutput(f.common, func(fh *os.File) error { return render(fh) }, func() error { return render(rt.Stdout) }); err != nil {
+	if err := withOutput(f.common, func(fh io.Writer) error { return render(fh) }, func() error { return render(rt.Stdout) }); err != nil {
 		writeLine(rt.Stderr, "explain: "+err.Error())
 		return ExitInternal
 	}
@@ -93,7 +93,7 @@ func explainSchedules(f explainFlags, rt Runtime) int {
 		}
 		return output.JSON(w, rep, f.pretty)
 	}
-	if err := withOutput(f.common, func(fh *os.File) error { return render(fh) }, func() error { return render(rt.Stdout) }); err != nil {
+	if err := withOutput(f.common, func(fh io.Writer) error { return render(fh) }, func() error { return render(rt.Stdout) }); err != nil {
 		writeLine(rt.Stderr, "explain: "+err.Error())
 		return ExitInternal
 	}

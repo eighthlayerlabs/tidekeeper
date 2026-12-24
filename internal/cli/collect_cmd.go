@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"os"
 
 	"github.com/eighthlayerlabs/tidekeeper/internal/clock"
 	"github.com/eighthlayerlabs/tidekeeper/internal/logging"
@@ -110,7 +109,7 @@ func emitSnapshot(c common, rt Runtime, uc *usageCollector, ref snapshots.Ref, s
 		return ExitInternal
 	}
 	write := func(w io.Writer) error { _, err := w.Write(data); return err }
-	if err := withOutput(c, func(fh *os.File) error { return write(fh) }, func() error { return write(rt.Stdout) }); err != nil {
+	if err := withOutput(c, func(fh io.Writer) error { return write(fh) }, func() error { return write(rt.Stdout) }); err != nil {
 		log.Error("cannot write the usage snapshot", logging.Err(err))
 		return ExitInternal
 	}

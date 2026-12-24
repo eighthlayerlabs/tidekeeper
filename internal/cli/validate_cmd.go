@@ -3,7 +3,6 @@ package cli
 import (
 	"errors"
 	"io"
-	"os"
 
 	"github.com/eighthlayerlabs/tidekeeper/internal/output"
 	"github.com/eighthlayerlabs/tidekeeper/internal/validate"
@@ -33,7 +32,7 @@ func runValidate(b Binary, args []string, rt Runtime) int {
 
 func writeReport(c common, rt Runtime, r validate.Report) error {
 	render := func(w io.Writer) error { return output.RenderValidation(w, r, c.renderOptions()) }
-	return withOutput(c, func(f *os.File) error { return render(f) }, func() error { return render(rt.Stdout) })
+	return withOutput(c, func(f io.Writer) error { return render(f) }, func() error { return render(rt.Stdout) })
 }
 
 // errNoConfig is returned when a command needs --config.
