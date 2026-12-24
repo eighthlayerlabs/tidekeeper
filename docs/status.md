@@ -114,7 +114,8 @@ local file outside the repository (e.g. `~/.config/tidekeeper/sandbox.env`, mode
   owner's explicit permission (spec 11.3).
 - golangci-lint reports one issue per line: a depguard finding can hide behind another linter's
   finding on the same import line.
-- OCI adapter: no referrers listing yet (`orphanReferrers`).
+- `orphanReferrers` (ADR 0047): referrers reached through the OCI referrers API alone (no tag, no
+  provider listing) are not listed by the generic OCI adapter, Docker Hub or Harbor.
 - Documentation GIFs (owner request, 2026-12-22): done for README, getting started, apply and
   cluster access (`docs/demos/README.md`, `make demos`). New guides with examples get a
   recording in the same style; re-record when command output changes.
