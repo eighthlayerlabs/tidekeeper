@@ -256,7 +256,7 @@ func (a *Adapter) ListManifests(ctx context.Context, repo string) ([]core.Manife
 		if err := json.Unmarshal(raw, &m); err != nil {
 			return err
 		}
-		at := known(m.UpdatedAt)
+		at := providers.KnownTime(m.UpdatedAt)
 		r := oci.Record{Digest: core.Digest(m.Digest), Created: at, Updated: at, SizeBytes: m.SizeBytes}
 		for _, t := range m.Tags {
 			r.Tags = append(r.Tags, core.Tag{Name: t, Created: at, Updated: at})
@@ -281,11 +281,4 @@ func (a *Adapter) ListManifests(ctx context.Context, repo string) ([]core.Manife
 	ms := oci.Merge(recs, graph)
 	providers.MarkSignatureTags(ms)
 	return ms, nil
-}
-
-func known(t time.Time) time.Time {
-	if t.Unix() <= 0 {
-		return time.Time{}
-	}
-	return t.UTC()
 }

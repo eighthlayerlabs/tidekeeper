@@ -57,7 +57,6 @@ type Adapter struct {
 	api     API
 	reg     *oci.Adapter
 	account string
-	log     *slog.Logger
 
 	mu       sync.Mutex
 	regCred  orasauth.Credential
@@ -81,10 +80,7 @@ func New(o Options) (*Adapter, error) {
 		}
 		account = m[1]
 	}
-	a := &Adapter{api: o.API, account: account, log: o.Logger}
-	if a.log == nil {
-		a.log = slog.New(slog.DiscardHandler)
-	}
+	a := &Adapter{api: o.API, account: account}
 	reg, err := oci.New(oci.Options{
 		Endpoint: o.Endpoint, PlainHTTP: o.PlainHTTP, Transport: o.Transport, UserAgent: o.UserAgent, Logger: o.Logger,
 		CredentialFunc: a.registryCredential,
@@ -120,11 +116,19 @@ func (a *Adapter) registryCredential(ctx context.Context, _ string) (orasauth.Cr
 		return orasauth.EmptyCredential, fmt.Errorf("ecr authorization token: not user:password")
 	}
 	a.regCred = orasauth.Credential{Username: user, Password: pass}
-	a.regUntil = time.Now().Add(time.Hour)
-	if exp := out.AuthorizationData[0].ExpiresAt; exp != nil {
-		a.regUntil = exp.Add(-time.Hour)
-	}
+	a.regUntil = reuseUntil(time.Now(), out.AuthorizationData[0].ExpiresAt)
 	return a.regCred, nil
+}
+
+// reuseUntil is when a registry token stops being reused: an hour before it
+// expires (tokens last 12 h), or halfway through a shorter remaining life,
+// so a nearly expired token is not fetched again on every request.
+func reuseUntil(now time.Time, expires *time.Time) time.Time {
+	if expires == nil {
+		return now.Add(time.Hour)
+	}
+	margin := min(time.Hour, expires.Sub(now)/2)
+	return expires.Add(-margin)
 }
 
 // Factory builds the adapter for a configured registry (providers.Factory).

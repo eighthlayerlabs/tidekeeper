@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/ecr"
@@ -127,7 +126,7 @@ func (a *Adapter) ListManifests(ctx context.Context, repo string) ([]core.Manife
 // created, updated and every tag; lastRecordedPullTime is refreshed at
 // least once every 24 hours.
 func toManifest(d types.ImageDetail) core.Manifest {
-	pushed := known(aws.ToTime(d.ImagePushedAt))
+	pushed := providers.KnownTime(aws.ToTime(d.ImagePushedAt))
 	m := core.Manifest{
 		Digest: core.Digest(aws.ToString(d.ImageDigest)), MediaType: aws.ToString(d.ImageManifestMediaType),
 		Created: pushed, Updated: pushed, SizeBytes: aws.ToInt64(d.ImageSizeInBytes),
@@ -137,7 +136,7 @@ func toManifest(d types.ImageDetail) core.Manifest {
 		at != "application/vnd.docker.container.image.v1+json" {
 		m.ArtifactType = at
 	}
-	if t := known(aws.ToTime(d.LastRecordedPullTime)); !t.IsZero() {
+	if t := providers.KnownTime(aws.ToTime(d.LastRecordedPullTime)); !t.IsZero() {
 		m.LastPulled = &t
 	}
 	if isIndex(m.MediaType) {
@@ -196,11 +195,4 @@ func parseIndex(im types.Image) (core.Digest, []core.Digest, error) {
 		kids = append(kids, core.Digest(c.Digest))
 	}
 	return d, kids, nil
-}
-
-func known(t time.Time) time.Time {
-	if t.Unix() <= 0 {
-		return time.Time{}
-	}
-	return t.UTC()
 }

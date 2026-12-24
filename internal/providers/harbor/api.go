@@ -31,7 +31,7 @@ type apiError struct {
 	} `json:"errors"`
 }
 
-// path builds an API path. Repository names are encoded twice (a/b ->
+// repoPath builds an API path. Repository names are encoded twice (a/b ->
 // a%252Fb), as the Harbor API requires.
 func repoPath(project, name string, rest ...string) string {
 	p := "/projects/" + url.PathEscape(project) + "/repositories/" + url.PathEscape(url.PathEscape(name))
@@ -122,9 +122,9 @@ func decode(resp *http.Response, path string, out any) error {
 	return nil
 }
 
-// pages walks a paginated listing (page/page_size), following the Link
-// header when present and otherwise asking for the next page until one
-// comes back short. page receives each page's raw items.
+// pages walks a paginated listing (page/page_size), asking for the next
+// page until one comes back short or the Link header has no rel="next".
+// page receives each page's raw items.
 func (a *Adapter) pages(ctx context.Context, path string, query url.Values, page func(json.RawMessage) (int, error)) error {
 	if query == nil {
 		query = url.Values{}

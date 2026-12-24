@@ -16,6 +16,7 @@ import (
 	"github.com/eighthlayerlabs/tidekeeper/internal/core"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers/ocitest"
+	"github.com/eighthlayerlabs/tidekeeper/internal/providers/rest"
 )
 
 // Contract tests: the adapter against a GitHub REST API fake whose answers
@@ -264,6 +265,9 @@ func TestContractDelete(t *testing.T) {
 	if got, err := s.a.Delete(t.Context(), repo, core.Digest(ocitest.Digest([]byte("absent")))); err != nil || got != providers.NoOp {
 		t.Errorf("unknown digest: %v %v", got, err)
 	}
+	if _, err := s.a.Delete(t.Context(), "example-org/absent", core.Digest(s.orphan)); !errors.Is(err, providers.ErrRepositoryNotFound) {
+		t.Errorf("absent repository is an error, not a no-op: %v", err)
+	}
 	if _, err := s.a.Delete(t.Context(), repo, "v1"); err == nil {
 		t.Error("a tag must never be deleted as a digest")
 	}
@@ -292,12 +296,12 @@ func TestContractRateLimits(t *testing.T) {
 		t.Errorf("waits: %v", s.slept)
 	}
 	s.gh.limited = []http.Header{{"Retry-After": {"1"}}, {"Retry-After": {"1"}}, {"Retry-After": {"1"}}, {"Retry-After": {"1"}}}
-	if _, err := s.a.Ping(t.Context()); !errors.Is(err, errRateLimited) {
-		t.Errorf("want errRateLimited after %d retries, got %v", maxRetries, err)
+	if _, err := s.a.Ping(t.Context()); !errors.Is(err, rest.ErrRateLimited) {
+		t.Errorf("want ErrRateLimited after %d retries, got %v", rest.MaxRetries, err)
 	}
 	s.gh.limited = []http.Header{{"Retry-After": {"3600"}}}
-	if _, err := s.a.Ping(t.Context()); !errors.Is(err, errRateLimited) {
-		t.Errorf("a wait longer than %s is not taken: %v", maxWait, err)
+	if _, err := s.a.Ping(t.Context()); !errors.Is(err, rest.ErrRateLimited) {
+		t.Errorf("a wait longer than %s is not taken: %v", rest.MaxWait, err)
 	}
 }
 

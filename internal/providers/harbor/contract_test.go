@@ -88,6 +88,8 @@ func (f *fakeHarbor) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, fixture(f.t, "repository-filter.json"))
 	case path == "/projects/demo/repositories":
 		writeJSON(w, 200, []byte(`[]`))
+	case path == "/projects/team/repositories" && q.Get("q") == "name=team/web/frontend":
+		writeJSON(w, 200, []byte(`[{"id":9,"name":"team/web/frontend","project_id":3}]`))
 	case path == "/projects/library/repositories": // public project, seen live: 200 []
 		writeJSON(w, 200, []byte(`[]`))
 	case strings.HasPrefix(path, "/projects/demo2/"): // another team's private project
@@ -147,13 +149,16 @@ func (f *fakeHarbor) delete(w http.ResponseWriter, path, u string) {
 		status, body := recorded(f.t, "error-412-referenced.raw")
 		writeJSON(w, status, body)
 		return
-	case "/projects/demo/repositories/locked/artifacts/" + lockedDig,
-		"/projects/demo/repositories/locked/artifacts/locked-1/tags/locked-1":
+	case "/projects/demo/repositories/locked/artifacts/" + lockedDig:
 		status, body := recorded(f.t, "error-412-immutable.raw")
 		writeJSON(w, status, body)
 		return
+	case "/projects/demo/repositories/locked/artifacts/locked-1/tags/locked-1":
+		status, body := recorded(f.t, "error-412-immutable-untag.raw")
+		writeJSON(w, status, body)
+		return
 	}
-	if f.removed[path] {
+	if f.removed[path] || strings.HasPrefix(path, "/projects/demo/repositories/absent/") {
 		writeJSON(w, http.StatusNotFound, fixture(f.t, "error-404.json"))
 		return
 	}
@@ -271,6 +276,9 @@ func TestContractDeleteAndUntag(t *testing.T) {
 		if got, err := a.Untag(t.Context(), "team/web/frontend", "v1"); err != nil || got != want {
 			t.Errorf("untag #%d: got %v %v, want %v", i+1, got, err, want)
 		}
+	}
+	if _, err := a.Delete(t.Context(), "demo/absent", deletable); !errors.Is(err, providers.ErrRepositoryNotFound) {
+		t.Errorf("absent repository is an error, not a no-op: %v", err)
 	}
 	if !slices.Contains(f.requests, "DELETE /api/v2.0/projects/team/repositories/web%252Ffrontend/artifacts/v1/tags/v1") {
 		t.Errorf("nested repository names are encoded twice: %v", f.requests)

@@ -295,8 +295,8 @@ func TestContractDeleteAndUntag(t *testing.T) {
 	if _, err := a.Delete(t.Context(), repo, core.Digest(c1)); err == nil || !strings.Contains(err.Error(), "ImageReferencedByManifestList") {
 		t.Errorf("child of an index: %v", err)
 	}
-	if got, err := a.Delete(t.Context(), "absent", core.Digest(v1)); err != nil || got != providers.NoOp {
-		t.Errorf("absent repository: %v %v", got, err)
+	if _, err := a.Delete(t.Context(), "absent", core.Digest(v1)); !errors.Is(err, providers.ErrRepositoryNotFound) {
+		t.Errorf("absent repository is an error, not a no-op: %v", err)
 	}
 	if _, err := a.Delete(t.Context(), repo, "v1"); err == nil {
 		t.Error("a tag is never a digest")
@@ -353,3 +353,21 @@ func TestFactory(t *testing.T) {
 		t.Errorf("app id %q", got)
 	}
 }
+
+func TestReuseUntil(t *testing.T) {
+	now := time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC)
+	for _, c := range []struct {
+		expires *time.Time
+		want    time.Time
+	}{
+		{nil, now.Add(time.Hour)},
+		{ptrTime(now.Add(12 * time.Hour)), now.Add(11 * time.Hour)},
+		{ptrTime(now.Add(30 * time.Minute)), now.Add(15 * time.Minute)},
+	} {
+		if got := reuseUntil(now, c.expires); !got.Equal(c.want) {
+			t.Errorf("%v: got %s want %s", c.expires, got, c.want)
+		}
+	}
+}
+
+func ptrTime(t time.Time) *time.Time { return &t }

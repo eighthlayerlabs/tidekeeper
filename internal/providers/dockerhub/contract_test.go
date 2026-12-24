@@ -248,6 +248,9 @@ func TestContractDelete(t *testing.T) {
 	if !slices.Contains(s.reg.Deleted, s.v1) {
 		t.Errorf("v1 not deleted: %v", s.reg.Deleted)
 	}
+	if _, err := s.a.Delete(t.Context(), "example/absent", core.Digest(s.orphan)); !errors.Is(err, providers.ErrRepositoryNotFound) {
+		t.Errorf("absent repository is an error, not a no-op: %v", err)
+	}
 	if _, err := s.a.Delete(t.Context(), repo, "v2"); err == nil {
 		t.Error("a tag is never a digest")
 	}

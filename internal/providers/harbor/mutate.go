@@ -16,8 +16,8 @@ import (
 // Delete removes an artifact by digest through the Harbor API, which also
 // removes its tags, its signatures and the index children no other index
 // references. Harbor refuses (412) an artifact holding an immutable tag or
-// referenced by an index; the planner already skips immutable ones. A 404
-// is a no-op. Space is reclaimed by Harbor's garbage collection.
+// referenced by an index; the planner already skips immutable ones. An
+// absent artifact is a no-op; an absent repository is an error. Space is reclaimed by Harbor's garbage collection.
 func (a *Adapter) Delete(ctx context.Context, repo string, digest core.Digest) (providers.Outcome, error) {
 	project, name, err := splitRepository(repo)
 	if err != nil {
@@ -27,7 +27,7 @@ func (a *Adapter) Delete(ctx context.Context, repo string, digest core.Digest) (
 	if err := godigest.Digest(digest).Validate(); err != nil {
 		return "", fmt.Errorf("delete %s@%s: %w", repo, digest, err)
 	}
-	return a.remove(ctx, repoPath(project, name, "artifacts", string(digest)), providers.Deleted)
+	return a.remove(ctx, repo, repoPath(project, name, "artifacts", string(digest)), providers.Deleted)
 }
 
 // Untag removes one tag and keeps the artifact. Only the Harbor API can do
@@ -42,13 +42,13 @@ func (a *Adapter) Untag(ctx context.Context, repo, tagName string) (providers.Ou
 	if !oci.ValidTag(tagName) {
 		return "", fmt.Errorf("untag %s:%s: invalid tag", repo, tagName)
 	}
-	return a.remove(ctx, repoPath(project, name, "artifacts", tagName, "tags", tagName), providers.Untagged)
+	return a.remove(ctx, repo, repoPath(project, name, "artifacts", tagName, "tags", tagName), providers.Untagged)
 }
 
-func (a *Adapter) remove(ctx context.Context, path string, done providers.Outcome) (providers.Outcome, error) {
+func (a *Adapter) remove(ctx context.Context, repo, path string, done providers.Outcome) (providers.Outcome, error) {
 	resp, err := a.do(ctx, http.MethodDelete, path, nil)
 	if errors.Is(err, errNotFound) {
-		return providers.NoOp, nil
+		return providers.AbsentOrMissingRepository(ctx, a, repo)
 	}
 	if err != nil {
 		return "", err

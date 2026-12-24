@@ -40,7 +40,6 @@ type Adapter struct {
 	base       string // scheme://host/api/v2.0
 	user, pass string
 	userAgent  string
-	log        *slog.Logger
 	pageSize   int
 }
 
@@ -61,10 +60,6 @@ func New(o Options) (*Adapter, error) {
 	if err != nil {
 		return nil, err
 	}
-	log := o.Logger
-	if log == nil {
-		log = slog.New(slog.DiscardHandler)
-	}
 	size := o.PageSize
 	if size <= 0 || size > 100 {
 		size = 100
@@ -75,7 +70,7 @@ func New(o Options) (*Adapter, error) {
 	}
 	return &Adapter{
 		reg: reg, base: reg.BaseURL() + "/api/v2.0", user: o.Username, pass: o.Password,
-		userAgent: o.UserAgent, log: log, pageSize: size,
+		userAgent: o.UserAgent, pageSize: size,
 		api: &http.Client{
 			Transport: transport, Timeout: 2 * time.Minute,
 			// Basic credentials must not follow a redirect to another host.

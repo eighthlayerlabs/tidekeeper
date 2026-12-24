@@ -31,7 +31,8 @@ type operation struct {
 
 // Delete deletes the version (DELETE …/versions/{digest}?force=true, which
 // also deletes its tags) and waits for the operation. Space is reclaimed
-// by Artifact Registry daily. 404 is a no-op.
+// by Artifact Registry daily. An absent version is a no-op; an absent
+// repository or package is an error.
 func (a *Adapter) Delete(ctx context.Context, repo string, digest core.Digest) (providers.Outcome, error) {
 	if err := godigest.Digest(digest).Validate(); err != nil {
 		return "", fmt.Errorf("delete %s@%s: %w", repo, digest, err)
@@ -46,7 +47,7 @@ func (a *Adapter) Delete(ctx context.Context, repo string, digest core.Digest) (
 	}
 	resp, err := a.client.Do(ctx, http.MethodDelete, u, nil)
 	if errors.Is(err, rest.ErrNotFound) {
-		return providers.NoOp, nil
+		return providers.AbsentOrMissingRepository(ctx, a, repo)
 	}
 	if err != nil {
 		return "", err

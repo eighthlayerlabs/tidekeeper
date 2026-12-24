@@ -270,6 +270,9 @@ func TestContractDeleteAndUntag(t *testing.T) {
 	if _, err := s.a.Delete(t.Context(), repo, "v1"); err == nil {
 		t.Error("a tag is never a digest")
 	}
+	if _, err := s.a.Delete(t.Context(), "my-project/apps/team/absent", core.Digest(s.orphan)); !errors.Is(err, providers.ErrRepositoryNotFound) {
+		t.Errorf("absent repository is an error, not a no-op: %v", err)
+	}
 }
 
 func TestContractPreflightProbes(t *testing.T) {

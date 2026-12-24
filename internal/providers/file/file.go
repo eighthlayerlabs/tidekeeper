@@ -1,6 +1,7 @@
 // Package file is an offline provider: it reads registry inventories from a
 // JSON file instead of a live registry. It backs `plan --inventory-file`
-// (planning from an exported inventory) and every test that needs a fake provider.
+// (planning from an exported inventory; `inventory` writes that format) and
+// the CLI tests.
 package file
 
 import (

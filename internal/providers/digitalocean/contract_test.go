@@ -60,8 +60,12 @@ func (f *fakeDO) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	base := "/v2/registries/my-registry/repositories/team%2Fapp"
 	path := r.URL.EscapedPath()
 	switch {
-	case r.Method == http.MethodDelete:
+	case r.Method == http.MethodDelete && strings.HasPrefix(path, base+"/"):
 		f.delete(w, path, base)
+	case r.Method == http.MethodDelete && strings.HasPrefix(path, "/v2/registries/my-registry/repositories/team%2Fabsent/"):
+		writeJSON(w, http.StatusNotFound, map[string]string{"id": "not_found", "message": "not found"})
+	case r.Method == http.MethodDelete:
+		f.delete(w, path, base) // reports the route outside the allow-list
 	case path == "/v2/registries":
 		writeJSON(w, 200, map[string]any{"registries": []any{map[string]string{"name": "my-registry"}}, "links": map[string]any{}, "meta": map[string]int{"total": 1}})
 	case path == "/v2/registries/my-registry/repositoriesV2":
@@ -221,6 +225,9 @@ func TestContractDeleteAndUntag(t *testing.T) {
 	}
 	if _, err := s.a.Untag(t.Context(), repo, "../x"); err == nil {
 		t.Error("invalid tag accepted")
+	}
+	if _, err := s.a.Delete(t.Context(), "my-registry/team/absent", core.Digest(s.orphan)); !errors.Is(err, providers.ErrRepositoryNotFound) {
+		t.Errorf("absent repository is an error, not a no-op: %v", err)
 	}
 	if _, err := s.a.Delete(t.Context(), "noregistry", core.Digest(s.v1)); err == nil {
 		t.Error("repository without registry accepted")

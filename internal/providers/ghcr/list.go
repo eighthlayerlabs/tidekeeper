@@ -142,18 +142,11 @@ func (a *Adapter) ListManifests(ctx context.Context, repo string) ([]core.Manife
 func records(vs []version) []oci.Record {
 	out := make([]oci.Record, 0, len(vs))
 	for _, v := range vs {
-		r := oci.Record{Digest: core.Digest(v.Name), Created: known(v.CreatedAt), Updated: known(v.UpdatedAt)}
+		r := oci.Record{Digest: core.Digest(v.Name), Created: providers.KnownTime(v.CreatedAt), Updated: providers.KnownTime(v.UpdatedAt)}
 		for _, t := range v.Metadata.Container.Tags {
 			r.Tags = append(r.Tags, core.Tag{Name: t, Created: r.Updated, Updated: r.Updated})
 		}
 		out = append(out, r)
 	}
 	return out
-}
-
-func known(t time.Time) time.Time {
-	if t.Unix() <= 0 {
-		return time.Time{}
-	}
-	return t.UTC()
 }
