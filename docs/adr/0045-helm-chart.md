@@ -60,7 +60,9 @@ documentation. ADR 0041 left the Deployment's liveness and `explain --schedules`
 11. **Tests:** `make test-chart` (schema and README up to date, `helm lint --strict`,
     `helm-unittest`, `kubeconform`, parity); `make test-e2e` installs the chart in kind against
     registry:3 and checks that a plan blocks an image a Deployment uses and that apply deletes
-    only the old unused one. The e2e image is the static binary on the release image's pinned
+    only the old unused one (Job mode); since 2026-12-24 it also checks the CronJob mode (the
+    schedule, and a run started from it) and the Deployment mode with `registrySchedules` (two
+    Deployments with disjoint selectors, each live and running only its registry). The e2e image is the static binary on the release image's pinned
     distroless base, because the dev container's Docker client has no BuildKit.
 
 ## Consequences

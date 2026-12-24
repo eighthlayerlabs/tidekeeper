@@ -71,7 +71,7 @@ providers: {}
 #  oci:
 #    provider: oci
 #    schedule: ""                 # empty: derived from the window
-#    registrySchedules: {}        # registry name -> cron: that registry gets its own CronJob
+#    registrySchedules: {}        # registry name -> cron: that registry gets its own workload
 #    config:                      # tidekeeper configuration without version, provider and clusters
 #      registries:
 #        - name: main
