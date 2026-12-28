@@ -1,0 +1,115 @@
+# Complete example for provider gar (Google Artifact Registry): every setting this
+# provider supports, with what it does. Start from valid/ for a minimal file;
+# use this one as a map. Reference: docs/reference/config.md; provider notes:
+# docs/providers/gar.md. All names, endpoints and identifiers are fictitious;
+# secrets come from environment variables, never from this file.
+version: 1
+provider: gar # one provider per file: other providers go in their own files
+
+# --- Run settings ------------------------------------------------------------
+# Schedule of `tidekeeper-gar run` (a daemon). With the Helm chart,
+# schedules live in the chart values instead (CronJob, Job or Deployment).
+schedule: "CRON_TZ=Europe/Madrid 30 3 * * *"
+maxConcurrentRegistries: 2 # registries processed at the same time
+planMaxAge: 24h # apply --plan-file refuses older reviewed plans (at most 7d)
+strictSecretFilePermissions: true # a group/world-readable secret file fails validation
+limits:
+  maxDeletePerRun: 2000 # across every registry of one run
+
+# --- Defaults for every registry and repository (overridable below) ---------
+defaults:
+  dryRun: true # the policy key; a registry deletes only with dryRun: false AND --apply
+  protectInUse: true # images used in the declared clusters are never deleted
+  protectedTags: ["latest", "stable"] # glob patterns never deleted
+  safeguards:
+    minKeep: 3 # at least 3 manifests stay in every repository
+    minAge: 7d # nothing younger than 7 days is removed
+    maxDeletePercent: 50 # a run deleting more than half a repository blocks it
+    maxDeletePerRun: 500 # more deletions in one registry and run block that registry
+    protectLastNDigestsPerRepository: 2 # rollback room: the 2 manifests older than each one in use
+  rules:
+    # Rules vote; any keep wins over any delete (ADR 0008).
+    - {id: dangling, delete: {untagged: true, olderThanDays: 14}, comment: "untagged leftovers"}
+    - {id: recent, keep: {keepLast: 10}}
+
+# --- Clusters whose workloads protect the images they run --------------------
+clusters:
+  - name: prod-eu
+    inCluster: true # the cluster tidekeeper runs in, with its own ServiceAccount
+    # Reuse the last complete snapshot for up to an hour if the cluster cannot
+    # be read (always warned); otherwise its usage is unknown and nothing goes.
+    lastSnapshot: {oci: "europe-west1-docker.pkg.dev/example-project/ops/usage:prod-eu-last", maxAge: 1h}
+    # Helm history, so rollbacks keep working: `collect --source helm` reads
+    # it and publishes a snapshot, used below as a snapshot usage source.
+    helmReleases: {namespaces: [shop, payments], revisions: 5, driver: configmap}
+  - name: prod-us
+    endpoint: https://prod-us.example.com:6443 # a remote cluster, read-only
+    # caFile: /etc/tidekeeper/prod-us-ca.pem    # its CA, when not publicly trusted
+    auth: {authType: token, secretRefs: {token: {env: CLUSTER_TOKEN}}}
+
+# Usage that no cluster shows: VMs, serverless, CI.
+externalUsageSources:
+  - {name: vm-inventory, https: "https://inventory.example.com/tidekeeper/usage.json", maxAge: 6h}
+
+# --- Registries ----------------------------------------------------------------
+registries:
+  - name: prod
+    endpoint: europe-west1-docker.pkg.dev
+    # Workload Identity Federation for GKE (preferred): no secret.
+    authRef: {authType: workload-identity}
+    dryRun: false # policy key turned: this registry deletes when run with --apply
+    discovery:
+      # Required: this provider has no catalog to list.
+      repositories:
+        - example-project/apps/web
+        - example-project/apps/api
+        - example-project/base/runtime
+        - example-project/sandbox/experiments
+        - example-project/ml/models
+    preflight:
+      missingRepositories: warn # a listed repository that does not exist only warns
+      requireVerifiedDeletePermission: false # an unverifiable delete permission only warns
+    usageSources:
+      - kubernetes: {clusters: [prod-eu, prod-us]}
+      - snapshot: {oci: "europe-west1-docker.pkg.dev/example-project/ops/usage:edge", maxAge: 2h} # pushed by a collector
+      - snapshot: {oci: "europe-west1-docker.pkg.dev/example-project/ops/usage:prod-eu-helm", maxAge: 2h} # collect --source helm
+      - external: vm-inventory
+    protectedReferences:
+      - "example-project/base/runtime:stable" # repository:tag
+      - "example-project/base/runtime@sha256:3f2b0c5ea1d7a3c3b1d8f0e2a4c6b8d0e2f4a6c8b0d2e4f6a8c0e2f4a6b8c0d2" # a digest
+      - "example-project/apps/legacy-*" # whole repositories
+    artifactTypes: ["application/spdx+json"] # SBOMs are evaluated by every rule (default: images only)
+    untagSurplusTags: true # remove tags that only received delete votes, keep the image
+    rules:
+      - {id: releases, keep: {tagRegex: '^v\d+\.\d+\.\d+$', semverKeep: {perMajor: 3}}} # or perMinor, not both
+      - {id: branches, keep: {perStream: {regex: '^(main|release-\d+)-', newest: 5}}}
+      - {id: arm-builds, keep: {platform: linux/arm64, newest: 3}}
+      - {id: old, delete: {olderThanDays: 60, ageBy: updated}}
+      # notPulledSinceDays is not available: this provider does not record pulls.
+      - {id: pull-requests, delete: {tagPrefix: pr-, olderThan: 7d}}
+      - {id: huge-and-old, delete: {largerThan: 2GiB, olderThanDays: 30}}
+      - {id: dedupe, delete: {duplicates: {keep: newest, by: created}}} # an image with several tags keeps only its newest one
+      - {id: orphans, delete: {orphanReferrers: true}} # signatures and SBOMs of deleted images
+    # Per-repository overrides: every matching one applies, and the more specific
+    # wins field by field (exact name > longer literal prefix > fewer wildcards).
+    repositories:
+      - match: "example-project/apps/*"
+        # Lists replace the inherited list, never merge: repeat what still applies.
+        protectedTags: ["latest", "stable", "prod-*", "hotfix-*"]
+        safeguards: {minKeep: 10}
+      - match: "example-project/sandbox/experiments"
+        safeguards: {minAge: 1d}
+        rules: # replaces the inherited list
+          - {id: sandbox-old, delete: {olderThanDays: 7}}
+          - {id: sandbox-recent, keep: {keepLast: 3}}
+      - match: "example-project/ml/models"
+        rules:
+          - {id: quota, delete: {all: true, sizeQuota: 500GiB}} # the oldest go until it fits
+  - name: legacy
+    endpoint: eu.gcr.io # gcr.io repositories migrated to Artifact Registry
+    authRef: {authType: workload-identity} # the same identity, granted on this project too
+    discovery: {repositories: [example-project/web]} # GAR has no catalog: list them
+    usageSources:
+      - kubernetes: {clusters: [prod-eu]}
+    rules:
+      - {id: old, delete: {olderThanDays: 90}}

@@ -67,6 +67,7 @@ Example values files, rendered, linted and validated in CI:
 | [`ci/gar-gke.yaml`](ci/gar-gke.yaml) | GAR on GKE |
 | [`ci/ghcr-job.yaml`](ci/ghcr-job.yaml) | GHCR, one-off Job |
 | [`ci/harbor-deployment.yaml`](ci/harbor-deployment.yaml) | Harbor, Deployment mode, ExternalSecret, NetworkPolicy |
+| [`ci/multi-provider.yaml`](ci/multi-provider.yaml) | several providers in one release (ECR, GHCR, Harbor and OVHcloud), per-instance schedules, a registry with its own schedule, plan-only and deleting registries side by side |
 
 ## Validation
 

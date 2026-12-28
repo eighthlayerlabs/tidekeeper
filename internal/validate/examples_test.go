@@ -8,7 +8,10 @@ import (
 )
 
 // exampleEnv mirrors what `make validate-config` exports.
-var exampleEnv = map[string]string{"REGISTRY_PASSWORD": "dummy-password", "REGISTRY_TOKEN": "dummy-token", "AZURE_CLIENT_SECRET": "dummy-secret"}
+var exampleEnv = map[string]string{
+	"REGISTRY_PASSWORD": "dummy-password", "REGISTRY_TOKEN": "dummy-token", "AZURE_CLIENT_SECRET": "dummy-secret",
+	"CLUSTER_TOKEN": "dummy-cluster-token", "OVH_REGISTRY_PASSWORD": "dummy-ovh-password",
+}
 
 func runExample(t *testing.T, f string) Result {
 	t.Helper()
@@ -18,7 +21,11 @@ func runExample(t *testing.T, f string) Result {
 func TestExamplesValid(t *testing.T) {
 	files, _ := filepath.Glob("../../examples/*/valid/*.yaml")
 	uc, _ := filepath.Glob("../../examples/use-cases/*.yaml")
-	files = append(files, uc...)
+	complete, _ := filepath.Glob("../../examples/*/complete.yaml")
+	if len(complete) != len(spec.Names()) {
+		t.Fatalf("want one complete.yaml per provider (%d), got %d", len(spec.Names()), len(complete))
+	}
+	files = append(append(files, uc...), complete...)
 	if len(files) < 20 {
 		t.Fatalf("expected the example set, got %d", len(files))
 	}
