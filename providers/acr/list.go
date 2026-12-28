@@ -16,11 +16,11 @@ import (
 	"github.com/eighthlayerlabs/tidekeeper/internal/core"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers/oci"
+	"github.com/eighthlayerlabs/tidekeeper/internal/providers/rest"
 )
 
 const (
-	// maxPages bounds every paginated listing (fail instead of looping).
-	maxPages = 10000
+	// rest.MaxPages bounds every paginated listing (fail instead of looping).
 	// maxPageBytes bounds one page of /acr/v1 JSON.
 	maxPageBytes = 32 << 20
 )
@@ -145,8 +145,8 @@ func (a *Adapter) pages(ctx context.Context, path string, page func([]byte) erro
 	q.Set("api-version", apiVersion)
 	u.RawQuery = q.Encode()
 	for i := 0; u != nil; i++ {
-		if i >= maxPages {
-			return fmt.Errorf("GET %s: more than %d pages", path, maxPages)
+		if i >= rest.MaxPages {
+			return fmt.Errorf("GET %s: more than %d pages", path, rest.MaxPages)
 		}
 		body, link, err := a.get(ctx, u)
 		if err != nil {

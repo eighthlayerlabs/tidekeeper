@@ -16,10 +16,10 @@ import (
 
 	"github.com/eighthlayerlabs/tidekeeper/internal/core"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers"
+	"github.com/eighthlayerlabs/tidekeeper/internal/providers/rest"
 )
 
 const (
-	maxPages   = 10000
 	pageSize   = 1000
 	batchLimit = 100 // BatchGetImage / BatchDeleteImage image IDs per call
 	mtDockerML = "application/vnd.docker.distribution.manifest.list.v2+json"
@@ -46,8 +46,8 @@ func (a *Adapter) ListRepositories(ctx context.Context) ([]string, error) {
 	var out []string
 	in := &ecr.DescribeRepositoriesInput{RegistryId: aws.String(a.account), MaxResults: aws.Int32(pageSize)}
 	for n := 0; ; n++ {
-		if n == maxPages {
-			return nil, fmt.Errorf("DescribeRepositories: more than %d pages", maxPages)
+		if n == rest.MaxPages {
+			return nil, fmt.Errorf("DescribeRepositories: more than %d pages", rest.MaxPages)
 		}
 		page, err := a.api.DescribeRepositories(ctx, in)
 		if err != nil {
@@ -72,8 +72,8 @@ func (a *Adapter) describeImages(ctx context.Context, repo string) ([]types.Imag
 		Filter: &types.DescribeImagesFilter{TagStatus: types.TagStatusAny, ImageStatus: types.ImageStatusFilterAny},
 	}
 	for n := 0; ; n++ {
-		if n == maxPages {
-			return nil, fmt.Errorf("DescribeImages: more than %d pages", maxPages)
+		if n == rest.MaxPages {
+			return nil, fmt.Errorf("DescribeImages: more than %d pages", rest.MaxPages)
 		}
 		page, err := a.api.DescribeImages(ctx, in)
 		if err != nil {

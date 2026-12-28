@@ -13,8 +13,6 @@ import (
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers/rest"
 )
 
-const maxPages = 10000 // fail instead of looping
-
 // errNotFound is the shared REST client's.
 var errNotFound = rest.ErrNotFound
 
@@ -90,8 +88,8 @@ func (a *Adapter) pages(ctx context.Context, path string, query url.Values, page
 		return err
 	}
 	for n := 0; u != nil; n++ {
-		if n == maxPages {
-			return fmt.Errorf("GET %s: more than %d pages", path, maxPages)
+		if n == rest.MaxPages {
+			return fmt.Errorf("GET %s: more than %d pages", path, rest.MaxPages)
 		}
 		resp, err := a.call(ctx, http.MethodGet, u)
 		if err != nil {
