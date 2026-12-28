@@ -183,3 +183,26 @@ func TestStructRedactsEveryString(t *testing.T) {
 		t.Errorf("%+v %+v", rep, *rep.Reason)
 	}
 }
+
+func TestTextColors(t *testing.T) {
+	var b bytes.Buffer
+	log, err := New(&b, Options{Format: FormatText, Level: "debug", Color: true, FixedTime: &fixed})
+	if err != nil {
+		t.Fatal(err)
+	}
+	log.Error("e")
+	log.Warn("w")
+	log.Info("i")
+	log.Debug("d")
+	for _, want := range []string{"level=\x1b[31merror\x1b[0m ", "level=\x1b[33mwarn\x1b[0m ", "level=\x1b[36minfo\x1b[0m ", "level=\x1b[2mdebug\x1b[0m "} {
+		if !strings.Contains(b.String(), want) {
+			t.Errorf("missing %q in\n%s", want, b.String())
+		}
+	}
+	b.Reset()
+	log, _ = New(&b, Options{Format: FormatJSON, Color: true, FixedTime: &fixed})
+	log.Error("e")
+	if strings.Contains(b.String(), "\x1b[") {
+		t.Errorf("JSON is never coloured: %s", b.String())
+	}
+}

@@ -71,7 +71,7 @@ func newLogger(c common, rt Runtime) (*slog.Logger, error) {
 	return logging.New(rt.Stderr, logging.Options{
 		Format: c.logFormat, Level: c.logLevel, Service: envOr(rt, "DD_SERVICE", ""),
 		Version: envOr(rt, "DD_VERSION", buildinfo.Get().Version), Env: envOr(rt, "DD_ENV", ""),
-		Redactor: redactor,
+		Redactor: redactor, Color: rt.colorStderr,
 	})
 }
 

@@ -260,6 +260,7 @@ func cliReference() string {
 	s.WriteString("\n## Environment variables\n\n| Variable | Effect |\n|---|---|\n" +
 		"| `TIDEKEEPER_APPLY` | `true`: the second apply key (ADR 0010); the first is `dryRun: false` |\n" +
 		"| `TIDEKEEPER_LOG_FORMAT`, `TIDEKEEPER_LOG_LEVEL` | defaults of `--log-format` and `--log-level` |\n" +
+		"| `NO_COLOR` | set: text logs on a terminal are not coloured ([no-color.org](https://no-color.org)) |\n" +
 		"| `TIDEKEEPER_SAFEGUARDS_MIN_AGE`, `…_MIN_KEEP`, `…_MAX_DELETE_PERCENT`, `…_MAX_DELETE_PER_RUN` | tighten the safeguards of every registry; they can never loosen them |\n" +
 		"| `TIDEKEEPER_WORKLOAD` | set by the chart (`cronjob`, `job` or `deployment`): with `cronjob`, validation rejects a schedule in the file |\n" +
 		"| `POD_NAME`, `POD_NAMESPACE` | set by the chart: with `KUBERNETES_SERVICE_HOST` also set, run locks become Leases in that namespace |\n" +

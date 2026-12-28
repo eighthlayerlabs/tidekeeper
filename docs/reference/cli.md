@@ -285,6 +285,7 @@ Usage of tidekeeper init:
 |---|---|
 | `TIDEKEEPER_APPLY` | `true`: the second apply key (ADR 0010); the first is `dryRun: false` |
 | `TIDEKEEPER_LOG_FORMAT`, `TIDEKEEPER_LOG_LEVEL` | defaults of `--log-format` and `--log-level` |
+| `NO_COLOR` | set: text logs on a terminal are not coloured ([no-color.org](https://no-color.org)) |
 | `TIDEKEEPER_SAFEGUARDS_MIN_AGE`, `…_MIN_KEEP`, `…_MAX_DELETE_PERCENT`, `…_MAX_DELETE_PER_RUN` | tighten the safeguards of every registry; they can never loosen them |
 | `TIDEKEEPER_WORKLOAD` | set by the chart (`cronjob`, `job` or `deployment`): with `cronjob`, validation rejects a schedule in the file |
 | `POD_NAME`, `POD_NAMESPACE` | set by the chart: with `KUBERNETES_SERVICE_HOST` also set, run locks become Leases in that namespace |
