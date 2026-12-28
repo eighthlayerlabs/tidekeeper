@@ -32,6 +32,9 @@ type Options struct {
 	Redactor *Redactor
 	// FixedTime replaces every record's time; tests use it for golden files.
 	FixedTime *time.Time
+	// Color colours the level of text logs (a terminal without NO_COLOR);
+	// JSON is never coloured.
+	Color bool
 }
 
 // New builds a logger writing to w.
@@ -49,6 +52,9 @@ func New(w io.Writer, o Options) (*slog.Logger, error) {
 	case "", FormatJSON:
 		h = slog.NewJSONHandler(w, ho)
 	case FormatText:
+		if o.Color {
+			w = colorLevels{w}
+		}
 		h = slog.NewTextHandler(w, ho)
 	default:
 		return nil, fmt.Errorf("unknown log format %q (json, text)", o.Format)

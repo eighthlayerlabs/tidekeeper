@@ -59,6 +59,25 @@ type Runtime struct {
 	Context context.Context
 	// Sleep waits between scheduled runs; nil means a real timer (run).
 	Sleep func(ctx context.Context, d time.Duration) error
+	// colorStderr: stderr is a terminal and NO_COLOR is unset, seen before
+	// stderr is wrapped for redaction.
+	colorStderr bool
+}
+
+// wantsColor reports whether text logs on w may be coloured: a terminal,
+// and no NO_COLOR (https://no-color.org).
+func wantsColor(w io.Writer, lookup func(string) (string, bool)) bool {
+	if lookup != nil {
+		if v, ok := lookup("NO_COLOR"); ok && v != "" {
+			return false
+		}
+	}
+	f, ok := w.(*os.File)
+	if !ok {
+		return false
+	}
+	fi, err := f.Stat()
+	return err == nil && fi.Mode()&os.ModeCharDevice != 0
 }
 
 func (rt Runtime) context() context.Context {
@@ -115,6 +134,7 @@ func RunWith(b Binary, args []string, rt Runtime) int {
 	if cmd, ok := commands[args[0]]; ok {
 		// Every secret read during the command is redacted from its output,
 		// logs and messages alike, not only from log attributes.
+		rt.colorStderr = wantsColor(rt.Stderr, rt.LookupEnv)
 		out, errw := logging.NewWriter(rt.Stdout, redactor), logging.NewWriter(rt.Stderr, redactor)
 		rt.Stdout, rt.Stderr = out, errw
 		defer func() { _, _ = out.Flush(), errw.Flush() }()

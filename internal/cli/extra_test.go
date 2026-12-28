@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"io"
+	"os"
 	"strings"
 	"testing"
 
@@ -72,5 +73,20 @@ func TestOneKubeClientPerCluster(t *testing.T) {
 	}
 	if b, _ := u.kubeClient(cl); a != b {
 		t.Error("a second use of the cluster builds another client")
+	}
+}
+
+func TestWantsColor(t *testing.T) {
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _, _ = r.Close(), w.Close() }()
+	none := func(string) (string, bool) { return "", false }
+	if wantsColor(&bytes.Buffer{}, none) || wantsColor(w, none) {
+		t.Error("only a terminal is coloured, not a buffer or a pipe")
+	}
+	if wantsColor(os.Stderr, func(k string) (string, bool) { return "1", k == "NO_COLOR" }) {
+		t.Error("NO_COLOR disables colours")
 	}
 }
