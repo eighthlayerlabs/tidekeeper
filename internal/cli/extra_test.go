@@ -6,10 +6,15 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/eighthlayerlabs/tidekeeper/internal/apply"
 	"github.com/eighthlayerlabs/tidekeeper/internal/auth"
 	"github.com/eighthlayerlabs/tidekeeper/internal/config"
+	"github.com/eighthlayerlabs/tidekeeper/internal/core"
+	"github.com/eighthlayerlabs/tidekeeper/internal/decision"
 	"github.com/eighthlayerlabs/tidekeeper/internal/kube"
+	"github.com/eighthlayerlabs/tidekeeper/internal/plan"
 )
 
 func TestExtraSubcommands(t *testing.T) {
@@ -88,5 +93,43 @@ func TestWantsColor(t *testing.T) {
 	}
 	if wantsColor(os.Stderr, func(k string) (string, bool) { return "1", k == "NO_COLOR" }) {
 		t.Error("NO_COLOR disables colours")
+	}
+}
+
+func TestRunMetrics(t *testing.T) {
+	m := newRunMetrics()
+	started := time.Unix(1798120000, 0)
+	report := apply.Report{
+		Registries: []apply.RegistryReport{
+			{Name: "main", Status: apply.StatusApplied, Counts: map[apply.Outcome]int{apply.OutcomeDeleted: 3, apply.OutcomeChanged: 1}},
+			{Name: "mirror", Status: apply.StatusFailed},
+		},
+		Plan: plan.Plan{Registries: []plan.Registry{{Name: "main", Summary: decision.Summary{
+			ByDecision: map[core.Decision]int{core.DecisionDelete: 4}, ReclaimBytes: 2048,
+		}}}},
+	}
+	m.observe(started, started.Add(90*time.Second), ExitPartial, &report)
+	m.observe(started, started.Add(time.Second), 30, nil)
+	var b bytes.Buffer
+	if _, err := m.r.WriteTo(&b); err != nil {
+		t.Fatal(err)
+	}
+	out := b.String()
+	for _, want := range []string{
+		`tidekeeper_runs_total{result="partial"} 1`, `tidekeeper_runs_total{result="invalid-config"} 1`,
+		`tidekeeper_registry_runs_total{registry="main",status="applied"} 1`,
+		`tidekeeper_registry_runs_total{registry="mirror",status="failed"} 1`,
+		`tidekeeper_registry_actions_total{outcome="deleted",registry="main"} 3`,
+		`tidekeeper_registry_last_success_timestamp_seconds{registry="main"} 1.79812009e+09`,
+		`tidekeeper_registry_planned_actions{decision="delete",registry="main"} 4`,
+		`tidekeeper_registry_reclaimable_bytes{registry="main"} 2048`,
+		"tidekeeper_last_run_exit_code 30", `tidekeeper_build_info{go_version=`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, `last_success_timestamp_seconds{registry="mirror"}`) {
+		t.Errorf("a failed registry has no success time:\n%s", out)
 	}
 }

@@ -1,0 +1,44 @@
+# Alerts on tidekeeper's metrics (ADR 0051): chart values `mode: deployment`
+# and `metrics.enabled: true`, scraped through the chart's ServiceMonitor or
+# your own scrape configuration. Adjust the windows to your schedules: a
+# registry that runs daily is late after a day and a half.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: tidekeeper
+  labels:
+    release: prometheus # the label your Prometheus selects rules by
+spec:
+  groups:
+    - name: tidekeeper
+      rules:
+        - alert: TidekeeperRegistryNotCleaned
+          expr: time() - max by (registry) (tidekeeper_registry_last_success_timestamp_seconds) > 36 * 3600
+          for: 30m
+          labels: {severity: warning}
+          annotations:
+            summary: "Registry {{ $labels.registry }} has not run successfully for 36 hours"
+            description: "Its runs fail, are skipped by a lock, or do not happen; see the run's logs and apply report."
+        - alert: TidekeeperRegistryFailing
+          expr: increase(tidekeeper_registry_runs_total{status="failed"}[1d]) > 0
+          labels: {severity: warning}
+          annotations:
+            summary: "Registry {{ $labels.registry }} failed in the last day"
+            description: "A failed registry deletes nothing; the reason is in the apply report's message."
+        - alert: TidekeeperActionsFailing
+          expr: increase(tidekeeper_registry_actions_total{outcome="failed"}[1d]) > 0
+          labels: {severity: info}
+          annotations:
+            summary: "Some deletions in {{ $labels.registry }} failed in the last day"
+        - alert: TidekeeperInvalidConfiguration
+          expr: increase(tidekeeper_runs_total{result="invalid-config"}[1h]) > 0
+          labels: {severity: warning}
+          annotations:
+            summary: "tidekeeper skipped a run: the configuration is invalid"
+            description: "Run `tidekeeper-<provider> validate --config <file>` on the ConfigMap's configuration."
+        - alert: TidekeeperMetricsDown
+          expr: up{service=~".*tidekeeper.*-metrics"} == 0
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: "tidekeeper's metrics endpoint {{ $labels.service }} is down"

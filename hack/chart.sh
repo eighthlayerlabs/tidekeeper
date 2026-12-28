@@ -35,9 +35,9 @@ test_chart() {
   for values in "$chart"/ci/*.yaml; do
     info "helm lint / kubeconform with ${values}"
     helm lint --strict "$chart" -f "$values" > /dev/null
-    out="$(mktemp)"
+    out="$(mktemp --suffix .yaml)" # kubeconform skips files without a .yaml extension
     helm template t "$chart" -f "$values" > "$out"
-    kubeconform -strict -summary -kubernetes-version 1.30.0 -skip ExternalSecret "$out"
+    kubeconform -strict -summary -kubernetes-version 1.30.0 -skip ExternalSecret,ServiceMonitor "$out"
   done
   info "helm unittest"
   helm unittest --strict "$chart"

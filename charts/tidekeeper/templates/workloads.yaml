@@ -73,7 +73,12 @@ spec:
       {{- include "tidekeeper.podMeta" (dict "root" $root "w" $w "annotations" (dict "checksum/config" $checksum)) | nindent 6 }}
     spec:
       {{- $args := list "run" "--config" "/etc/tidekeeper/config.yaml" "--schedule" (printf "CRON_TZ=%s %s" $root.Values.schedules.timeZone $schedule) "--heartbeat-file" "/tmp/tidekeeper/heartbeat" }}
+      {{- $ports := list }}
+      {{- if $root.Values.metrics.enabled }}
+      {{- $args = concat $args (list "--metrics-addr" (printf ":%d" (int $root.Values.metrics.port))) }}
+      {{- $ports = list (dict "name" "metrics" "containerPort" (int $root.Values.metrics.port) "protocol" "TCP") }}
+      {{- end }}
       {{- $probe := dict "exec" (dict "command" (list "/usr/local/bin/tidekeeper" "health" "--heartbeat-file" "/tmp/tidekeeper/heartbeat" "--max-run" $root.Values.deployment.maxRun)) "initialDelaySeconds" 30 "periodSeconds" 60 "failureThreshold" 3 }}
-      {{- include "tidekeeper.pod" (dict "root" $root "w" $w "kind" "deployment" "args" $args "probe" $probe) | nindent 6 }}
+      {{- include "tidekeeper.pod" (dict "root" $root "w" $w "kind" "deployment" "args" $args "probe" $probe "ports" $ports) | nindent 6 }}
 {{- end }}
 {{- end }}

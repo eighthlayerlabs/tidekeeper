@@ -227,6 +227,8 @@ Usage of run:
         json or text (default "json")
   -log-level string
         debug, info, warn, error (default "info")
+  -metrics-addr string
+        serve Prometheus metrics at http://<addr>/metrics, e.g. :9090 (ADR 0051)
   -output-file string
         write the result to this file instead of stdout
   -output-format string
