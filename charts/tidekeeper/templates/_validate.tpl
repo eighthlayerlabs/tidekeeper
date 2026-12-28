@@ -5,6 +5,9 @@
 {{- if not (has .Values.mode (list "cronjob" "job" "deployment")) -}}
 {{- fail (printf "mode must be cronjob, job or deployment, got %q" .Values.mode) -}}
 {{- end -}}
+{{- if and .Values.metrics.enabled (ne .Values.mode "deployment") -}}
+{{- fail "metrics.enabled needs mode: deployment (CronJob and Job runs end before a scrape)" -}}
+{{- end -}}
 {{- $endpoints := dict -}}
 {{- range $key, $spec := .Values.providers -}}
 {{- if ne (toString $spec.enabled) "false" -}}

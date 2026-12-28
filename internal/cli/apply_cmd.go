@@ -61,46 +61,49 @@ func runApply(b Binary, args []string, rt Runtime) int {
 		_ = writeReport(c, rt, res.Report)
 		return res.Report.ExitCode
 	}
-	return applyValidated(b, c, in, rt, res.File, registry, planFile, log)
+	code, _ := applyValidated(b, c, in, rt, res.File, registry, planFile, log)
+	return code
 }
 
-func applyValidated(b Binary, c common, in planInputs, rt Runtime, f *config.File, registry, planFile string, log *slog.Logger) int {
+// applyValidated applies after validation; the report is nil when the run
+// stopped before applying.
+func applyValidated(b Binary, c common, in planInputs, rt Runtime, f *config.File, registry, planFile string, log *slog.Logger) (int, *apply.Report) {
 	ctx := rt.context()
 	baseDir := filepath.Dir(c.config)
 	opts, code := in.load(ctx, b, c, rt, f, baseDir, registry, log)
 	if code != ExitOK {
-		return code
+		return code, nil
 	}
 	fresh, err := plan.Build(opts)
 	if err != nil {
 		log.Error("cannot build plan", logging.Err(err))
-		return ExitInternal
+		return ExitInternal, nil
 	}
 	ro := apply.RunOptions{Fresh: fresh, Concurrency: maxConcurrentRegistries(f), Logger: log}
 	if planFile != "" {
 		reviewed, err := reviewedPlan(planFile, fresh, f)
 		if err != nil {
 			log.Error("phase 7: reviewed plan rejected; nothing applied", "planFile", planFile, logging.Err(err))
-			return ExitApply
+			return ExitApply, nil
 		}
 		ro.Reviewed = &reviewed
 	}
 	if ro.Open, err = registryOpener(b, rt, f, baseDir, log); err != nil {
 		log.Error("cannot open registries", logging.Err(err))
-		return ExitInternal
+		return ExitInternal, nil
 	}
 	if ro.Lock, err = registryLocker(rt, fresh.ConfigHash, log); err != nil {
 		log.Error("phase 7: no registry lock available; nothing applied", logging.Err(err))
-		return ExitApply
+		return ExitApply, nil
 	}
 	report := apply.Run(ctx, ro)
 	render := func(w io.Writer) error { return output.RenderApply(w, report, c.renderOptions()) }
 	if err := withOutput(c, func(fh io.Writer) error { return render(fh) }, func() error { return render(rt.Stdout) }); err != nil {
 		log.Error("cannot write apply report", logging.Err(err))
-		return ExitInternal
+		return ExitInternal, nil
 	}
 	logApply(log, report)
-	return applyExitCode(report)
+	return applyExitCode(report), &report
 }
 
 // reviewedPlan reads and checks a reviewed plan file (phase 7).

@@ -26,6 +26,9 @@
 - **Exit codes** ([ADR 0016](adr/0016-exit-codes.md)): alert on anything other than 0, and on
   90 (every registry skipped because a lock was held) if it repeats. 80 means at least one
   registry failed while others succeeded.
+- **Metrics** (Deployment mode, `metrics.enabled`): alert when a registry has not run
+  successfully for longer than its schedule allows; rules and a dashboard in
+  [`examples/monitoring`](../examples/monitoring/README.md) ([ADR 0051](adr/0051-prometheus-metrics.md)).
 - **Logs** are JSON on stderr, one event per line, and never contain secrets. The report (plan
   or apply) is JSON on stdout, or the `--output-file`.
 - **Changes to the configuration** take effect at the next run. The chart's hook rejects an

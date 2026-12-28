@@ -4,6 +4,9 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"time"
+
+	"github.com/eighthlayerlabs/tidekeeper/internal/apply"
 
 	"github.com/eighthlayerlabs/tidekeeper/internal/schedule"
 )
@@ -15,12 +18,13 @@ import (
 // that run; the schedule is read once, so changing it needs a restart. Without both keys each run is a plan.
 func runScheduled(b Binary, args []string, rt Runtime) int {
 	var c common
-	var registry, spec, heartbeatFile string
+	var registry, spec, heartbeatFile, metricsAddr string
 	fs := newFlagSet("run", rt)
 	c.register(fs, rt)
 	fs.StringVar(&registry, "registry", "", "run only this registry")
 	fs.StringVar(&spec, "schedule", "", "cron expression (5 fields, @daily..., CRON_TZ=Zone prefix); default: the file's schedule")
 	fs.StringVar(&heartbeatFile, "heartbeat-file", "", "keep this file fresh for a liveness probe (see the health subcommand)")
+	fs.StringVar(&metricsAddr, "metrics-addr", "", "serve Prometheus metrics at http://<addr>/metrics, e.g. :9090 (ADR 0051)")
 	if err := fs.Parse(args); err != nil {
 		return ExitUsage
 	}
@@ -48,7 +52,12 @@ func runScheduled(b Binary, args []string, rt Runtime) int {
 	if sleep == nil {
 		sleep = schedule.RealSleep
 	}
-	job, err := withHeartbeat(scheduledJob(b, c, rt, registry, log), heartbeatFile, rt)
+	m, err := startMetrics(rt, metricsAddr, log)
+	if err != nil {
+		writeLine(rt.Stderr, "run: metrics: "+err.Error())
+		return ExitUsage
+	}
+	job, err := withHeartbeat(scheduledJob(b, c, rt, registry, m, log), heartbeatFile, rt)
 	if err != nil {
 		writeLine(rt.Stderr, "run: heartbeat: "+err.Error())
 		return ExitUsage
@@ -86,14 +95,24 @@ func scheduleFor(flag, file string) (*schedule.Schedule, error) {
 }
 
 // scheduledJob validates the configuration again and applies it.
-func scheduledJob(b Binary, c common, rt Runtime, registry string, log *slog.Logger) schedule.Job {
+// scheduledJob is one run; with m, its result is recorded as metrics.
+func scheduledJob(b Binary, c common, rt Runtime, registry string, m *runMetrics, log *slog.Logger) schedule.Job {
 	return func(context.Context) int {
-		res := validateConfig(b, c, rt, registry)
-		if res.Report.Failed() {
-			log.Error("configuration is invalid; this run is skipped", "exitCode", res.Report.ExitCode)
-			_ = writeReport(c, rt, res.Report)
-			return res.Report.ExitCode
+		started := time.Now()
+		code, report := runOnce(b, c, rt, registry, log)
+		if m != nil {
+			m.observe(started, time.Now(), code, report)
 		}
-		return applyValidated(b, c, planInputs{}, rt, res.File, registry, "", log)
+		return code
 	}
+}
+
+func runOnce(b Binary, c common, rt Runtime, registry string, log *slog.Logger) (int, *apply.Report) {
+	res := validateConfig(b, c, rt, registry)
+	if res.Report.Failed() {
+		log.Error("configuration is invalid; this run is skipped", "exitCode", res.Report.ExitCode)
+		_ = writeReport(c, rt, res.Report)
+		return res.Report.ExitCode, nil
+	}
+	return applyValidated(b, c, planInputs{}, rt, res.File, registry, "", log)
 }

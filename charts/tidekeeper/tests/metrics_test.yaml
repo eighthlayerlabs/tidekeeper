@@ -1,0 +1,50 @@
+suite: metrics
+templates: [templates/metrics.yaml, templates/workloads.yaml, templates/networkpolicy.yaml, templates/configmap.yaml]
+values: [../ci/oci-values.yaml]
+release:
+  name: t
+tests:
+  - it: is off by default
+    template: templates/metrics.yaml
+    set: {mode: deployment}
+    asserts:
+      - hasDocuments: {count: 0}
+  - it: serves /metrics from the Deployment, with a Service
+    set: {mode: deployment, metrics.enabled: true}
+    asserts:
+      - template: templates/metrics.yaml
+        hasDocuments: {count: 1}
+      - template: templates/metrics.yaml
+        equal: {path: 'spec.ports[0].targetPort', value: metrics}
+      - template: templates/metrics.yaml
+        isSubset: {path: spec.selector, content: {tidekeeper.io/instance: oci}}
+      - template: templates/workloads.yaml
+        contains: {path: 'spec.template.spec.containers[0].args', content: "--metrics-addr"}
+      - template: templates/workloads.yaml
+        contains: {path: 'spec.template.spec.containers[0].ports', content: {name: metrics, containerPort: 9090, protocol: TCP}}
+  - it: adds a ServiceMonitor on request
+    template: templates/metrics.yaml
+    set: {mode: deployment, metrics.enabled: true, metrics.serviceMonitor.enabled: true, metrics.serviceMonitor.labels: {release: prom}}
+    asserts:
+      - hasDocuments: {count: 2}
+      - isKind: {of: ServiceMonitor}
+        documentIndex: 1
+      - equal: {path: metadata.labels.release, value: prom}
+        documentIndex: 1
+      - equal: {path: 'spec.selector.matchLabels["app.kubernetes.io/component"]', value: metrics}
+        documentIndex: 1
+  - it: lets scrapers in through the NetworkPolicy, on the metrics port only
+    template: templates/networkpolicy.yaml
+    set:
+      mode: deployment
+      networkPolicy.enabled: true
+      metrics.enabled: true
+      metrics.networkPolicyFrom: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: monitoring}}}]
+    asserts:
+      - equal: {path: 'spec.ingress[0].ports[0].port', value: 9090}
+      - equal: {path: 'spec.ingress[0].from[0].namespaceSelector.matchLabels["kubernetes.io/metadata.name"]', value: monitoring}
+  - it: needs the deployment mode
+    template: templates/configmap.yaml
+    set: {mode: cronjob, metrics.enabled: true}
+    asserts:
+      - failedTemplate: {errorPattern: "metrics.enabled needs mode: deployment"}

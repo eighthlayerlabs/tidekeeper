@@ -122,6 +122,23 @@ networkPolicy:
   # -- Ports allowed towards egressCIDRs.
   egressPorts: [443]
 
+metrics:
+  # -- Serve Prometheus metrics at `:<port>/metrics` (`run --metrics-addr`, ADR 0051), with one
+  # Service per Deployment. `mode: deployment` only: CronJob and Job runs end before a scrape.
+  enabled: false
+  # -- Port of the metrics endpoint.
+  port: 9090
+  # -- With networkPolicy, who may scrape (NetworkPolicyPeer list, e.g. the monitoring
+  # namespace). Empty: any pod, on the metrics port only.
+  networkPolicyFrom: []
+  serviceMonitor:
+    # -- Create a ServiceMonitor (Prometheus Operator, monitoring.coreos.com/v1).
+    enabled: false
+    # -- Scrape interval.
+    interval: 1m
+    # -- Extra labels, for the Prometheus that selects ServiceMonitors by label.
+    labels: {}
+
 # -- ExternalSecret objects (external-secrets.io/v1) to create: name and spec.
 externalSecrets: []
 

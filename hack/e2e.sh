@@ -9,8 +9,8 @@
 #   cronjob:    the CronJob carries the schedule; a run started from it
 #               plans like the Job.
 #   deployment: with registrySchedules, two Deployments with disjoint
-#               selectors; each passes its liveness check and runs only its
-#               own registry on its schedule.
+#               selectors; each passes its liveness check, runs only its
+#               own registry on its schedule and reports it in its metrics.
 # Usage (through make): make registry-up kind-up test-e2e
 source "$(dirname "$0")/lib.sh"
 require_dev
@@ -146,6 +146,7 @@ check_plan "$(job_report job/e2e-manual)"
 info "deployment: registrySchedules splits the instance into two Deployments"
 values deployment 'schedule: "* * * * *"' 'registrySchedules: {api: "* * * * *"}' > "$values_file"
 registry api "$REG_IP" demo/api >> "$values_file"
+echo "metrics: {enabled: true}" >> "$values_file"
 install "$values_file" false
 mapfile -t deploys < <(kubectl -n "$NS" get deployments -l app.kubernetes.io/instance=e2e,tidekeeper.io/instance=oci -o name | sort)
 [[ "${#deploys[@]}" -eq 2 ]] || die "want two Deployments, got: ${deploys[*]}"
@@ -164,6 +165,10 @@ for d in "${deploys[@]}"; do
   [[ "$got" == "$want" ]] || die "${d} ran ${got}, want only ${want}"
   kubectl -n "$NS" exec "$d" -c tidekeeper -- /usr/local/bin/tidekeeper health --heartbeat-file /tmp/tidekeeper/heartbeat --max-run 2h > /dev/null ||
     die "${d}: the liveness check fails"
+  # Its metrics, through its Service (the API server's service proxy).
+  metrics="$(kubectl get --raw "/api/v1/namespaces/${NS}/services/${d#deployment.apps/}-metrics:metrics/proxy/metrics")"
+  grep -q "^tidekeeper_registry_runs_total{registry=\"${want}\",status=\"not-authorized\"} " <<< "$metrics" ||
+    die "${d}: no run of ${want} in its metrics: ${metrics}"
   [[ "$(kubectl -n "$NS" get pods -l tidekeeper.io/workload="$(kubectl -n "$NS" get "$d" -o jsonpath='{.spec.selector.matchLabels.tidekeeper\.io/workload}')" \
     -o jsonpath='{.items[0].status.containerStatuses[0].restartCount}')" == 0 ]] || die "${d} restarted"
 done

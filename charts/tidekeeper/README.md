@@ -35,6 +35,15 @@ or Deployment, depending on `mode`) and is removed from the instance's main conf
 workloads never manage one registry. A Lease per registry also stops overlapping runs
 (ADR 0015).
 
+## Metrics
+
+With `mode: deployment` and `metrics.enabled: true`, each Deployment serves Prometheus metrics
+at `:9090/metrics` behind its own Service; `metrics.serviceMonitor.enabled` adds a
+ServiceMonitor (Prometheus Operator), and with `networkPolicy.enabled` only the metrics port is
+opened, to `metrics.networkPolicyFrom`. The metrics, alert rules and a Grafana dashboard:
+[ADR 0051](../../docs/adr/0051-prometheus-metrics.md) and
+[`examples/monitoring`](../../examples/monitoring/README.md).
+
 ## Identity
 
 | Provider | Workload identity | Values |
@@ -99,6 +108,12 @@ capabilities.
 | imagePullSecrets | list | `[]` | Pull secrets for the images. |
 | logFormat | string | `"json"` | Log format: `json` or `text`. |
 | logLevel | string | `"info"` | Log level: `debug`, `info`, `warn` or `error`. |
+| metrics.enabled | bool | `false` | Serve Prometheus metrics at `:<port>/metrics` (`run --metrics-addr`, ADR 0051), with one Service per Deployment. `mode: deployment` only: CronJob and Job runs end before a scrape. |
+| metrics.networkPolicyFrom | list | `[]` | With networkPolicy, who may scrape (NetworkPolicyPeer list, e.g. the monitoring namespace). Empty: any pod, on the metrics port only. |
+| metrics.port | int | `9090` | Port of the metrics endpoint. |
+| metrics.serviceMonitor.enabled | bool | `false` | Create a ServiceMonitor (Prometheus Operator, monitoring.coreos.com/v1). |
+| metrics.serviceMonitor.interval | string | `"1m"` | Scrape interval. |
+| metrics.serviceMonitor.labels | object | `{}` | Extra labels, for the Prometheus that selects ServiceMonitors by label. |
 | mode | string | `"cronjob"` | How tidekeeper runs: `cronjob` (default), `job` (one run now) or `deployment` (a long-lived process running `run --schedule`, one replica, liveness probe). |
 | nameOverride | string | `""` | Override the chart name in resource names. |
 | networkPolicy.apiServerCIDRs | list | `[]` | CIDRs of the Kubernetes API server. |

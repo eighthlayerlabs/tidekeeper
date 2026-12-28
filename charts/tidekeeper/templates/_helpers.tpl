@@ -199,6 +199,9 @@ containers:
     image: {{ include "tidekeeper.image" (dict "root" $root "provider" $w.provider) }}
     imagePullPolicy: {{ $root.Values.image.pullPolicy }}
     args: {{ toJson .args }}
+    {{- with .ports }}
+    ports: {{ toYaml . | nindent 6 }}
+    {{- end }}
     env: {{ include "tidekeeper.env" $ctx | nindent 6 }}
     {{- with $spec.envFrom }}
     envFrom: {{ toYaml . | nindent 6 }}

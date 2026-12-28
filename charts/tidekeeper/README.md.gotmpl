@@ -35,6 +35,15 @@ or Deployment, depending on `mode`) and is removed from the instance's main conf
 workloads never manage one registry. A Lease per registry also stops overlapping runs
 (ADR 0015).
 
+## Metrics
+
+With `mode: deployment` and `metrics.enabled: true`, each Deployment serves Prometheus metrics
+at `:9090/metrics` behind its own Service; `metrics.serviceMonitor.enabled` adds a
+ServiceMonitor (Prometheus Operator), and with `networkPolicy.enabled` only the metrics port is
+opened, to `metrics.networkPolicyFrom`. The metrics, alert rules and a Grafana dashboard:
+[ADR 0051](../../docs/adr/0051-prometheus-metrics.md) and
+[`examples/monitoring`](../../examples/monitoring/README.md).
+
 ## Identity
 
 | Provider | Workload identity | Values |

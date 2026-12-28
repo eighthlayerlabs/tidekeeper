@@ -1,6 +1,9 @@
 # Harbor robot account, as a long-lived scheduler (run --schedule) with a
 # liveness probe, secret from an ExternalSecret, egress restricted.
 mode: deployment
+metrics:
+  enabled: true
+  serviceMonitor: {enabled: true, labels: {release: prometheus}}
 providers:
   harbor:
     schedule: "30 1 * * *"
