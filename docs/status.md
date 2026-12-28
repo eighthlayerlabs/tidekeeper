@@ -106,8 +106,8 @@ local file outside the repository (e.g. `~/.config/tidekeeper/sandbox.env`, mode
 
 ## Known pending items
 
-- Cloud workload identity (EKS/GKE/AKS tokens) towards remote clusters is not implemented;
-  validation rejects `workload-identity` for clusters.
+- Cloud workload identity towards remote clusters (ADR 0050) is experimental: tested against
+  fake token endpoints only (the EKS signature against the AWS SDK's), like the cloud adapters.
 - Text log colors: not implemented (plain text).
 - ACR adapter never contacted a real registry: contract fixtures are synthesized from the
   OpenAPI spec. Open items in `docs/providers/acr.md` §10-11 need a sandbox registry and the

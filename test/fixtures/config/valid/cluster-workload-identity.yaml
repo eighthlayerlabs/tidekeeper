@@ -1,0 +1,19 @@
+# Remote clusters reached with the pod's cloud identity (ADR 0050).
+version: 1
+provider: oci
+clusters:
+  - name: eks-prod
+    endpoint: https://ABCDEF0123456789.gr7.eu-west-1.eks.amazonaws.com
+    auth: {authType: workload-identity, params: {cloud: aws, clusterName: prod, region: eu-west-1}}
+  - name: gke-prod
+    endpoint: https://34.0.0.10
+    auth: {authType: workload-identity, params: {cloud: gcp}}
+  - name: aks-prod
+    endpoint: https://prod-dns-12345678.hcp.westeurope.azmk8s.io
+    auth: {authType: workload-identity, params: {cloud: azure}}
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: TK_TEST_PASSWORD}}}
+    usageSources: [{kubernetes: {clusters: [eks-prod, gke-prod, aks-prod]}}]
+    rules: [{id: old, delete: {olderThanDays: 30}}]

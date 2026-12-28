@@ -23,7 +23,8 @@ items") and from the phases since. Everything else is automated in the repositor
       and per phase: read-only first (record and sanitize fixtures, answer the open questions
       in `docs/providers/<provider>.md` §10), then deletions limited to the sandbox. Each one
       loses the "experimental" label in the README when it passes: ACR, ECR, GAR, GHCR,
-      Docker Hub, DigitalOcean, OVHcloud MPR.
+      Docker Hub, DigitalOcean, OVHcloud MPR. Also workload identity towards a remote EKS, GKE
+      and AKS cluster (ADR 0050).
 - [ ] Keep sandbox credentials outside the repository (for example
       `~/.config/tidekeeper/sandbox.env`, mode 600).
 

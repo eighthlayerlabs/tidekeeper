@@ -9,9 +9,11 @@ import (
 	"crypto/x509"
 	"errors"
 	"fmt"
+	"net/http"
 	"net/url"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/eighthlayerlabs/tidekeeper/internal/auth"
 	"github.com/eighthlayerlabs/tidekeeper/internal/config"
@@ -45,6 +47,10 @@ type Env struct {
 	LookupEnv             func(string) (string, bool)
 	ReadFile              func(string) ([]byte, error)
 	SATokenPath, SACAPath string // default: the in-cluster ServiceAccount files
+	// HTTP reaches the cloud token endpoints of workload-identity (ADR 0050);
+	// default: no redirects, 15 s timeout.
+	HTTP *http.Client
+	Now  func() time.Time // default time.Now
 }
 
 func (e Env) withDefaults() Env {
@@ -56,6 +62,15 @@ func (e Env) withDefaults() Env {
 	}
 	if e.SATokenPath == "" {
 		e.SATokenPath, e.SACAPath = saToken, saCA
+	}
+	if e.HTTP == nil {
+		e.HTTP = &http.Client{
+			Timeout:       15 * time.Second,
+			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+		}
+	}
+	if e.Now == nil {
+		e.Now = time.Now
 	}
 	return e
 }
@@ -118,7 +133,13 @@ func applyAuth(c *Config, cl config.Cluster, e Env) error {
 		return clientCert(c, cl.Auth, e.Secrets)
 	case "kubeconfig":
 		return fromKubeconfig(c, cl, e)
-	default: // validation rejects anything else, workload-identity included
+	case "workload-identity":
+		tok, err := cloudToken(cl, e)
+		if err != nil {
+			return err
+		}
+		c.Token = tok
+	default: // validation rejects anything else
 		return fmt.Errorf("%w: %q", ErrUnsupportedAuth, cl.Auth.AuthType)
 	}
 	return nil
