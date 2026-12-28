@@ -7,17 +7,18 @@
 package harbor
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"strings"
-	"time"
 
 	orasauth "oras.land/oras-go/v2/registry/remote/auth"
 
 	"github.com/eighthlayerlabs/tidekeeper/internal/config"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers/oci"
+	"github.com/eighthlayerlabs/tidekeeper/internal/providers/rest"
 )
 
 // Options configure an Adapter directly (tests); Factory builds them from
@@ -35,12 +36,10 @@ type Options struct {
 
 // Adapter implements providers.Provider for one Harbor instance.
 type Adapter struct {
-	reg        *oci.Adapter
-	api        *http.Client
-	base       string // scheme://host/api/v2.0
-	user, pass string
-	userAgent  string
-	pageSize   int
+	reg      *oci.Adapter
+	api      *rest.Client
+	base     string // scheme://host/api/v2.0
+	pageSize int
 }
 
 var (
@@ -68,15 +67,18 @@ func New(o Options) (*Adapter, error) {
 	if transport == nil {
 		transport = http.DefaultTransport
 	}
-	return &Adapter{
-		reg: reg, base: reg.BaseURL() + "/api/v2.0", user: o.Username, pass: o.Password,
-		userAgent: o.UserAgent, pageSize: size,
-		api: &http.Client{
-			Transport: transport, Timeout: 2 * time.Minute,
-			// Basic credentials must not follow a redirect to another host.
-			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	user, pass := o.Username, o.Password
+	api := &rest.Client{
+		// Basic credentials never follow a redirect to another host.
+		HTTP: rest.NewHTTPClient(transport), UserAgent: o.UserAgent, Logger: o.Logger,
+		Header:  http.Header{"Accept": {"application/json"}},
+		Message: apiMessage,
+		Authorize: func(_ context.Context, r *http.Request) error {
+			r.SetBasicAuth(user, pass)
+			return nil
 		},
-	}, nil
+	}
+	return &Adapter{reg: reg, base: reg.BaseURL() + "/api/v2.0", pageSize: size, api: api}, nil
 }
 
 // Factory builds the adapter for a configured registry (providers.Factory).

@@ -1,5 +1,5 @@
 // Package rest is the small JSON-over-HTTP client shared by the adapters of
-// provider REST APIs (GHCR, Docker Hub, DigitalOcean, GAR): authorization
+// provider REST APIs (Harbor, GHCR, Docker Hub, DigitalOcean, GAR): authorization
 // per request, bounded bodies, error classification, and waiting out rate
 // limits. Standard library only.
 package rest
@@ -28,6 +28,9 @@ const (
 	MaxRetries = 3
 	// MaxWait is the longest single wait accepted; longer ones fail.
 	MaxWait = 5 * time.Minute
+	// MaxPages bounds every paginated listing: a provider that never ends
+	// one fails the listing instead of looping.
+	MaxPages = 10000
 )
 
 var (
