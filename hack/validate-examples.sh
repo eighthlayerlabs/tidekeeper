@@ -5,7 +5,8 @@
 source "$(dirname "$0")/lib.sh"
 require_dev
 
-export REGISTRY_PASSWORD=dummy-password REGISTRY_TOKEN=dummy-token AZURE_CLIENT_SECRET=dummy-secret
+export REGISTRY_PASSWORD=dummy-password REGISTRY_TOKEN=dummy-token AZURE_CLIENT_SECRET=dummy-secret \
+  CLUSTER_TOKEN=dummy-cluster-token OVH_REGISTRY_PASSWORD=dummy-ovh-password
 platform="$(go env GOOS)_$(go env GOARCH)"
 "$(dirname "$0")/build.sh" all >/dev/null
 "$(dirname "$0")/build.sh" oci >/dev/null
@@ -27,9 +28,9 @@ check() {
   fi
 }
 
-for f in examples/*/valid/*.yaml examples/use-cases/*.yaml; do check "$all" "$f" 0; done
-for f in examples/oci/valid/*.yaml examples/use-cases/*.yaml; do check "$oci" "$f" 0; done
-for f in examples/acr/valid/*.yaml; do check "$acr" "$f" 0; done
+for f in examples/*/valid/*.yaml examples/*/complete.yaml examples/use-cases/*.yaml; do check "$all" "$f" 0; done
+for f in examples/oci/valid/*.yaml examples/oci/complete.yaml examples/use-cases/*.yaml; do check "$oci" "$f" 0; done
+for f in examples/acr/valid/*.yaml examples/acr/complete.yaml; do check "$acr" "$f" 0; done
 for f in examples/acr/invalid/*.yaml; do check "$acr" "$f" "$(sed -n 's/^# expect-exit: //p' "$f")"; done
 for f in examples/*/invalid/*.yaml; do
   check "$all" "$f" "$(sed -n 's/^# expect-exit: //p' "$f")"

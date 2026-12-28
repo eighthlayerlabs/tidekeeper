@@ -1,0 +1,102 @@
+# Several providers in one release. A tidekeeper configuration names one
+# provider; the chart's providers map is how one release manages several. Each
+# key is an instance with its own ServiceAccount, configuration, schedule and
+# workload. Two instances may use the same provider (here Harbor twice, with
+# different robot accounts), but one registry has one manager (ADR 0015).
+# Clusters are declared once and injected into every instance (ADR 0025).
+
+# Second apply key for the whole release. Each registry still needs
+# dryRun: false to delete; the others keep producing plans.
+apply:
+  enabled: true
+schedules:
+  timeZone: Europe/Madrid
+  window: {startHour: 1, hours: 4} # instances without a schedule get a fixed time in 01:00-04:59
+clusters:
+  - name: in-cluster
+    inCluster: true
+
+providers:
+  # Amazon ECR through IRSA: the ServiceAccount carries the IAM role.
+  ecr:
+    serviceAccount:
+      annotations: {eks.amazonaws.com/role-arn: "arn:aws:iam::123456789012:role/tidekeeper"}
+    schedule: "0 2 * * *"
+    config:
+      defaults:
+        safeguards: {minKeep: 3, minAge: 7d}
+      registries:
+        - name: ecr-prod
+          endpoint: 123456789012.dkr.ecr.eu-west-1.amazonaws.com
+          authRef: {authType: workload-identity}
+          dryRun: false # deletes: both apply keys are on
+          usageSources: [{kubernetes: {clusters: [in-cluster]}}]
+          rules:
+            - {id: unpulled, delete: {notPulledSinceDays: 90}}
+            - {id: recent, keep: {keepLast: 10}}
+
+  # GHCR with a classic token from a Secret. No dryRun: false, so plans only.
+  ghcr:
+    schedule: "30 2 * * *"
+    config:
+      registries:
+        - name: ghcr
+          endpoint: ghcr.io
+          authRef: {authType: static-token, secretRefs: {token: {env: REGISTRY_TOKEN}}}
+          discovery: {repositories: [example-org/web, example-org/api]}
+          usageSources: [{kubernetes: {clusters: [in-cluster]}}]
+          rules:
+            - {id: pull-requests, delete: {tagPrefix: pr-, olderThan: 7d}}
+            - {id: recent, keep: {keepLast: 20}}
+    env:
+      - name: REGISTRY_TOKEN
+        valueFrom: {secretKeyRef: {name: tidekeeper-ghcr, key: token}}
+
+  # A self-hosted Harbor. No schedule: derived from the name inside the window.
+  # Its archive registry gets its own weekly CronJob (registrySchedules).
+  harbor:
+    registrySchedules:
+      harbor-archive: "0 5 * * 0"
+    config:
+      registries:
+        - name: harbor-apps
+          endpoint: harbor.example.com
+          authRef: {authType: robot-account, params: {username: "robot$apps+tidekeeper"}, secretRefs: {password: {env: REGISTRY_PASSWORD}}}
+          dryRun: false
+          usageSources: [{kubernetes: {clusters: [in-cluster]}}]
+          rules:
+            - {id: old, delete: {olderThanDays: 30}}
+            - {id: recent, keep: {keepLast: 10}}
+        - name: harbor-archive
+          endpoint: archive.harbor.example.com
+          authRef:
+            authType: robot-account
+            params: {username: "robot$archive+tidekeeper"}
+            secretRefs: {password: {env: REGISTRY_PASSWORD}}
+          dryRun: false
+          usageSources: [{kubernetes: {clusters: [in-cluster]}}]
+          rules:
+            - {id: ancient, delete: {olderThanDays: 365}}
+    env:
+      - name: REGISTRY_PASSWORD
+        valueFrom: {secretKeyRef: {name: tidekeeper-harbor, key: password}}
+
+  # OVHcloud Managed Private Registry: a second Harbor instance, through the
+  # ovh alias (same image, tidekeeper-harbor), with its own robot account.
+  ovh-mpr:
+    provider: ovh
+    schedule: "15 3 * * *"
+    config:
+      registries:
+        - name: ovh
+          endpoint: xyz123.c1.gra9.container-registry.ovh.net
+          authRef:
+            authType: robot-account
+            params: {username: "robot$team-b+tidekeeper"}
+            secretRefs: {password: {env: REGISTRY_PASSWORD}}
+          usageSources: [{kubernetes: {clusters: [in-cluster]}}]
+          rules:
+            - {id: unpulled, delete: {notPulledSinceDays: 60}}
+    env:
+      - name: REGISTRY_PASSWORD
+        valueFrom: {secretKeyRef: {name: tidekeeper-ovh, key: password}}
