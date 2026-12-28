@@ -21,8 +21,6 @@ import (
 	"github.com/eighthlayerlabs/tidekeeper/internal/x/par"
 )
 
-const maxPages = 10000
-
 // Wire types of the Hub API (docs/providers/dockerhub.md §3).
 type (
 	repository struct {
@@ -158,8 +156,8 @@ func (a *Adapter) listTags(ctx context.Context, repo string) ([]tag, error) {
 	u.RawQuery = url.Values{"page_size": {strconv.Itoa(a.pageSize)}}.Encode()
 	var out []tag
 	for n := 0; u != nil; n++ {
-		if n == maxPages {
-			return nil, fmt.Errorf("%s: more than %d tag pages", repo, maxPages)
+		if n == rest.MaxPages {
+			return nil, fmt.Errorf("%s: more than %d tag pages", repo, rest.MaxPages)
 		}
 		var page tagsPage
 		if err := a.client.GetJSON(ctx, u, &page); err != nil {

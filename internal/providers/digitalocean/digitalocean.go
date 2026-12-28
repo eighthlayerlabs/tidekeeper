@@ -30,8 +30,6 @@ import (
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers/rest"
 )
 
-const maxPages = 10000
-
 // Options configure an Adapter directly (tests); Factory builds them from
 // the configuration.
 type Options struct {
@@ -151,8 +149,8 @@ func (a *Adapter) pages(ctx context.Context, path string, key string, item func(
 		return err
 	}
 	for n := 0; u != nil; n++ {
-		if n == maxPages {
-			return fmt.Errorf("GET %s: more than %d pages", path, maxPages)
+		if n == rest.MaxPages {
+			return fmt.Errorf("GET %s: more than %d pages", path, rest.MaxPages)
 		}
 		var page map[string]json.RawMessage
 		if err := a.client.GetJSON(ctx, u, &page); err != nil {
