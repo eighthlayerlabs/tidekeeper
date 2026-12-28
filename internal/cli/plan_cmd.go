@@ -54,14 +54,17 @@ func (p planInputs) load(ctx context.Context, b Binary, c common, rt Runtime, f 
 		writeLine(rt.Stderr, "invalid environment override: "+err.Error())
 		return plan.Options{}, ExitInput
 	}
-	listing, code := p.inventories(ctx, b, c, rt, f, baseDir, registry, log)
+	// A live run collects cluster usage with one collector, shared with
+	// preflight; offline plans do not touch the network.
+	var uc *usageCollector
+	loader := sources.Loader{File: f, BaseDir: baseDir, Now: now, Extra: extra}
+	if p.inventory == "" {
+		uc = newUsageCollector(ctx, b, c, rt, f, now, log)
+		loader = uc.loader(f, extra, true)
+	}
+	listing, code := p.inventories(ctx, b, c, rt, f, baseDir, registry, uc, log)
 	if code != ExitOK {
 		return plan.Options{}, code
-	}
-	loader := sources.Loader{File: f, BaseDir: baseDir, Now: now, Extra: extra}
-	if p.inventory == "" { // live run: collect cluster usage; offline plans do not touch the network
-		uc := newUsageCollector(ctx, b, c, rt, f, now, log)
-		loader.Collect, loader.FetchOCI, loader.FetchHTTPS = uc.Collect, uc.FetchOCI, uc.FetchHTTPS
 	}
 	return plan.Options{
 		Binary: b.Name, Version: buildinfo.Get().Version, File: f, Inventories: listing.inventories,
@@ -75,9 +78,9 @@ func (p planInputs) load(ctx context.Context, b Binary, c common, rt Runtime, f 
 
 // inventories reads --inventory-file (offline: apply is blocked because
 // phase 6 cannot run), or runs phase 6 and lists the reachable registries.
-func (p planInputs) inventories(ctx context.Context, b Binary, c common, rt Runtime, f *config.File, baseDir, registry string, log *slog.Logger) (liveListing, int) {
+func (p planInputs) inventories(ctx context.Context, b Binary, c common, rt Runtime, f *config.File, baseDir, registry string, uc *usageCollector, log *slog.Logger) (liveListing, int) {
 	if p.inventory == "" {
-		return livePlanListing(ctx, b, c, rt, f, baseDir, registry, log), ExitOK
+		return livePlanListing(ctx, b, c, rt, f, baseDir, registry, uc, log), ExitOK
 	}
 	inv, err := file.Load(p.inventory)
 	if err != nil {
@@ -93,8 +96,8 @@ func (p planInputs) inventories(ctx context.Context, b Binary, c common, rt Runt
 
 // livePlanListing runs phase 6, then lists only the registries that were
 // reachable; the others fail with their preflight reasons.
-func livePlanListing(ctx context.Context, b Binary, c common, rt Runtime, f *config.File, baseDir, registry string, log *slog.Logger) liveListing {
-	pf := runPhase6(ctx, b, c, rt, f, registry, log)
+func livePlanListing(ctx context.Context, b Binary, c common, rt Runtime, f *config.File, baseDir, registry string, uc *usageCollector, log *slog.Logger) liveListing {
+	pf := runPhase6(ctx, b, c, rt, f, registry, uc, log)
 	byName := pf.ByName()
 	l := listRegistries(ctx, b, rt, f, baseDir, registry, log, func(r *config.Registry) bool { return byName[r.Name].Reachable })
 	for _, reg := range pf.Registries {

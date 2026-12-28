@@ -15,6 +15,7 @@ import (
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers"
 	ociadapter "github.com/eighthlayerlabs/tidekeeper/internal/providers/oci"
 	"github.com/eighthlayerlabs/tidekeeper/internal/snapshots"
+	"github.com/eighthlayerlabs/tidekeeper/internal/sources"
 	"github.com/eighthlayerlabs/tidekeeper/internal/usage"
 )
 
@@ -31,6 +32,44 @@ type usageCollector struct {
 
 	mu   sync.Mutex
 	done map[string]*collected
+	kube map[string]*kubeClient // one client per cluster: preflight and collection share it
+}
+
+type kubeClient struct {
+	once   sync.Once
+	client *kube.Client
+	err    error
+}
+
+// kubeClient returns the cluster's client, built once per run (a
+// workload-identity token is then fetched once, not per use).
+func (u *usageCollector) kubeClient(cl config.Cluster) (*kube.Client, error) {
+	u.mu.Lock()
+	k, ok := u.kube[cl.Name]
+	if !ok {
+		k = &kubeClient{}
+		u.kube[cl.Name] = k
+	}
+	u.mu.Unlock()
+	k.once.Do(func() {
+		cfg, err := kube.ConfigFor(cl, u.kubeEnv)
+		if err != nil {
+			k.err = err
+			return
+		}
+		k.client = kube.NewClient(cfg, nil)
+	})
+	return k.client, k.err
+}
+
+// loader reads file, OCI and HTTPS snapshot sources through this
+// collector's registry access; with collect, it also reads clusters.
+func (u *usageCollector) loader(f *config.File, extra []usage.Snapshot, collect bool) sources.Loader {
+	l := sources.Loader{File: f, BaseDir: u.baseDir, Now: u.now, Extra: extra, FetchOCI: u.FetchOCI, FetchHTTPS: u.FetchHTTPS}
+	if collect {
+		l.Collect = u.Collect
+	}
+	return l
 }
 
 type collected struct {
@@ -48,7 +87,7 @@ func newUsageCollector(ctx context.Context, b Binary, c common, rt Runtime, f *c
 	}
 	env := providerEnv(secrets, log)
 	return &usageCollector{
-		ctx: ctx, baseDir: baseDir, clusters: clusters, now: now, log: log, done: map[string]*collected{},
+		ctx: ctx, baseDir: baseDir, clusters: clusters, now: now, log: log, done: map[string]*collected{}, kube: map[string]*kubeClient{},
 		kubeEnv:  kube.Env{Secrets: secrets, LookupEnv: rt.LookupEnv},
 		resolver: newRegistryResolver(b, f, env),
 	}
@@ -117,12 +156,12 @@ func (u *usageCollector) readHelm(cl config.Cluster) (usage.Snapshot, error) {
 	if h == nil {
 		return failed, fmt.Errorf("cluster %s has no helmReleases", cl.Name)
 	}
-	cfg, err := kube.ConfigFor(cl, u.kubeEnv)
+	client, err := u.kubeClient(cl)
 	if err != nil {
 		return failed, err
 	}
 	return collector.CollectHelm(u.ctx, collector.Options{
-		Cluster: cl.Name, Client: kube.NewClient(cfg, nil), Resolver: u.resolver, Now: u.now, Relevant: u.resolver.relevant,
+		Cluster: cl.Name, Client: client, Resolver: u.resolver, Now: u.now, Relevant: u.resolver.relevant,
 	}, collector.HelmOptions{Namespaces: h.Namespaces, Revisions: h.Revisions, Driver: h.Driver})
 }
 
@@ -132,12 +171,12 @@ func (u *usageCollector) read(cl config.Cluster) (usage.Snapshot, error) {
 	if err != nil {
 		return failed, err
 	}
-	cfg, err := kube.ConfigFor(cl, u.kubeEnv)
+	client, err := u.kubeClient(cl)
 	if err != nil {
 		return failed, err
 	}
 	return collector.Collect(u.ctx, collector.Options{
-		Cluster: cl.Name, Client: kube.NewClient(cfg, nil), Resolver: u.resolver, Now: u.now,
+		Cluster: cl.Name, Client: client, Resolver: u.resolver, Now: u.now,
 		Relevant: u.resolver.relevant, Extra: extra,
 	})
 }

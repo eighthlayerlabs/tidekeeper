@@ -4,14 +4,11 @@ import (
 	"context"
 	"log/slog"
 	"path/filepath"
-	"time"
 
 	"github.com/eighthlayerlabs/tidekeeper/internal/clock"
 	"github.com/eighthlayerlabs/tidekeeper/internal/config"
-	"github.com/eighthlayerlabs/tidekeeper/internal/kube"
 	"github.com/eighthlayerlabs/tidekeeper/internal/preflight"
 	"github.com/eighthlayerlabs/tidekeeper/internal/providers"
-	"github.com/eighthlayerlabs/tidekeeper/internal/sources"
 	"github.com/eighthlayerlabs/tidekeeper/internal/validate"
 )
 
@@ -44,7 +41,9 @@ func runPreflight(b Binary, args []string, rt Runtime) int {
 		_ = writeReport(c, rt, res.Report)
 		return res.Report.ExitCode
 	}
-	pf := runPhase6(rt.context(), b, c, rt, res.File, registry, log)
+	ctx := rt.context()
+	uc := newUsageCollector(ctx, b, c, rt, res.File, clock.ReferenceTime(rt.Clock), log)
+	pf := runPhase6(ctx, b, c, rt, res.File, registry, uc, log)
 	rep := withPhase6(res.Report, pf)
 	if err := writeReport(c, rt, rep); err != nil {
 		writeLine(rt.Stderr, "preflight: "+err.Error())
@@ -55,7 +54,9 @@ func runPreflight(b Binary, args []string, rt Runtime) int {
 
 // runPhase6 runs preflight with this binary's adapters and logs every
 // warning and failure.
-func runPhase6(ctx context.Context, b Binary, c common, rt Runtime, f *config.File, registry string, log *slog.Logger) preflight.Result {
+// uc is the run's usage collector: its cluster clients and registry access
+// are shared with the collection that follows.
+func runPhase6(ctx context.Context, b Binary, c common, rt Runtime, f *config.File, registry string, uc *usageCollector, log *slog.Logger) preflight.Result {
 	factory, ferr := adapterFor(b, f.Provider)
 	baseDir := filepath.Dir(c.config)
 	secrets := newResolver(rt, baseDir)
@@ -65,16 +66,10 @@ func runPhase6(ctx context.Context, b Binary, c common, rt Runtime, f *config.Fi
 	res := preflight.Run(ctx, preflight.Options{
 		File: f, Registry: registry, Now: now, Concurrency: maxConcurrentRegistries(f),
 		Clusters: clustersOf(f, baseDir),
-		Kube: func(cl config.Cluster) (*kube.Client, error) {
-			cfg, err := kube.ConfigFor(cl, kube.Env{Secrets: secrets, LookupEnv: rt.LookupEnv})
-			if err != nil {
-				return nil, err
-			}
-			return kube.NewClient(cfg, nil), nil
-		},
-		Sources: remoteSources(ctx, b, c, rt, f, now, log),
+		Kube:     uc.kubeClient,
+		Sources:  uc.loader(f, nil, false),
 		ReuseLast: func(cl config.Cluster) error {
-			_, _, err := newUsageCollector(ctx, b, c, rt, f, now, log).loadLast(cl)
+			_, _, err := uc.loadLast(cl)
 			return err
 		},
 		Open: func(r *config.Registry) (providers.Provider, error) {
@@ -87,12 +82,6 @@ func runPhase6(ctx context.Context, b Binary, c common, rt Runtime, f *config.Fi
 	})
 	logPhase6(log, res)
 	return res
-}
-
-// remoteSources is a loader able to read file, OCI and HTTPS snapshots.
-func remoteSources(ctx context.Context, b Binary, c common, rt Runtime, f *config.File, now time.Time, log *slog.Logger) sources.Loader {
-	uc := newUsageCollector(ctx, b, c, rt, f, now, log)
-	return sources.Loader{File: f, BaseDir: filepath.Dir(c.config), Now: now, FetchOCI: uc.FetchOCI, FetchHTTPS: uc.FetchHTTPS}
 }
 
 // clustersOf returns the allowlist, inline or from clustersFrom (already

@@ -6,7 +6,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/eighthlayerlabs/tidekeeper/internal/auth"
 	"github.com/eighthlayerlabs/tidekeeper/internal/config"
+	"github.com/eighthlayerlabs/tidekeeper/internal/kube"
 )
 
 func TestExtraSubcommands(t *testing.T) {
@@ -51,5 +53,24 @@ func TestSecretsAreRedactedFromLogs(t *testing.T) {
 	log.Info("failed with s3cr3t-value-123", "error.message", "auth s3cr3t-value-123 rejected")
 	if strings.Contains(logs.String(), "s3cr3t-value-123") || !strings.Contains(logs.String(), "[REDACTED]") {
 		t.Errorf("secret in logs: %s", logs.String())
+	}
+}
+
+// TestOneKubeClientPerCluster: preflight and collection share the run's
+// cluster clients (a workload-identity token is fetched once per run).
+func TestOneKubeClientPerCluster(t *testing.T) {
+	u := &usageCollector{kube: map[string]*kubeClient{}, kubeEnv: kube.Env{
+		LookupEnv: func(k string) (string, bool) { return "tok-123456", k == "TK_CLUSTER_TOKEN" },
+	}}
+	cl := config.Cluster{Name: "remote", Endpoint: "https://k8s.example.com", Auth: config.AuthRef{
+		AuthType: "token", SecretRefs: map[string]config.SecretRef{"token": {Env: "TK_CLUSTER_TOKEN"}},
+	}}
+	u.kubeEnv.Secrets = auth.NewResolver(u.kubeEnv.LookupEnv, "")
+	a, err := u.kubeClient(cl)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := u.kubeClient(cl); a != b {
+		t.Error("a second use of the cluster builds another client")
 	}
 }
