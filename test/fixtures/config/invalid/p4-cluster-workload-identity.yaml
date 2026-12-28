@@ -1,13 +1,13 @@
 # expect-exit: 40
-# expect-path: clusters[0].auth.authType
-# expect-message: not supported
-# Cloud workload identity towards remote clusters is not implemented.
+# expect-path: clusters[0].auth.params.region
+# expect-message: requires params.region
+# Workload identity towards an EKS cluster needs its name and region (ADR 0050).
 version: 1
 provider: oci
 clusters:
   - name: remote
     endpoint: https://k8s.example.com
-    auth: {authType: workload-identity}
+    auth: {authType: workload-identity, params: {cloud: aws, clusterName: prod-eu}}
 registries:
   - name: main
     endpoint: registry.example.com

@@ -1,0 +1,16 @@
+# expect-exit: 40
+# expect-path: clusters[0].auth.params.cloud
+# expect-message: not supported
+# Workload identity is for aws, azure and gcp clusters (ADR 0050).
+version: 1
+provider: oci
+clusters:
+  - name: remote
+    endpoint: https://k8s.example.com
+    auth: {authType: workload-identity, params: {cloud: openstack}}
+registries:
+  - name: main
+    endpoint: registry.example.com
+    authRef: {authType: basic, params: {username: ci}, secretRefs: {password: {env: TK_TEST_PASSWORD}}}
+    usageSources: [{kubernetes: {clusters: [remote]}}]
+    rules: [{id: old, delete: {olderThanDays: 30}}]

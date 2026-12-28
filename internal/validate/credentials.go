@@ -2,7 +2,9 @@ package validate
 
 import (
 	"fmt"
+	"maps"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -63,13 +65,20 @@ func AuthNeeds(provider, authType string) AuthNeed {
 }
 
 // clusterAuthTypes are the authentication types of remote clusters (ADR
-// 0005). Cloud workload identity for remote clusters (EKS, GKE, AKS tokens)
-// is not implemented: use a token, a client certificate, a kubeconfig or a
-// pushed snapshot.
+// 0005); workload-identity uses the pod's cloud identity (ADR 0050).
 var clusterAuthTypes = map[string]authRequirement{
-	"token":       {secrets: []string{"token"}},
-	"client-cert": {secrets: []string{"cert", "key"}},
-	"kubeconfig":  {secrets: []string{"kubeconfig"}},
+	"token":             {secrets: []string{"token"}},
+	"client-cert":       {secrets: []string{"cert", "key"}},
+	"kubeconfig":        {secrets: []string{"kubeconfig"}},
+	"workload-identity": {params: []string{"cloud"}},
+}
+
+// clusterClouds are the clouds of a workload-identity cluster and the
+// params each one needs besides cloud.
+var clusterClouds = map[string][]string{
+	"aws":   {"clusterName", "region"},
+	"azure": nil,
+	"gcp":   nil,
 }
 
 var (
@@ -101,6 +110,26 @@ func phaseCredentials(st *state, c *collector) {
 			continue
 		}
 		checkAuthRefs(st, cl.Auth, req, at, c)
+		if cl.Auth.AuthType == "workload-identity" {
+			checkCloud(cl.Auth, at, c)
+		}
+	}
+}
+
+// checkCloud: a known cloud and the params it needs (ADR 0050).
+func checkCloud(a config.AuthRef, at string, c *collector) {
+	cloud := a.Params["cloud"]
+	need, ok := clusterClouds[cloud]
+	if !ok {
+		if cloud != "" {
+			c.fail("auth-ref", at+".params.cloud", fmt.Sprintf("workload-identity cloud %q is not supported (allowed: %s)", cloud, strings.Join(slices.Sorted(maps.Keys(clusterClouds)), ", ")))
+		}
+		return
+	}
+	for _, p := range need {
+		if a.Params[p] == "" {
+			c.fail("auth-ref", at+".params."+p, fmt.Sprintf("workload-identity on %s requires params.%s", cloud, p))
+		}
 	}
 }
 

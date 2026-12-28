@@ -74,10 +74,41 @@ clusters:
 | `token` | `secretRefs.token` | A long-lived or bound ServiceAccount token; rotate it |
 | `client-cert` | `secretRefs.cert`, `secretRefs.key` | Client certificate issued by the cluster CA |
 | `kubeconfig` | `secretRefs.kubeconfig` | Current context only; **embedded** token or client certificate; `exec` plugins, auth providers and `insecure-skip-tls-verify` are refused |
+| `workload-identity` | `params.cloud`: `aws` (with `clusterName`, `region`), `gcp` or `azure` | The pod's cloud identity, no secret; **experimental**, tested against fake endpoints only (ADR 0050) |
 
-Cloud workload identity towards remote clusters (AKS, EKS or GKE tokens) is not implemented:
-validation rejects `workload-identity` for clusters. Use one of the types above, or run a
-`collect` in that cluster and publish its snapshot (push topology).
+### Workload identity (experimental)
+
+tidekeeper exchanges the identity of its own pod for a token the remote API server accepts,
+renewed before it expires. The chart's per-provider ServiceAccount carries that identity
+([chart README](../../charts/tidekeeper/README.md#identity)); the same identity can also read
+the registry.
+
+```yaml
+clusters:
+  - name: eks-prod
+    endpoint: https://ABCDEF0123456789.gr7.eu-west-1.eks.amazonaws.com
+    caFile: /etc/tidekeeper/eks-prod-ca.pem
+    auth: {authType: workload-identity, params: {cloud: aws, clusterName: prod, region: eu-west-1}}
+  - name: gke-prod
+    endpoint: https://34.0.0.10
+    caFile: /etc/tidekeeper/gke-prod-ca.pem
+    auth: {authType: workload-identity, params: {cloud: gcp}}
+  - name: aks-prod
+    endpoint: https://prod-dns-12345678.hcp.westeurope.azmk8s.io
+    caFile: /etc/tidekeeper/aks-prod-ca.pem
+    auth: {authType: workload-identity, params: {cloud: azure}}
+```
+
+| Cloud | The pod needs | The remote cluster must |
+|---|---|---|
+| `aws` (EKS) | EKS Pod Identity or IRSA (`AWS_ROLE_ARN`, `AWS_WEB_IDENTITY_TOKEN_FILE`) | map the IAM role to a Kubernetes group with an access entry (or `aws-auth`), bound to the ClusterRole below |
+| `gcp` (GKE) | Workload Identity Federation for GKE (the metadata server answers for the pod's service account) | grant the Google service account `container.clusters.get`, and bind the ClusterRole below to it |
+| `azure` (AKS) | Microsoft Entra Workload ID (the `azure.workload.identity/use` label; `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_FEDERATED_TOKEN_FILE`) | use Microsoft Entra authentication, and bind the ClusterRole below to the identity's object ID (or use Azure RBAC) |
+
+EKS tokens are presigned STS `GetCallerIdentity` requests, like `aws-iam-authenticator`'s;
+AKS tokens use the AKS server application by default (`params.serverAppId` overrides it). For
+a cluster on another cloud, use a token or a kubeconfig, or publish snapshots from it (push
+topology).
 
 ## 3. Authorization: the read-only ClusterRole
 
