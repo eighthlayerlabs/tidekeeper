@@ -1,17 +1,23 @@
 apiVersion: v2
 name: tidekeeper
-description: Container registry retention that never deletes images in use. One chart for every provider.
+description: >-
+  Container registry retention that never deletes images in use. One chart for
+  every provider.
 type: application
-# version and appVersion move together with the binaries (ADR 0021).
 version: 0.1.0
-appVersion: "0.1.0"
-kubeVersion: ">=1.27.0-0"
+appVersion: 0.1.0
+kubeVersion: '>=1.27.0-0'
 home: https://github.com/eighthlayerlabs/tidekeeper
 sources:
   - https://github.com/eighthlayerlabs/tidekeeper
 annotations:
   artifacthub.io/license: Apache-2.0
-keywords: [container-registry, retention, cleanup, garbage-collection, kubernetes]
+keywords:
+  - container-registry
+  - retention
+  - cleanup
+  - garbage-collection
+  - kubernetes
 maintainers:
   - name: eighthlayerlabs
     url: https://github.com/eighthlayerlabs
